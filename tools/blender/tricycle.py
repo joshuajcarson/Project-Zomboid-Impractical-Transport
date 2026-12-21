@@ -1,10 +1,11 @@
-"""Build the child's tricycle from primitives and write models_X/ImpracticalTransport/Tricycle.X, its palette texture and an inventory icon.
-  blender -b -P tools/blender/tricycle.py
-Blender metres, x sideways, y forward, z up; the origin is on the ground under the middle of the rear axle. The model is deliberately too small for an
-adult: the saddle is 0.30 m up and the pedals hang off the front wheel, so the rider sits with knees up around the handlebar."""
+"""Build the child's tricycle, bake its texture and write models_X/ImpracticalTransport/Tricycle.X and the inventory icon.
+  blender -b -P tools/blender/tricycle.py            (then look at it: tools/blender/pose_preview.py)
+Blender metres, x sideways, y forward, z up; the origin is on the ground between the wheels. The model is deliberately too small for an adult: the saddle is
+0.30 m up and the feet go round the front hub, so the rider sits with knees up around the handlebar. No pedals: they would not turn with the feet."""
 import bpy, math, pathlib, sys
-from mathutils import Vector, Quaternion
+from mathutils import Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import meshkit as mk
 import pogo_stick as ps
 
 ROOT = ps.ROOT
@@ -14,81 +15,55 @@ TEXTURE = MEDIA / "textures/ImpracticalTransport/Tricycle_texture.png"
 ICON = MEDIA / "textures/Item_Tricycle.png"
 
 # key points the ride clip and the attachment depend on (metres, model frame)
-HUB = (0.0, 0.40, 0.20)             # front wheel hub: the pedal cranks turn about it
-CRANK = 0.075                        # pedal circle radius
-PEDAL_X = 0.115                      # pedals sit this far to each side of the hub
+HUB = (0.0, 0.40, 0.20)             # front wheel hub: the feet go round it
+CRANK = 0.075                        # radius of the circle the feet go round (no pedals are modelled)
+PEDAL_X = 0.115                      # the feet ride this far to each side of the hub
 SEAT = (0.0, -0.12, 0.30)            # top of the saddle
-GRIP = (0.24, 0.30, 0.70)            # right handlebar grip (the left one mirrors it)
+# Right handlebar grip (the left one mirrors it). This is where the survivor's hands really are in the ride clips: the old grip, (0.24, 0.30, 0.70), was out of
+# reach of its short arms, and because the model hangs off the hand the whole tricycle sat 0.1 m behind its rider.
+GRIP = (0.214, 0.223, 0.680)
 
 
 def build():
-    before = set(bpy.data.objects.keys())
-    RED, CHROME, RUBBER = ps.mat("Red", (0.75, 0.08, 0.08)), ps.mat("Chrome", (0.7, 0.7, 0.75)), ps.mat("Rubber", (0.05, 0.05, 0.05))
-    YELLOW, WHITE = ps.mat("Yellow", (0.95, 0.8, 0.1)), ps.mat("White", (0.9, 0.9, 0.9))
-
-    def add(op, m, name, **kw):
-        op(**kw); o = bpy.context.active_object; o.name = name; o.data.materials.append(m); return o
-
-    def rod(a, b, r, m, name):
-        a, b = Vector(a), Vector(b); d = b - a
-        o = add(bpy.ops.mesh.primitive_cylinder_add, m, name, radius=r, depth=d.length, location=(a + b) / 2, vertices=8)
-        o.rotation_mode = "QUATERNION"; o.rotation_quaternion = d.to_track_quat("Z", "Y"); return o
-
-    def box(loc, size, m, name):
-        o = add(bpy.ops.mesh.primitive_cube_add, m, name, location=loc, size=1); o.scale = size; return o
-
-    def wheel(centre, radius, tyre, name):
-        # tyre: a torus whose axis is x (turned by 90 degrees about y); hub cap on top
-        o = add(bpy.ops.mesh.primitive_torus_add, RUBBER, name, major_radius=radius - tyre, minor_radius=tyre, location=centre, major_segments=16, minor_segments=6)
-        o.rotation_euler = (0, math.pi / 2, 0)
-        add(bpy.ops.mesh.primitive_cylinder_add, CHROME, name + "Hub", radius=0.025, depth=0.07, location=centre, vertices=8).rotation_euler = (0, math.pi / 2, 0)
-
-    wheel(HUB, 0.20, 0.035, "FrontWheel")
+    k = mk.Kit("Tricycle")
+    k.wheel(HUB, 0.20, 0.036, 0.032, 18, "Cream", spokes=8)
+    k.lathe((HUB[0] - 0.070, *HUB[1:]), (1, 0, 0), [(0, 0.014), (0.006, 0.020), (0.030, 0.020), (0.042, 0.027), (0.098, 0.027), (0.110, 0.020), (0.134, 0.020), (0.140, 0.014)], "Chrome", 8)
+    steer = lambda z: HUB[1] - 0.2 * (z - HUB[2])                                                         # the raked steering axis: y at height z
     for s in (-1, 1):
-        wheel((s * 0.24, -0.22, 0.11), 0.11, 0.03, "RearWheel")
-        rod((s * 0.055, HUB[1], HUB[2]), (s * 0.055, 0.34, 0.60), 0.011, CHROME, "Fork")                   # fork legs
-        rod((s * 0.0, -0.22, 0.11), (s * 0.24, -0.22, 0.11), 0.011, CHROME, "RearAxle")
-        rod((s * 0.24, 0.30, 0.70), (0.0, 0.30, 0.70), 0.011, CHROME, "Bar")                          # handlebar halves
-        rod((s * 0.24, 0.30, 0.70), (s * 0.30, 0.30, 0.70), 0.020, YELLOW if s > 0 else WHITE, "Grip")
-    rod((0, 0.34, 0.60), (0, 0.30, 0.70), 0.013, RED, "Stem")
-    rod((0, 0.33, 0.56), (0, -0.12, 0.18), 0.016, RED, "Frame")                                             # down tube to the seat post
-    rod((0, -0.12, 0.18), (0, -0.22, 0.11), 0.016, RED, "Rear")
-    rod((0, -0.12, 0.18), (0, -0.12, 0.28), 0.014, RED, "SeatPost")
-    box((0, -0.12, 0.29), (0.22, 0.24, 0.035), YELLOW, "Seat")
-
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in bpy.data.objects:
-        o.select_set(o.name not in before)
-    bpy.context.view_layer.objects.active = bpy.data.objects["FrontWheel"]
-    bpy.ops.object.join()
-    bpy.context.active_object.name = "Tricycle"
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)      # the join target (a turned tyre) must not leave its rotation in the exported mesh
-    bpy.context.scene.cursor.location = (0, 0, 0)
-    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
-    return bpy.context.active_object
+        k.tube(mk.fillet([(s * 0.050, HUB[1], HUB[2]), (s * 0.050, steer(0.445), 0.445), (0, steer(0.460), 0.460)], 0.03), 0.0125, "Chrome", 6)      # fork
+        k.wheel((s * 0.240, -0.22, 0.11), 0.11, 0.030, 0.026, 12, "Red", disc="Cream")
+        k.lathe((s * 0.262, -0.22, 0.11), (s, 0, 0), [(0, 0.020), (0.010, 0.017), (0.015, 0.008)], "Chrome", 8)      # hub cap
+        k.tube(mk.fillet([(0, steer(0.655), 0.655), (s * 0.060, steer(0.655), 0.660), (s * 0.120, 0.272, 0.692), (s * 0.165, GRIP[1], GRIP[2]), (s * 0.262, GRIP[1], GRIP[2])], 0.035), 0.0115, "Chrome", 5)      # swept-back bar
+        k.lathe((s * 0.166, GRIP[1], GRIP[2]), (s, 0, 0), [(0, 0.026), (0.008, 0.026), (0.011, 0.018), (0.090, 0.019), (0.098, 0.022), (0.104, 0.014)], "Cream", 6)
+        for y, z, paint in ((-0.016, -0.085, "Red"), (0.004, -0.105, "Mustard"), (0.022, -0.080, "Cream")):          # streamers
+            tip = Vector((s * 0.268, GRIP[1], GRIP[2])); k.tube([tip, tip + Vector((s * 0.022, y * 0.6, z * 0.35)), tip + Vector((s * 0.026, y * 1.4, z))], [0.004, 0.006, 0.005], paint, 3)
+        k.tube([(0, -0.10, 0.205), (s * 0.150, -0.215, 0.125)], 0.011, "Red", 6)                           # rear stays
+    k.tube([(0, steer(0.45), 0.45), (0, steer(0.665), 0.665)], 0.013, "Chrome", 6)                        # steerer
+    k.tube([(0, steer(0.495), 0.495), (0, steer(0.600), 0.600)], 0.022, "Red", 8)                         # head tube
+    # front mudguard: a curved strip over the tyre
+    rings = []
+    for a in (math.radians(v) for v in (28, 52, 76, 100, 124, 148)):
+        o, n = Vector(HUB), Vector((0, math.cos(a), math.sin(a)))
+        rings.append([o + n * r + Vector((x, 0, 0)) for x, r in ((-0.040, 0.208), (-0.024, 0.222), (0.024, 0.222), (0.040, 0.208), (0.022, 0.216), (-0.022, 0.216))])
+    k.loft(rings, "Red")
+    k.tube(mk.fillet([(0, steer(0.555), 0.555), (0, 0.150, 0.300), (0, 0.020, 0.215), (0, -0.215, 0.195)], 0.09), 0.0185, "Red", 8)       # backbone
+    k.tube([(0, -0.11, 0.20), (0, -0.12, 0.275)], 0.016, "Chrome", 6)                                     # seat post
+    k.tube([(-0.235, -0.22, 0.11), (0.235, -0.22, 0.11)], 0.011, "Iron", 6)                               # rear axle
+    k.box((0, -0.255, 0.172), (0.320, 0.150, 0.018), "Red", 0.007)                                        # step deck with two grip strips
+    for y in (-0.300, -0.258): k.box((0, y, 0.183), (0.270, 0.018, 0.006), "Cream")
+    for s in (-1, 1): k.box((s * 0.120, -0.22, 0.140), (0.020, 0.040, 0.060), "Red")                      # axle brackets
+    # moulded seat: narrow nose, wide back, turned-up tail. Rows of (y, half width, top z)
+    rings = []
+    for y, w, z in ((0.020, 0.030, 0.292), (-0.010, 0.048, 0.300), (-0.090, 0.075, 0.298), (-0.170, 0.108, 0.300), (-0.225, 0.110, 0.318), (-0.248, 0.095, 0.336)):
+        rings.append([(x * w, y, z + dz) for x, dz in ((-1, -0.012), (-0.86, 0.002), (0, -0.004), (0.86, 0.002), (1, -0.012), (0.8, -0.028), (-0.8, -0.028))])
+    k.loft(rings, "Mustard")
+    return k.finish()
 
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    obj = build()
-    ps.export_x(obj, XFILE, texture=TEXTURE)
-    sc = bpy.context.scene
-    sc.render.engine = "BLENDER_WORKBENCH"; sc.render.resolution_x = sc.render.resolution_y = 480
-    sc.display.shading.color_type = "MATERIAL"; sc.world = bpy.data.worlds.new("w"); sc.world.color = (0.85, 0.85, 0.9)
-    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-    cam.data.type = "ORTHO"; cam.data.ortho_scale = 1.3
-    ps.PREVIEW.mkdir(exist_ok=True)
-    for name, rot, loc in (("front", (math.pi / 2, 0, 0), (0, -3, 0.4)), ("side", (math.pi / 2, 0, math.pi / 2), (3, 0, 0.4)),
-                           ("three_quarter", (math.radians(70), 0, math.radians(35)), (1.8, -2.2, 1.4))):
-        cam.rotation_euler, cam.location = rot, loc
-        sc.render.filepath = str(ps.PREVIEW / f"tricycle_{name}.png"); bpy.ops.render.render(write_still=True)
-    # inventory icon: the same transparent diagonal-free render as the other items, three-quarter view
-    sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 64
-    sc.render.image_settings.color_mode = "RGBA"; cam.data.ortho_scale = 1.15
-    look = Vector((0, 0.1, 0.3)); cam.location = look + Vector((1.8, -2.2, 1.4)).normalized() * 6
-    cam.rotation_euler = (look - cam.location).to_track_quat("-Z", "Y").to_euler()
-    sc.render.filepath = str(ICON); bpy.ops.render.render(write_still=True)
-    print("exported", XFILE)
+    obj = build(); mk.bake(obj, TEXTURE); ps.export_x(obj, XFILE, texture=TEXTURE)
+    mk.icon(obj, ICON, (0, 0.06, 0.345), (1.8, 1.5, 1.0), scale=0.95)
 
 
 if __name__ == "__main__":

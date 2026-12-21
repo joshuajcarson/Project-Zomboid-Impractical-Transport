@@ -25,7 +25,7 @@ module Base
         attachment Bip01_Prop1
         {
             rotate = -90.0000 0.0000 -163.2000,
-            offset = 0.0206 -0.2250 -0.5546,
+            offset = 0.0062 -0.1673 -0.5346,
         }
     }
 

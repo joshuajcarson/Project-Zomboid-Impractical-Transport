@@ -2,6 +2,14 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## Model rework (2026-12-21)
+All four models were rebuilt with `tools/blender/meshkit.py`: rounder low-poly shapes and baked, weathered 256 px textures instead of flat colour swatches. 1200 to 2300 triangles each. The contact points (pads, saddles, hubs, grips) are unchanged except the tricycle's grip. **Checked offline only** (`pose_preview.py`, real Assimp, static checks); not seen in game, and the full smoke test has not been run. Human checks: Round 3 in `docs/human-testing-queue.md`.
+Found on the way, all by posing the shipped clips offline:
+- Tricycle: the old grip (0.24, 0.30, 0.70) was out of the survivor's reach, and the model hangs off the hand, so the whole tricycle sat about 0.1 m behind its rider (probably A9's "most of seat is floating away"). `GRIP` is now where the hands really are, the bar sweeps back to it, and the attachment offset is recomputed. The clips are not regenerated.
+- Skates: they were on backwards. The survivor's mesh space has the toes towards -z, not +z. The boot now wraps the whole foot; the item has its own icon (it was the vanilla Shoes one).
+- Clip problems left alone, they need the game files to regenerate: #23.
+- UVs: the `.X` file wants v down (Assimp flips it on load). The old swatches all sat at v = 0.5, so this had never mattered.
+
 ## Where the backlog lives now (2026-11-01)
 Open tasks and ideas are GitHub issues (#3 to #11 at the time of the move; see `gh issue list`). The sections below are history; their unchecked boxes and Backlog bullets are superseded by the issues.
 

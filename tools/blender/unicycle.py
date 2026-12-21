@@ -1,10 +1,10 @@
-"""Build a unicycle from primitives and write models_X/ImpracticalTransport/Unicycle.X, its palette texture and an inventory icon.
-  blender -b -P tools/blender/unicycle.py
-Blender metres, x sideways, y forward, z up; the origin is on the ground under the wheel. One wheel, a fork, a saddle with a grab handle at the
-front (the right hand holds it, the other arm is out for balance) and no cranks or pedals (the feet just ride beside the tyre)."""
+"""Build the unicycle, bake its texture and write models_X/ImpracticalTransport/Unicycle.X and the inventory icon.
+  blender -b -P tools/blender/unicycle.py            (then look at it: tools/blender/pose_preview.py)
+Blender metres, x sideways, y forward, z up; the origin is on the ground under the wheel. One wheel, a fork, a thin saddle with a grab handle at the front
+(the right hand holds it while mounting) and no cranks or pedals (they would not turn with the feet, which just ride beside the tyre)."""
 import bpy, math, pathlib, sys
-from mathutils import Vector, Quaternion
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import meshkit as mk
 import pogo_stick as ps
 
 ROOT = ps.ROOT
@@ -14,7 +14,7 @@ TEXTURE = MEDIA / "textures/ImpracticalTransport/Unicycle_texture.png"
 ICON = MEDIA / "textures/Item_Unicycle.png"
 
 # key points the ride clip and the attachment depend on (metres, model frame)
-HUB = (0.0, 0.0, 0.25)               # wheel hub: the pedal cranks turn about it
+HUB = (0.0, 0.0, 0.25)               # wheel hub: the feet go round it
 CRANK = 0.09                         # radius of the circle the feet go round (no pedals are modelled)
 PEDAL_X = 0.065                      # the feet ride this far to each side of the hub, close to the tyre
 SEAT = (0.0, -0.02, 0.76)            # top of the saddle
@@ -22,65 +22,31 @@ GRIP = (0.0, 0.14, 0.80)             # the grab handle at the front of the saddl
 
 
 def build():
-    before = set(bpy.data.objects.keys())
-    BLUE, CHROME, RUBBER = ps.mat("Blue", (0.1, 0.25, 0.8)), ps.mat("Chrome", (0.7, 0.7, 0.75)), ps.mat("Rubber", (0.05, 0.05, 0.05))
-    RED = ps.mat("Red", (0.8, 0.1, 0.1))
-
-    def add(op, m, name, **kw):
-        op(**kw); o = bpy.context.active_object; o.name = name; o.data.materials.append(m); return o
-
-    def rod(a, b, r, m, name):
-        a, b = Vector(a), Vector(b); d = b - a
-        o = add(bpy.ops.mesh.primitive_cylinder_add, m, name, radius=r, depth=d.length, location=(a + b) / 2, vertices=8)
-        o.rotation_mode = "QUATERNION"; o.rotation_quaternion = d.to_track_quat("Z", "Y"); return o
-
-    def box(loc, size, m, name):
-        o = add(bpy.ops.mesh.primitive_cube_add, m, name, location=loc, size=1); o.scale = size; return o
-
-    o = add(bpy.ops.mesh.primitive_torus_add, RUBBER, "Wheel", major_radius=HUB[2] - 0.035, minor_radius=0.035, location=HUB, major_segments=20, minor_segments=6)
-    o.rotation_euler = (0, math.pi / 2, 0)
-    add(bpy.ops.mesh.primitive_cylinder_add, CHROME, "Hub", radius=0.03, depth=0.16, location=HUB, vertices=8).rotation_euler = (0, math.pi / 2, 0)
+    k = mk.Kit("Unicycle")
+    k.wheel(HUB, HUB[2], 0.038, 0.030, 24, "Chrome", spokes=12)
+    k.lathe((-0.062, *HUB[1:]), (1, 0, 0), [(0, 0.016), (0.006, 0.024), (0.024, 0.024), (0.030, 0.018), (0.094, 0.018), (0.100, 0.024), (0.118, 0.024), (0.124, 0.016)], "Chrome", 8)
     for s in (-1, 1):
-        rod((s * 0.05, HUB[1], HUB[2]), (s * 0.05, 0.0, 0.66), 0.012, CHROME, "Fork")                     # fork legs up to the crown
-    rod((-0.05, 0.0, 0.66), (0.05, 0.0, 0.66), 0.012, CHROME, "Crown")
-    rod((0, 0.0, 0.66), (0, -0.02, 0.74), 0.016, BLUE, "SeatPost")
-    box((0, -0.02, 0.755), (0.08, 0.19, 0.02), BLUE, "Saddle")
-    rod((0, 0.08, 0.77), (0, 0.14, 0.80), 0.014, CHROME, "HandleStem")
-    box((0, 0.14, 0.80), (0.10, 0.03, 0.025), RED, "Handle")
-
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in bpy.data.objects:
-        o.select_set(o.name not in before)
-    bpy.context.view_layer.objects.active = bpy.data.objects["Wheel"]
-    bpy.ops.object.join()
-    bpy.context.active_object.name = "Unicycle"
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)      # the join target (a turned tyre) must not leave its rotation in the exported mesh
-    bpy.context.scene.cursor.location = (0, 0, 0)
-    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
-    return bpy.context.active_object
+        k.tube(mk.fillet([(s * 0.050, 0, 0.245), (s * 0.050, 0, 0.545), (0, 0, 0.560)], 0.035), 0.0135, "Blue", 6)      # fork legs into a round crown
+    k.lathe((0, 0, 0.535), (0, 0, 1), [(0, 0.018), (0.012, 0.024), (0.045, 0.024), (0.060, 0.0165), (0.125, 0.0165)], "Blue", 8)      # crown and neck
+    k.lathe((0, 0, 0.648), (0, 0, 1), [(0, 0.022), (0.022, 0.022)], "Iron", 8)                            # seat clamp and its lever
+    k.tube([(0.018, 0, 0.659), (0.052, -0.012, 0.654)], [0.006, 0.004], "Iron", 4)
+    k.tube([(0, 0, 0.660), (0, -0.015, 0.742)], 0.0125, "Chrome", 8)                                      # seat post
+    k.box((0, -0.018, 0.738), (0.036, 0.090, 0.008), "Iron")                                              # saddle plate
+    # saddle: a thin padded banana. Rows of (y, half width, top z)
+    rings = []
+    for y, w, z in ((-0.142, 0.024, 0.792), (-0.128, 0.040, 0.786), (-0.075, 0.045, 0.767), (-0.010, 0.033, 0.760), (0.050, 0.030, 0.767), (0.098, 0.031, 0.784), (0.112, 0.020, 0.791)):
+        rings.append([(x * w, y, z + dz) for x, dz in ((-1, -0.010), (-0.7, -0.001), (0, 0.002), (0.7, -0.001), (1, -0.010), (0.75, -0.021), (-0.75, -0.021))])
+    k.loft(rings, "Vinyl")
+    k.box((0, -0.140, 0.780), (0.062, 0.016, 0.026), "Red", 0.006)                                        # rear bumper
+    for s in (-1, 1): k.tube([(s * 0.018, 0.090, 0.772), (s * 0.034, GRIP[1], GRIP[2])], 0.006, "Chrome", 4)
+    k.lathe((-0.050, *GRIP[1:]), (1, 0, 0), [(0, 0.010), (0.004, 0.014), (0.096, 0.014), (0.100, 0.010)], "Red", 8)      # grab handle
+    return k.finish()
 
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    obj = build()
-    ps.export_x(obj, XFILE, texture=TEXTURE)
-    sc = bpy.context.scene
-    sc.render.engine = "BLENDER_WORKBENCH"; sc.render.resolution_x = sc.render.resolution_y = 480
-    sc.display.shading.color_type = "MATERIAL"; sc.world = bpy.data.worlds.new("w"); sc.world.color = (0.85, 0.85, 0.9)
-    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
-    cam.data.type = "ORTHO"; cam.data.ortho_scale = 1.1
-    ps.PREVIEW.mkdir(exist_ok=True)
-    for name, rot, loc in (("front", (math.pi / 2, 0, 0), (0, -3, 0.4)), ("side", (math.pi / 2, 0, math.pi / 2), (3, 0, 0.4)),
-                           ("three_quarter", (math.radians(70), 0, math.radians(35)), (1.8, -2.2, 1.4))):
-        cam.rotation_euler, cam.location = rot, loc
-        sc.render.filepath = str(ps.PREVIEW / f"unicycle_{name}.png"); bpy.ops.render.render(write_still=True)
-    # inventory icon: the same transparent diagonal-free render as the other items, three-quarter view
-    sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = 64
-    sc.render.image_settings.color_mode = "RGBA"; cam.data.ortho_scale = 1.15
-    look = Vector((0, 0.0, 0.4)); cam.location = look + Vector((1.0, -0.15, 0.3)).normalized() * 6      # side on: the single wheel reads as a circle
-    cam.rotation_euler = ((look - cam.location).to_track_quat("-Z", "Y") @ Quaternion((0, 0, 1), math.radians(-35))).to_euler()      # rolled so it runs diagonally like the other icons
-    sc.render.filepath = str(ICON); bpy.ops.render.render(write_still=True)
-    print("exported", XFILE)
+    obj = build(); mk.bake(obj, TEXTURE); ps.export_x(obj, XFILE, texture=TEXTURE)
+    mk.icon(obj, ICON, (0, 0.0, 0.40), (1.0, -0.15, 0.3), roll=-35, scale=0.95)      # side on: the single wheel reads as a circle
 
 
 if __name__ == "__main__":

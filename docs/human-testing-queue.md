@@ -7,6 +7,16 @@ Items: `PogoStick`, `Tricycle`, `Unicycle`.
 
 What I already checked in game (2026-11-01, screenshots, so you can skip the obvious): the unicycle with the rider facing the screen has a vertical wheel and fork and an upright rider (A1 looks fixed), both arms out (A4), legs beside the tyre without pedals (A3), the mount goes stand, hand on the seat, then settles on the saddle (A5, the final arm looked bent up from behind: check it from the front), the dismount shows the unicycle swinging in the hand while it is put away (A6). The pedal direction (A2) is clockwise by the clip's maths but I could not read it from 10 fps frames, so it is yours to confirm. The smoke test passes for all three transports. The game is left running with the unicycle equipped.
 
+## Round 3 (2026-12-21): new models, not seen in game yet
+| # | Item | What to check | Pass looks like | Result |
+|---|------|---------------|-----------------|--------|
+| M1 | All | Textures | Paint, rust and rubber sit on the right parts. If a model looks scrambled, the texture is upside down: tell me | |
+| M2 | All | Style next to vanilla items and cars, held and on the ground | Fits in: not too clean, too bright or too detailed | |
+| M3 | Tricycle | Rider's place, riding and during a slip | Sitting on the seat, hands on the swept-back grips, feet beside the front hub | |
+| M4 | Skates | Boots on the feet, walking and coasting, with a few different trousers | Toes and toe stop point forward; no bare foot poking through; not too chunky | |
+| M5 | Unicycle, tricycle | Spokes while riding (they do not turn) | Not distracting; otherwise I take them out | |
+| M6 | All | Inventory icons, skates included | Recognisable | |
+
 ## Round 2 (2026-11-01 after your round 1 notes): what I changed, please re-test these
 I checked uprightness myself at the four real screen facings (SE, NE, SW, NW) with the rider at rest: all three held models are now upright (`previews/calibration/tilt.png`; cause: the held-item bone is rolled 16.8 degrees about the rider's forward axis, measured in Blender and found by a six-variant sweep in game; the pogo's old 102 was also wrong, 90 is upright). The smoke test passes for all three transports.
 - A1, A3, A7, A9, A10: tilt fixed as above. A9 also: tricycle seat much lower, hips down, torso leaning back, hands up on the bars (adult on a child's toy).

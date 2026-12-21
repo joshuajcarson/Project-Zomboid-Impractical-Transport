@@ -5,7 +5,7 @@ This is an unofficial fan mod. It is not made, endorsed or supported by The Indi
 > Thanks to The Indie Stone for creating Project Zomboid (https://projectzomboid.com/), which made this possible. This is an unofficial fan production for non-commercial purposes made under the Indie Stone Terms (https://projectzomboid.com/blog/support/terms-conditions/)
 
 What is ours and what is not
-- **Ours (MIT, see LICENSE):** the Lua, the Blender and Python tools, the models built from primitives (pogo stick, tricycle, unicycle, roller skates), their palette textures and icons, and the animation poses we author.
+- **Ours (MIT, see LICENSE):** the Lua, the Blender and Python tools, the models built from primitives (pogo stick, tricycle, unicycle, roller skates), their textures and icons, and the animation poses we author.
 - **Derived from Project Zomboid (not covered by our MIT licence; The Indie Stone's rights apply):** every generated animation clip (`anims_X/Bob/*.X`) and the roller skates model (`models_X/ImpracticalTransport/RollerSkates.X`) carries the survivor skeleton: the bone names, bone hierarchy and bind-pose offsets, copied by `tools/blender/clipio.py` and `tools/blender/skates_model.py` from the game's own `MaleBody.x`. The engine needs them to load the file. That is the only game data in the repository. No game art, textures, models, audio or code are included, and nothing from another mod.
 
 Why this is allowed (checked 2026-11-01)

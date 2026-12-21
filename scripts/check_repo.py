@@ -45,7 +45,6 @@ for f in ROOT.rglob("*"):
 
 for f in (MEDIA / "scripts").glob("*.txt"):
     for icon in re.findall(r"^\s*Icon\s*=\s*(\w+)", f.read_text(encoding="utf-8"), re.M):
-        if icon in ("Shoes",): continue      # vanilla icon
         (MEDIA / "textures" / f"Item_{icon}.png").exists() or bad(f"{f.name}: Icon {icon} has no textures/Item_{icon}.png")
 
 print("\n".join(problems) if problems else "repo checks ok")
