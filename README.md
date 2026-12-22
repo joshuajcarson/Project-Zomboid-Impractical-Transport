@@ -11,7 +11,7 @@ A Project Zomboid **Build 42** mod of ridiculous ways to get around, all of them
 | Pogo stick | hold it (two hands) | about 60% of walking speed, trips every minute or so, terrible on sand |
 | Tricycle | hold it, ride it seated | about 35% of walking speed, the pedals slip, sometimes tips you over backwards |
 | Unicycle | hold it, ride it | about 25% of walking speed, constant wobbling, falls |
-| Roller skates | wear them in the shoes slot | glides on after you stop, falls when stopping, about walking speed on pavement and half of it on dirt |
+| Roller skates | wear them in the shoes slot | glides on after you stop, falls when stopping, on stairs and in fights, about walking speed on pavement, half of it on dirt, and a desperate struggle on sand |
 | Stilts | wear them in the shoes slot | about 25% of walking speed, sinks into soft ground, falls |
 | Inflatable ball with handles | planned for a later update | |
 
@@ -24,6 +24,8 @@ Find them in toy stores, sports stores, kids' bedrooms and wardrobes, and now an
 - **The tricycle has a horn**, on the car horn's key (Q). Zombies hear it as far as a car's.
 - **Low fences**: you step off a held ride to climb and get back on after it. On skates climbing often ends on the floor. On stilts you just step over.
 - **Cars**: a held ride comes along. On skates you may slip on the door sill. On stilts you do not fit, and you do not fit through doors with dignity either.
+- **On skates**, stairs, swinging at things and shoving tend to end on the floor, and zombies hear the wheels on pavement.
+- **Rain** makes every ride fall more often, on wet pavement most of all, and on skates there most of all.
 - **Options** (main menu, Options, Mods): how loud the rides are, how often they make a sound, and how often you fall, down to never.
 - **Multiplayer** is supported; the server and every player need the mod. It is meant to run next to the Bicycle, Skateboard and Kick Scooter mods: skates and stilts do nothing while you ride one of theirs.
 

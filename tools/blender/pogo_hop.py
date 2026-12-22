@@ -1,17 +1,18 @@
 """The pogo stick's clips: Bob_PogoHop{,Run,Sprint}{,T1,T2}, Bob_PogoIdle, Bob_PogoMount, Bob_PogoDismount.
   blender -b -P tools/blender/pogo_hop.py            (then look at them: tools/blender/pose_preview.py)
-Feet on the pads, hands on the grips of tools/blender/pogo_stick.py, which stands at the world origin; the whole rider leans forward about its tip."""
-import pathlib, sys
+Feet on the pads, hands on the grips of tools/blender/pogo_stick.py, which stands at the world origin; stick and rider lean about its tip."""
+import math, pathlib, sys
 from mathutils import Matrix
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from clipio import blend, write_clip
+from clipio import write_clip
 from rig import METRE, TIERS, Rig, lean
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
-FRAMES = 24                     # one hop = 0.8 s (the Lua's bounce.period)
+FRAMES = 24                     # one hop = 0.8 s (the Lua's noise.period)
 DISTANCE = 0.44                 # travel per hop: 0.86 tiles/s in the game
 GAITS = {"": 1.0, "Run": 1.7, "Sprint": 2.2}      # clip name suffix -> travel factor
-LEAN = lean(rig.pitch_axis, 12)
+HIPS_BACK = 0.17                # metres, riding: keeps the handlebar out of the stomach
+FACING = Matrix.Identity(4)     # the stick looks the same from the front and from behind
 GRIP_Z, PAD_Z = 0.92 * METRE, 0.3 * METRE
 
 length = lambda a, b: (rig.rest[a].translation - rig.rest[b].translation).length
@@ -23,26 +24,39 @@ RIDING_LIFT = (GRIP_Z + 0.8 * arm_length - shoulder_above_hip) - rig.hip_z     #
 KEYS = [(0, 0.0, 0.01), (4, 0.0, 0.045), (8, 0.012, -0.012), (12, 0.075, 0.0), (18, 0.02, 0.01), (21, 0.0, 0.03), (24, 0.0, 0.01)]
 
 
-def pose(stick_lift, sink, standing=False):
-    """standing: both feet on the ground astride the stick and no lean, hands on the grips; otherwise feet on the pads and the forward lean."""
-    rotation = Matrix.Identity(3) if standing else LEAN
+def pose(stick_lift=0.0, sink=0.0, forward=12.0, sway=0.0, back=0.0, on=(1.0, 1.0), step=(0.0, 0.0)):
+    """The stick leans `forward` and `sway` degrees about its tip and the rider goes along with it.
+    on: how far the left and the right foot are up on their pads, 0 = on the ground; the hips rise with them. step: how high that foot swings on its way.
+    back: how far behind the stick the rider's hips and the feet on the ground are, in metres."""
+    rotation = lean(rig.fwd, sway) @ lean(rig.pitch_axis, forward)
     turn = rig.turn(rotation); tip = up * stick_lift
     tilt = lambda v: tip + rotation @ (v - tip)
-    rig.start(tilt(rig.pelvis + up * ((0 if standing else RIDING_LIFT) + stick_lift - sink)), turn)
-    for lr, sgn in (("L", 1), ("R", -1)):
-        foot = tilt(side * sgn * (0.12 if standing else 0.17) * METRE + up * ((0 if standing else PAD_Z) + rig.ankle + stick_lift))
+    rig.start(tilt(rig.pelvis + up * (RIDING_LIFT * sum(on) / 2 + stick_lift - sink)) - fwd * (back + HIPS_BACK * sum(on) / 2) * METRE, turn)
+    for lr, sgn, up_there, swing in (("L", 1, on[0], step[0]), ("R", -1, on[1], step[1])):
+        ground = side * sgn * 0.12 * METRE + up * rig.ankle - fwd * back * METRE
+        pad = tilt(side * sgn * 0.17 * METRE + up * (PAD_Z + rig.ankle + stick_lift) - fwd * 0.05 * METRE)      # the ball of the foot on the pad, not the ankle
         grip = tilt(side * sgn * 0.14 * METRE + up * (GRIP_Z + stick_lift))
-        rig.leg(lr, foot, rotation @ (fwd + side * sgn * 0.15), turn)
+        rig.leg(lr, ground.lerp(pad, up_there) + up * swing * METRE, rotation @ (fwd + side * sgn * 0.15), turn if up_there == 1 else rig.turn(Matrix.Identity(3)))
         rig.arm(lr, grip - rig.grip(lr, turn), rotation @ (-fwd * 0.5 + side * sgn * 0.3 - up * 0.8), turn)
-    rig.hold_props()            # no lean here: the stick's own lean is in its attachment (ImpracticalTransport_models.txt), carried by this bone it showed up sideways
+    rig.hold_props(turn)
+    rig.place_model("PogoStick", Matrix.Translation(tip) @ rotation.to_4x4() @ FACING)
     return rig.local_pose()
 
 
 hop = {frame: pose(lift, sink) for frame, lift, sink in KEYS}
 for gait, gait_factor in GAITS.items():
     for tier, tier_factor in TIERS.items(): write_clip(f"Bob_PogoHop{gait}{tier}", hop, FRAMES, DISTANCE * gait_factor * tier_factor)
-stand = pose(0.0, 0.0, standing=True)
-write_clip("Bob_PogoIdle", {0: stand, 12: stand}, 12, 0)
-MOUNT_FRAMES = 24               # from standing with the stick in hand to the first crouch of a hop; the dismount is the same motion backwards
-write_clip("Bob_PogoMount", {0: stand, MOUNT_FRAMES // 2: blend(stand, hop[0], 0.5), MOUNT_FRAMES: hop[0]}, MOUNT_FRAMES, 0)
-write_clip("Bob_PogoDismount", {0: hop[FRAMES], MOUNT_FRAMES // 2: blend(hop[FRAMES], stand, 0.5), MOUNT_FRAMES: stand}, MOUNT_FRAMES, 0)
+
+# standing still: both feet on the pads, teetering
+IDLE_FRAMES = 60
+def teeter(f):
+    a = 2 * math.pi * f / IDLE_FRAMES
+    return pose(0.0, 0.012 + 0.010 * math.cos(2 * a), forward=4 + 2.5 * math.sin(2 * a), sway=3.5 * math.sin(a))
+write_clip("Bob_PogoIdle", {f: teeter(f) for f in range(0, IDLE_FRAMES + 1, 3)}, IDLE_FRAMES, 0)
+
+# getting on: stand behind the stick, one foot on its pad, push off, land with both; the last frames hold, and the dismount is the same motion backwards
+MOUNT = {0: pose(forward=0, back=0.16, on=(0, 0)), 5: pose(forward=0, back=0.13, on=(0, 0.5), step=(0, 0.10)), 10: pose(forward=1, sink=0.02, back=0.08, on=(0, 1)),
+         14: pose(forward=2, sink=0.045, back=0.06, on=(0, 1)), 19: pose(0.02, -0.01, forward=5, back=0.02, on=(0.6, 1), step=(0.06, 0)), 23: pose(0.03, 0.0, forward=6),
+         27: pose(0.0, 0.05, forward=6), 31: teeter(0), 36: teeter(0)}
+write_clip("Bob_PogoMount", MOUNT, 36, 0)
+write_clip("Bob_PogoDismount", {max(0, 31 - f): p for f, p in MOUNT.items() if f < 36} | {36: MOUNT[0]}, 36, 0)

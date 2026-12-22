@@ -21,6 +21,11 @@ The harness has no sound, so nobody has heard any of these yet. Everything below
 | R7 | All | Options, Mods: volume, sound frequency, fall rate 0 and 300 | Labels readable, takes effect | |
 | R8 | All | Two people on two PCs, one joining late | Each sees the other's ride, falls and reading, and hears it | |
 | R9 | All | Turn on the spot with the mouse | The ride turns with the rider, no sliding | |
+| R10 | Skates | Stairs up and down, and a fight with a zombie or two | A tumble on about 6 flights in 10 and after about 1 swing in 7: funny, not a death sentence | |
+| R11 | All, skates most | Ride in the rain, on a road and on grass | Clearly more falls on a wet road | |
+| R12 | Skates | Skate down a street past zombies | They hear the wheels from about 20 tiles, not on grass | |
+| R13 | Pogo stick | Get on, stand still, hop, get off | Feet on the pads and hands at the grips the whole time; one smooth motion on and off | |
+| R14 | Skates | Skate on a road, then on sand or snow | Leans into it like a skater; on sand a ridiculous struggle | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |
@@ -29,7 +34,7 @@ The harness has no sound, so nobody has heard any of these yet. Everything below
 | M2 | All | Style next to vanilla items and cars, held and on the ground | Fits in: not too clean, too bright or too detailed | |
 | M3 | Tricycle | Rider's place, riding and during a slip | Sitting on the seat, hands on the swept-back grips, feet beside the front hub | |
 | M4 | Skates | Boots on the feet, walking and coasting, with a few different trousers | Toes and toe stop point forward; no bare foot poking through; not too chunky | |
-| M5 | Unicycle, tricycle | Spokes while riding (they do not turn) | Not distracting; otherwise I take them out | |
+| M5 | Unicycle, tricycle | The wheels are solid discs now, since the game cannot turn spokes | Looks like a wheel, not like a plate | |
 | M6 | All | Inventory icons, skates included | Recognisable | |
 | M7 | Pogo, tricycle, unicycle | Fall, get up and get on again; also put it away and swap one for another | Climbs on each time, feet on the ground when getting off, nothing pops | |
 | M8 | Unicycle, tricycle, pogo | How often you slip and fall while walking (the rates were far too low until now) | Annoying in a funny way, not constant: the unicycle wobbles about every 7 s on dirt | |

@@ -2,7 +2,7 @@
   python scripts/smoke_test.py static          files only, no game
   python scripts/smoke_test.py server          + boot a dev server with the mod, scan its log for errors
   python scripts/smoke_test.py play [--keep]   + a rendered client logs in and rides every transport; --keep leaves the game open for the other helpers and for you
-                                               --keys also presses REAL keys: run, sprint, riding on while reading, stilts at a fence (needs the game window in front, do not touch the keyboard)
+                                               --keys also presses REAL keys: run, sprint, riding on while reading, stilts at a fence, skates on stairs, in a fight and in the rain (needs the game window in front, do not touch the keyboard)
                                                --lose instead removes one clip from the client's copy, as the game's lost-animation bug does, and checks that the ride recovers
 PZ_EXTRA_MODS=<mod folder>;<mod folder> (those with the 42.x folders in them) loads other mods next to ours, to see whether they get along.
 Any stage takes --no-static (load the game anyway, to see what it says about missing assets). Stages run in order and stop at the first failure. Exit 0 = pass.
@@ -90,9 +90,11 @@ def join():
     game.load_bot()
     game.bot("god", 1); game.server("admin", game.USER)      # admin: for the chat commands
     game.teleport("dirt_field")
-    game.bot("smokeoutfit"); game.bot("smokeunequipaction"); time.sleep(4)
+    game.bot("smokeunequipaction"); time.sleep(4)
     # The account persists between runs. Never empty the hands directly on the client: the server keeps its own hand slot, and once the two disagree no equip action works.
     for item in ITEMS: game.bot("smokeunwear", item); game.take(item); game.bot("smokeclear", item)
+    for thing in ("Book", "BaseballBat"): game.chat(f"/removeitem Base.{thing} 0"); time.sleep(1)      # from an earlier run that stopped halfway
+    game.nothing_left(); game.dress()
     game.server("settime", 12); game.server("corpses", game.PLACES["dirt_field"]["x"], game.PLACES["dirt_field"]["y"], 25, 1); game.chat("/stopweather"); time.sleep(3)
     game.bot("smokereset"); time.sleep(3)
     print("conditions:", game.bot("smokecheck"))
@@ -123,12 +125,12 @@ def check_held(item, name, walking):
     start = len(game.log()); game.put_away(item)      # like a player: a real unequip action has to finish while the transport's nodes are active
     expect_log(start, f"dismount_{low}/Bob_{name}Dismount", f"the {item} dismount clip never played")
     game.bot("smokehands") == "hands empty" or fail("unequip action never finished: hands still full")
-    game.take(item)
+    game.take(item); game.nothing_left()
 
 def check_bounces():
     """The mod logs a landing per 0.8 s hop (the sound itself is an anim event and cannot be counted without ears)."""
     with game.riding("PogoStick"):
-        game.walk(12); time.sleep(1.5); start = len(game.log()); time.sleep(6.4); hops = game.log()[start:].count("ImpracticalTransport bounce"); game.stop()
+        game.walk(12); time.sleep(1.5); start = len(game.log()); time.sleep(6.4); hops = game.log()[start:].count("ImpracticalTransport noise"); game.stop()
     print(f"pogo landings in 6.4 s: {hops} (expected 8)")
     6 <= hops <= 10 or fail("the pogo does not land once per hop")
 
@@ -137,7 +139,7 @@ def check_swap():
     game.give("PogoStick"); game.give("Tricycle"); game.ride("PogoStick"); game.bot("smokenode", 600); start = len(game.log()); game.ride("Tricycle"); time.sleep(2)
     nodes = re.findall(r"NODE \d+ t=\d+ (\S+?)\.?\s", game.log()[start:]); print("swap:", " ".join(nodes))
     nodes and nodes[-1] == "idle_trike/Bob_TrikeIdle" or fail("the tricycle's own idle does not play after swapping it in for the pogo stick")
-    game.put_away("Tricycle"); game.take("PogoStick"); game.take("Tricycle")
+    game.put_away("Tricycle"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()
 
 def check_skates(walking):
     with game.riding("RollerSkates"):
@@ -145,10 +147,34 @@ def check_skates(walking):
         game.server("heal", game.USER); time.sleep(2)
         game.bot("smokenode", 900); start = len(game.log()); game.walk(-12); time.sleep(4); game.stop(); time.sleep(1)
         expect_log(start, "coast_skates/Bob_SkateCoast", "the skates do not glide on after stopping")
+        game.bot("smokeground", "sand"); stuck = len(game.log()); ride_speed("RollerSkates", walking, 0.3); game.bot("smokeground", "off")
+        expect_log(stuck, "clip=Bob_SkateGlideS", "the skater does not struggle on sand")
         game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(6)      # parked cars block the walk
         paved = max(game.cruise(20) for _ in range(3))      # best of three: something can still be in the way
         print(f"RollerSkates on pavement: {paved:.2f} tiles/s")
         paved > dirt * 1.5 or fail("skates are not clearly faster on pavement than on dirt")
+        game.teleport("dirt_field")
+
+def check_hazards():
+    """Stairs, a shove, a swing and rain on skates. The chances are set to 1: what is tested is that the mod notices."""
+    import shoot
+    with game.riding("RollerSkates"):
+        for chance in ("stairFall", "fightFall"): game.bot("smokeprofile", chance, 1)
+        def press(seconds, *keys):
+            with game.keys(*keys): time.sleep(seconds)
+        def causes(what, noticed, act):
+            shoot.raise_window(); start = len(game.log()); act(); time.sleep(4)
+            expect_log(start, f"ImpracticalTransport {noticed}", f"skates: the mod did not notice a {what}"); expect_log(start, "ImpracticalTransport stumble", f"skates: no fall after a {what}")
+        causes("shove", "fought", lambda: press(0.3, game.SHOVE))
+        game.chat(f'/additem "{game.USER}" Base.BaseballBat'); time.sleep(3); game.bot("smokeequipaction", "BaseballBat"); time.sleep(3)
+        causes("swing", "fought", game.swing)
+        game.bot("smokeunequipaction"); time.sleep(3); game.chat("/removeitem Base.BaseballBat 0")
+        game.teleport("stairs"); causes("flight of stairs", "stairs", lambda: press(4, game.W, game.D))
+        game.teleport("parking_lot"); risk = {}
+        for sky, command in (("dry", "/stopweather"), ("rain", "/startrain 100")):
+            game.chat(command); time.sleep(8); game.cruise(12); risk[sky] = float(game.expected()[1]["risk"])
+        game.chat("/stopweather"); print("risk of falling on pavement:", risk)
+        risk["rain"] > risk["dry"] * 2 or fail("rain does not make skating riskier")
         game.teleport("dirt_field")
 
 def check_stilts(walking):
@@ -165,7 +191,7 @@ def check_reading():
         "read_pogo" in now or fail(f"riding on ended the reading: {now}")
         left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1]); print("endurance after 6 s of riding:", left)
         left < 1 or fail("the endurance the ride cost came back")
-        game.stop(); game.bot("smokeclear", "Base.Book")
+        game.stop(); game.chat("/removeitem Base.Book 0"); time.sleep(1)
 
 def check_stride():
     """On stilts, walking at a low fence is enough to get over it."""
@@ -204,7 +230,7 @@ def stage_play():
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
     check_bounces(); check_swap(); check_skates(walking); check_stilts(walking)
-    if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride()
+    if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")
     game.bot("smokecalm", 0)

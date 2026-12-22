@@ -11,7 +11,7 @@
 ## Upload (by hand, once per release)
 1. Copy `dist/ImpracticalTransport` into `%USERPROFILE%\Zomboid\Workshop\` (so `...\Workshop\ImpracticalTransport\workshop.txt` exists). Do not edit it in place; rebuild instead.
 2. Start the game (Steam running, logged in), Main Menu > Workshop > Create/Update Item, pick `ImpracticalTransport`, check the preview and description, accept the Steam Workshop legal agreement (first upload only), Upload.
-3. `workshop.txt` is `visibility=private` so the first upload is only visible to you. On the item's Steam page set it to Friends-only for testers, then Public when ready (or change `visibility=` to `friendsOnly` / `public` and re-upload). The first upload writes an `id=` line into the copy of `workshop.txt` under `Zomboid\Workshop`; copy that line into the repo's `workshop.txt` so later uploads update the same item instead of creating a new one.
+3. `workshop.txt` holds the item's `id=` (3861038810, first uploaded 2026-12-22), so an upload updates that item, and `visibility=friendsOnly`. Change it there to `public` when ready. If you change title, tags or visibility in the game's upload screen, copy them back from `Zomboid\Workshop\ImpracticalTransport\workshop.txt`.
 4. Subscribe from another Steam account or a clean profile and start a game to confirm the mod loads.
 
 ## A later GitHub Action

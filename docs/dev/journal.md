@@ -2,6 +2,24 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## Skate hazards, rain and wheels (2026-12-22)
+Branch `claude/workshop-item`, which also stores the Workshop item id (3861038810, Friends Only by the owner's choice). Owner's go for six items; feel is round 4, R10 to R12, in `docs/human-testing-queue.md`.
+- **Skates:** a fall on 6 in 10 flights of stairs (rolled once, on the first step up or down) and after 15% of swings, shoves and stomps; guns do not count. Zombies hear the wheels 20 tiles away, on pavement only.
+- **Rain**, outdoors, all rides: slips and falls 1.5x as likely, 2x on pavement, 4x there on skates. Speed is unchanged.
+- **Skate feet** no longer lean with the body, so all wheels touch the ground (#23, now done).
+- **Wheels** of the unicycle and tricycle are solid discs: the game cannot turn a part of a held model, and spokes showed that they stood still.
+- Trap: `isActuallyAttackingWithMeleeWeapon()` is true as long as a melee weapon is in the hand. `isAttacking()` is the swing.
+- Trap: a whole number as a teleport target puts the tester on the line between two squares; `test_places.json` takes halves.
+
+The owner watched the test run and asked for five changes, the same day ("the stilts looked hilarious"):
+- **Pogo feet on the pads.** The stick hung off the hand and stood 0.1 in front of the rider. The clips now put the model itself where it belongs (`Rig.place_model`), so stick and rider lean together. Standing still is a teeter on the pads, no longer standing astride.
+- **Getting on the pogo** is one motion: behind it, one foot up, push off, both feet. Getting off ends before the item leaves the hand, or vanilla swings it upside down for a moment.
+- **Skaters lean forward** (26 degrees, 36 running, 8 at rest) with the head up.
+- **Sand, snow and shallow water on skates** play their own clips (tier "4", `bogged` in the profile): 0.28 tiles/s of yanking the feet out and windmilling.
+- **Smoke test:** checks after every transport that none of ours is left (`smokeleft`), and dresses the tester in real, warm clothes; the old outfit was client-only and fell off, and a cold tester fails the condition check.
+- **Test measurements:** speeds come from the client (`smokeclock`), since the server's position lags and was off by up to a third; `game.swing` puts the pointer on the game first, or the clicks land in another program.
+Next: the owner's sound and feel notes, then GIFs and a new description for the Workshop page (#27) before it goes public.
+
 ## Model rework (2026-12-21)
 All four models were rebuilt with `tools/blender/meshkit.py`: rounder low-poly shapes and baked, weathered 256 px textures instead of flat colour swatches. 1200 to 2300 triangles each. The contact points (pads, saddles, hubs, grips) are unchanged except the tricycle's grip. Checked offline first (`pose_preview.py`, real Assimp, static checks), then in game the same day (next section). Human checks: Round 3 in `docs/human-testing-queue.md`.
 Found on the way, all by posing the shipped clips offline:
