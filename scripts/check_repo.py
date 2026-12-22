@@ -31,7 +31,7 @@ for f in [*ROOT.glob("scripts/*.py"), *ROOT.glob("tools/**/*.py")]:
     try: ast.parse(f.read_text(encoding="utf-8"))
     except SyntaxError as e: bad(f"{f.relative_to(ROOT)}: Python syntax error line {e.lineno}")
 
-clips = {f.stem for f in (MEDIA / "anims_X").rglob("*.X")}
+clips = {f.stem for f in (MEDIA / "anims_X").rglob("*.X")} | {"Bob_FallLanding_HeavyFall"}      # the last one is the game's own clip (stilts fall), referenced by name only
 for f in (MEDIA / "anims_X").rglob("*.X"):
     f.read_text(encoding="latin-1").startswith("xof 0303txt") or bad(f"{f.relative_to(ROOT)}: not a text DirectX file")
 for f in (MEDIA / "AnimSets").rglob("*.xml"):
@@ -42,10 +42,20 @@ for f in ROOT.rglob("*"):
     if f.is_file() and f.suffix in {".py", ".lua", ".txt", ".md", ".xml"} and ".git" not in f.parts and "previews" not in f.parts:
         for i, line in enumerate(f.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
             if line.startswith(("<<<<<<< ", ">>>>>>> ")): bad(f"{f.relative_to(ROOT)}:{i}: merge conflict marker")
-
 for f in (MEDIA / "scripts").glob("*.txt"):
     for icon in re.findall(r"^\s*Icon\s*=\s*(\w+)", f.read_text(encoding="utf-8"), re.M):
         (MEDIA / "textures" / f"Item_{icon}.png").exists() or bad(f"{f.name}: Icon {icon} has no textures/Item_{icon}.png")
+
+# Loot: every list the loot file uses is in our verified names file, every item is one of ours.
+loot = (MEDIA / "lua/server/ImpracticalTransportLoot.lua").read_text(encoding="utf-8")
+known_lists = {l.strip() for l in (ROOT / "scripts/loot_list_names.txt").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
+our_items = set(re.findall(r"^\s*item\s+(\w+)", (MEDIA / "scripts/ImpracticalTransport_items.txt").read_text(encoding="utf-8"), re.M))
+for lst, body in re.findall(r"^    (\w+) = \{(.*)\},?\s*$", loot, re.M):
+    lst in known_lists or bad(f"ImpracticalTransportLoot.lua: list {lst} is not in scripts/loot_list_names.txt")
+    for item in re.findall(r"(\w+) = [\d.]+", body): item in our_items or bad(f"ImpracticalTransportLoot.lua: item {item} is not in ImpracticalTransport_items.txt")
+
+import check_assets      # game-asset leak check, see its header
+problems += check_assets.repo_problems()
 
 print("\n".join(problems) if problems else "repo checks ok")
 sys.exit(1 if problems else 0)

@@ -68,7 +68,8 @@ end
 -- smokestumble: force the stumble the rider would otherwise get by chance (the mod's own function, so its variables are the ones tested)
 commands.smokestumble = function(p, a)
     local ok, err = pcall(ImpracticalTransport.stumble, p)
-    return ok, tostring(err or "stumbled")
+    local bp = p:getBodyDamage():getBodyPart(BodyPartType.Foot_L)
+    return ok, tostring(err or "stumbled") .. " footPainNow=" .. bp:getAdditionalPain() .. " profile=" .. tostring(ImpracticalTransport.getProfile(p) and ImpracticalTransport.getProfile(p).name)
 end
 
 -- smokebones|ticks: log the model-space transform of the bones that matter for the pogo pose, once per update for `ticks` updates.
@@ -134,6 +135,10 @@ end
 commands.smokestate = function(p, a)
     print("STATE tier=" .. tostring(p:getVariableString("PogoTier")) .. " endurance=" .. tostring(p:getStats():get(CharacterStat.ENDURANCE)))
     print("STATE canSprint=" .. tostring(pcall(function() return p:canSprint() end) and p:canSprint()) .. " sprintDown=" .. tostring(pcall(function() return p:isSprintButtonDown() end) and p:isSprintButtonDown()) .. " runDown=" .. tostring(pcall(function() return p:isRunButtonDown() end) and p:isRunButtonDown()))
+    -- what the engine cancels a sprint for (IsoPlayer.updateInternal2): walk speed under 1/3, walk injury over 0.5, in trees, no real movement input
+    print(string.format("STATE sprintKeyRaw=%s walkSpeedVar=%s walkInjuryVar=%s inTrees=%s modSprintVar=%s",
+        tostring(pcall(function() return isKeyDown(getCore():getKey(KeybindId.SPRINT)) end) and isKeyDown(getCore():getKey(KeybindId.SPRINT))),
+        tostring(p:getVariableFloat("WalkSpeed", -1)), tostring(p:getVariableFloat("WalkInjury", -1)), tostring(p:isInTrees()), tostring(p:getVariableBoolean("PogoSprint"))))
     print(string.format("STATE running=%s sprinting=%s moving=%s walkVar=%s runVar=%s sprintVar=%s node=%s",
         tostring(p:isRunning()), tostring(p:isSprinting()), tostring(p:isPlayerMoving()), tostring(p:getVariableFloat("PogoWalkSpeed", -1)),
         tostring(p:getVariableFloat("PogoRunSpeed", -1)), tostring(p:getVariableFloat("PogoSprintSpeed", -1)), tostring(p:getAnimationDebug()):gsub("%s+", " "):sub(1, 160)))
@@ -380,6 +385,16 @@ commands.smokecalm = function(p, a)
     return true, "calm " .. tostring(ImpracticalTransport.calm)
 end
 
+-- smokeground|class|off: make the mod see that ground under the rider (a SURFACES pattern such as sand, road_, or neutral), whatever tile is really there; only works while
+-- smokecalm is on, so normal play never sees it. "off" (or no argument) releases it.
+commands.smokeground = function(p, a)
+    local class = a and a.a
+    if not class or class == "" or class == "off" then ImpracticalTransport.forceGround = nil; return true, "ground released" end
+    if not ImpracticalTransport.calm then return false, "needs smokecalm 1 first" end
+    ImpracticalTransport.forceGround = class
+    return true, "ground forced to " .. class
+end
+
 -- smokehold|value: keep endurance at that level every update (god mode refills it), so the winded-rider tiers can be tested; no value = stop holding
 local holdHandler
 commands.smokehold = function(p, a)
@@ -416,4 +431,88 @@ commands.smokeinv = function(p, a)
     end
     print("INV " .. table.concat(names, " "))
     return true, "logged"
+end
+
+-- smokeloot|ListName|ref: the chance per container of each of our items and of a vanilla reference item in the merged procedural list, by the game's own formula
+-- (the admin LootZed spawn-rate tool: per roll weight * ItemPickerJava.getLootModifier / 100, over the list's rolls). Logs "LOOT list rolls=.. Item=pct% ..".
+commands.smokeloot = function(p, a)
+    local list, ref = (a and a.a) or "CrateToys", (a and a.b) or "Base.Doll"
+    local dist = ProceduralDistributions.list[list]
+    if not dist then return false, "no list " .. list end
+    local out, rolls = {}, dist.rolls
+    for i = 1, #dist.items, 2 do
+        local name, w = dist.items[i], dist.items[i + 1]
+        if name:find("ImpracticalTransport", 1, true) or name == ref then
+            local chance = w * ItemPickerJava.getLootModifier(name) / 100
+            out[#out + 1] = string.format("%s=%.1f%%", name:gsub("^.-%.", ""), 100 * (1 - (1 - chance) ^ rolls))
+        end
+    end
+    local msg = "LOOT " .. list .. " rolls=" .. rolls .. " " .. table.concat(out, " ")
+    print(msg)
+    return true, msg
+end
+
+-- smokescan|x|y|radius: count the containers in the loaded squares around x,y (all floors) by room, and list our items found inside them.
+-- Logs one "SCAN room containers=.. withOurs=.." line per room and a "SCANHIT room container x,y,z Item" line per item. Use after smokechat /teleportto.
+commands.smokescan = function(p, a)
+    local cx, cy, r = tonumber(a and a.a) or p:getX(), tonumber(a and a.b) or p:getY(), tonumber(a and a.c) or 40
+    local cell, rooms, total, squares = getCell(), {}, 0, 0
+    local objs, inroom
+    for z = 0, 3 do for x = cx - r, cx + r do for y = cy - r, cy + r do
+        local sq = cell:getGridSquare(x, y, z)
+        if sq then
+            squares = squares + 1
+            if z == 0 then objs = (objs or 0) + sq:getObjects():size(); if sq:getRoom() then inroom = (inroom or 0) + 1 end end
+            local room = sq:getRoom() and sq:getRoom():getName() or "outside"
+            for i = 0, sq:getObjects():size() - 1 do
+                local c = sq:getObjects():get(i):getContainer()
+                if c then
+                    local rec = rooms[room] or {n = 0, ours = 0}; rooms[room] = rec
+                    rec.n, total = rec.n + 1, total + 1
+                    local hit = false
+                    for k = 0, c:getItems():size() - 1 do
+                        local t = c:getItems():get(k):getFullType()
+                        if t:find("ImpracticalTransport", 1, true) then
+                            hit = true; print(string.format("SCANHIT %s %s %d,%d,%d %s", room, c:getType(), x, y, z, t))
+                        end
+                    end
+                    if hit then rec.ours = rec.ours + 1 end
+                end
+            end
+        end
+    end end end
+    for room, rec in pairs(rooms) do print(string.format("SCAN %s containers=%d withOurs=%d", room, rec.n, rec.ours)) end
+    local msg = "SCAN total containers=" .. total .. " squares=" .. squares .. " z0objs=" .. tostring(objs) .. " inRoom=" .. tostring(inroom) .. " at=" .. cx .. "," .. cy .. " player=" .. math.floor(p:getX()) .. "," .. math.floor(p:getY()) .. "," .. p:getZ()
+    print(msg); return true, msg
+end
+
+-- smokesound|Name: play a sound script on the player and log the emitter handle (0 or error = the sound is not registered / its clip is missing)
+commands.smokesound = function(p, a)
+    local name = (a and a.a) or "ImpracticalTransportPogoBounce"
+    local ok, h = pcall(function() return p:getEmitter():playSound(name) end)
+    local known = pcall(function() return GameSounds.isKnownSound(name) end) and tostring(GameSounds.isKnownSound(name)) or "n/a"
+    local gs = pcall(function() return GameSounds.getSound(name) end) and GameSounds.getSound(name)
+    local clips = gs and gs.clips and tostring(gs.clips:size()) or "n/a"
+    local msg = "SOUND known=" .. known .. " clips=" .. clips .. " " .. name .. " handle=" .. tostring(h) .. " ok=" .. tostring(ok) .. " playing=" .. tostring(ok and p:getEmitter():isPlaying(name))
+    print(msg); return true, msg
+end
+
+-- smokepain|set: log the additional pain, pain and stiffness of the feet and shins and the endurance; with an argument first sets that much additional pain
+commands.smokepain = function(p, a)
+    local body, out = p:getBodyDamage(), {}
+    for _, part in ipairs({ BodyPartType.BodyPartType.LowerLeg_L, BodyPartType.LowerLeg_R }) do
+        local bp = body:getBodyPart(part)
+        if a and a.a then bp:setStiffness(tonumber(a.a)) end
+        out[#out + 1] = string.format("%s=add%.0f/pain%.0f/stiff%.0f", tostring(part), bp:getAdditionalPain(), bp:getPain(), bp:getStiffness())
+    end
+    local msg = "PAIN " .. table.concat(out, " ") .. " endurance=" .. string.format("%.2f", p:getStats():get(CharacterStat.ENDURANCE)) .. " overall=" .. string.format("%.0f", body:getOverallBodyHealth())
+    print(msg); return true, msg
+end
+
+-- smokeslowprobe: log the inputs of the mod's vanillaSlowdown() (trees variable, slow factor, slow timer) while moving
+commands.smokeslowprobe = function(p, a)
+    local function try(f) local ok, v = pcall(f); return ok and tostring(v) or "ERR" end
+    local msg = "SLOWPROBE trees=" .. try(function() return p:getVariableFloat("WalkSpeedTrees", 1) end) .. " slowFactor=" .. try(function() return p:getSlowFactor() end)
+        .. " slowTimer=" .. try(function() return p:getSlowTimer() end) .. " inTrees=" .. try(function() return p:isInTrees() end) .. " moving=" .. try(function() return p:isPlayerMoving() end)
+    print(msg); return true, msg
 end

@@ -2,6 +2,7 @@
   python scripts/smoke_test.py static          files only, no game
   python scripts/smoke_test.py server          + boot a dev server with the mod, scan its log for errors
   python scripts/smoke_test.py play [--keep]   + (any stage takes --no-static) rendered client logs in, gets the items, vehicle spawned next to it; leaves the game open for you
+                                               --keys also presses the REAL run and sprint keys (needs the game window in front, do not touch the keyboard)
 Stages run in order and stop at the first failure. Exit 0 = pass. Stop everything afterwards: python <RL repo>/scripts/cleanup.py"""
 import math, os, pathlib, re, shutil, subprocess, sys, time
 
@@ -11,7 +12,7 @@ MOD_ID = "ImpracticalTransport"
 RL = pathlib.Path(os.environ.get("PZ_RL_REPO", r"C:\bench\project-zomboid-rl-based-players"))
 ARENA = (5385, 10114)   # the RL harness's bare dirt field (5377,10114; its west corner has traffic cones, so start 8 tiles east); the old arena at 10770,9410 sits beside a house, shed and playground, and 4010,11767 is a crop field that hides the rider; the character otherwise resumes wherever it was left
 USER = "Smoke1"   # fresh account: a dead character from an earlier run would otherwise be reused
-ITEMS = ["ImpracticalTransport.PogoStick", "ImpracticalTransport.Tricycle", "ImpracticalTransport.Unicycle", "ImpracticalTransport.RollerSkates"]
+ITEMS = ["ImpracticalTransport.PogoStick", "ImpracticalTransport.Tricycle", "ImpracticalTransport.Unicycle", "ImpracticalTransport.RollerSkates", "ImpracticalTransport.Stilts"]
 TILT_CAL = MOD / "42/media/scripts/ImpracticalTransport_tilt_cal_items.txt"      # throw-away, see tools/make_tilt_calibration.py
 ITEMS += [f"ImpracticalTransport.{n}" for n in re.findall(r"item ((?:Uni|Pogo)Cal\d+)", TILT_CAL.read_text(encoding="utf-8") if TILT_CAL.exists() else "")]
 VEHICLES = []   # the tricycle vehicle script is parked while the transports move to held items
@@ -66,6 +67,34 @@ def stage_server():
     re.search(rf"loading {MOD_ID}", text) or fail(f"server never loaded {MOD_ID}, see {log}")
     bad and fail("mod errors in server log:\n" + "\n".join(bad[:10]))
     print("server ok, log", log)
+
+def sprint_keys(bot, pos, logdir):
+    """Holds W + the run key, then W + the sprint key (the game's defaults: Left Shift, Left Alt, see <RL>/.pzclient/Lua/keysB42.ini) with the pogo in hand. The bot cannot press
+    keys, and a bot-forced gait hid the sprint problem (docs/dev/journal.md), so this is the only check that a person's sprint key reaches the clips. Passes when the sprint
+    reading is clearly above the run one and the mod's pace log shows the sprint clip (Bob_PogoHopSprint) playing."""
+    import ctypes
+    u = ctypes.windll.user32
+    W, LSHIFT, LALT = 0x11, 0x2A, 0x38
+    key = lambda scan, down: u.keybd_event(0, scan, 8 | (0 if down else 2), 0)      # KEYEVENTF_SCANCODE (8), KEYEVENTF_KEYUP (2)
+    newest = lambda: sorted(logdir.glob("*DebugLog.txt"), key=lambda f: f.stat().st_mtime)[-1].read_text(encoding="utf-8", errors="replace")
+    subprocess.run([sys.executable, str(HERE / "scripts" / "shoot.py"), "shot", str(HERE / "previews" / "keys_start.png")], check=True)      # raises the game window
+    bot("smokegait", "walk"); bot("smokecalm", "1")      # no forced gait: only the keys decide
+    speeds, clips = {}, {}
+    for gait, scan in (("run", LSHIFT), ("sprint", LALT)):
+        start = len(newest())
+        try:
+            key(scan, True); key(W, True); time.sleep(2.5)
+            a = pos(); t0 = time.time(); time.sleep(3); b = pos()
+            speeds[gait] = math.hypot(b["x"] - a["x"], b["y"] - a["y"]) / (time.time() - t0)
+            bot("smokestate")
+        finally:
+            key(W, False); key(scan, False)
+        time.sleep(1.5)
+        clips[gait] = re.findall(r"ImpracticalTransport pace clip=(\S+) gait=(\S+)", newest()[start:])[-1:]
+        bot("goto", "5385", "10114"); time.sleep(10); bot("stop"); time.sleep(1)      # back to the start of the field
+    print(f"real keys: run {speeds['run']:.2f} tiles/s {clips['run']}, sprint {speeds['sprint']:.2f} tiles/s {clips['sprint']}")
+    speeds["sprint"] > speeds["run"] * 1.1 or fail("holding the sprint key is not clearly faster than run (see the STATE and pace lines in the client log)")
+    any("Sprint" in clip for clip, _ in clips["sprint"]) or fail("holding the sprint key never played the sprint clip (see the pace and STATE lines in the client log)")
 
 def stage_play(keep):
     from pzrl.channel import ServerChannel
@@ -144,8 +173,14 @@ def stage_play(keep):
     logs = sorted((RL / ".pzclient" / "Logs").glob("*DebugLog.txt"), key=lambda f: f.stat().st_mtime)
     "ImpracticalTransport riding=true" in logs[-1].read_text(encoding="utf-8", errors="replace") or fail("riding flag never set (see client log)")
     "mount_pogo/Bob_PogoMount" in logs[-1].read_text(encoding="utf-8", errors="replace") or fail("the mount anim node never played (see NODE lines in the client log)")
+    def bounces():
+        return len(re.findall(r"ImpracticalTransport bounce \d+", sorted((RL / ".pzclient" / "Logs").glob("*DebugLog.txt"), key=lambda f: f.stat().st_mtime)[-1].read_text(encoding="utf-8", errors="replace")))
+    b0 = bounces()
     pogo = speed(-12)
     expected_speed("pogo", pogo)
+    hops = bounces() - b0      # the mod logs one line per landing; the 8 s walk at one hop per 0.8 s gives about 10 (the sound itself is an anim event and cannot be counted without ears)
+    print(f"pogo bounces logged during the walk: {hops} (expected about 10)")
+    7 <= hops <= 12 or fail(f"{hops} pogo bounces logged in an 8 s walk, expected about 10 (one per 0.8 s hop)")
     bot("smokecalm", "0"); bot("smokestumble"); time.sleep(8)      # the fall animation has to finish before the unequip below is queued
     "ImpracticalTransport stumble" in logs[-1].read_text(encoding="utf-8", errors="replace") or fail("forced stumble never ran (see client log)")
     log = logs[-1].read_text(encoding="utf-8", errors="replace")
@@ -154,6 +189,7 @@ def stage_play(keep):
     print("terrain readings:", sorted(set(re.findall(r"ImpracticalTransport terrain (.*)", log))))
     print(f"speed: walking {walk:.2f} tiles/s, pogo {pogo:.2f} tiles/s ({pogo / walk:.0%} of walking)")
     pogo > 0.1 or fail("rider did not move")
+    if "--keys" in sys.argv: sprint_keys(bot, pos, RL / ".pzclient" / "Logs")
     # put it away like a player: a real unequip action must finish while the pogo anim nodes are active
     bot("smokeunequipaction"); time.sleep(6); bot("smokehands"); time.sleep(1)
     "RLBOT smokehands -> true true hands empty" in logs[-1].read_text(encoding="utf-8", errors="replace") or fail("unequip action never finished: hands still full")
@@ -208,6 +244,15 @@ def stage_play(keep):
     bot("tp", str(ARENA[0]), str(ARENA[1])); time.sleep(15)
     paved > skate_speed * 1.5 or fail("skates are not clearly faster on pavement than on dirt")
     bot("smokeunwear", "RollerSkates"); time.sleep(5); bot("smokechat", "/removeitem ImpracticalTransport.RollerSkates 0"); time.sleep(2)
+    # stilts are worn too: wear, measure on dirt (slower than walking, as the mod expects), take off
+    bot("smokechat", f'/additem "{USER}" ImpracticalTransport.Stilts'); time.sleep(4)
+    bot("smokewear", "Stilts"); time.sleep(6)
+    bot("smokecalm", "1"); stilt_speed = speed(12)
+    expected_speed("stilts", stilt_speed)
+    print(f"stilts {stilt_speed:.2f} tiles/s ({stilt_speed / base:.0%} of the faster walk)")
+    stilt_speed > 0.1 or fail("stilt walker did not move")
+    stilt_speed < base * 0.7 or fail("stilts are not clearly slower than walking")
+    bot("smokeunwear", "Stilts"); time.sleep(5); bot("smokechat", "/removeitem ImpracticalTransport.Stilts 0"); time.sleep(2)
     bot("smokechat", f'/additem "{USER}" ImpracticalTransport.PogoStick'); time.sleep(4)
     bot("smokeequipaction", "PogoStick")   # leave it in hand for whoever plays next
     print("play ready: god mode on, dressed, pogo stick equipped")

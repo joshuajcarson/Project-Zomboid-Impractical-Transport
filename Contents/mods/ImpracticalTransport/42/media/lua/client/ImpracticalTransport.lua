@@ -12,10 +12,13 @@ ImpracticalTransport = ImpracticalTransport or {}
 local PROFILES = {
     ["ImpracticalTransport.PogoStick"] = {
         name = "Pogo", mount = true,
-        speed = { [""] = 0.86, Run = 1.6 },
+        speed = { [""] = 0.86, Run = 1.6, Sprint = 2.0 },      -- Sprint is an estimate from the clip factors (2.2 against run 1.7), not yet measured
         tier1 = 0.8, tier2 = 0.5,
         drain = 0.0035, drainRun = 1.6, drainSprint = 2.5,
         stumble = 0.0125, stumbleRun = 3.0, stumbleSprint = 6.0,
+        -- bounce: every hop clip is 24 frames at 30 fps (tools/blender/pogo_hop.py), so one landing every `period` seconds at every gait and tier. The sound itself is the
+        -- PlaySound event on the move nodes (tools/make_gait_nodes.py); this table drives the zombie noise: noiseRadius tiles per landing, 0 = silent to zombies
+        bounce = { period = 0.8, landing = 0.83, noiseRadius = 30 },
     },
     -- a child's tricycle under a grown rider: slow and tiring, but it rarely throws the rider
     ["ImpracticalTransport.Tricycle"] = {
@@ -37,6 +40,16 @@ local PROFILES = {
         tier1 = 0.8, tier2 = 0.5,
         drain = 0.003, drainRun = 1.5, drainSprint = 1.5,
         stumble = 0.01, stumbleRun = 4.0, stumbleSprint = 4.0,
+    },
+    -- stilts: worn like skates. Much slower than walking, falls often, and soft ground counts double (groundPow squares the SURFACES numbers: grass 0.81, sand 0.25, mud 0.12)
+    ["ImpracticalTransport.Stilts"] = {
+        name = "Stilts", worn = true, mount = false,
+        groundPow = 2,
+        speed = { [""] = 0.55, Run = 0.8 },
+        tier1 = 0.8, tier2 = 0.5,
+        drain = 0.005, drainRun = 1.6, drainSprint = 1.6,
+        stumble = 0.025, stumbleRun = 3.0, stumbleSprint = 4.0,
+        drop = { endurance = 0.4 },      -- a fall is a drop from a second-storey floor: the hard-landing clip and sound, and a big endurance cost
     },
     -- a unicycle: balance is the whole job, so it wobbles often and falls more than the tricycle
     ["ImpracticalTransport.Unicycle"] = {
@@ -66,12 +79,16 @@ local SURFACES = {
     { "snow",   speed = 0.55, stumble = 2.5 },
     { "gravel", speed = 0.70, stumble = 2.0 },
     { "dirt",   speed = 0.85, stumble = 1.5 },
+    { "clay",   speed = 0.85, stumble = 1.5 },      -- blends_natural_01 Clay: the same as bare dirt
     { "grass",  speed = 0.90, stumble = 1.3 },
+    { "floors_exterior_natural", speed = 0.90, stumble = 1.3 },      -- the old grass floor set (no FloorMaterial)
     -- paved ground (labels seen at the parking lot: "road_07 blends_street_01_96"): neutral for most transports; a profile with `paved` (skates) gets a speed bonus
     { "road_",  speed = 1.0, stumble = 1.0, paved = true },
     { "blends_street", speed = 1.0, stumble = 1.0, paved = true },
     { "asphalt", speed = 1.0, stumble = 1.0, paved = true },
     { "concrete", speed = 1.0, stumble = 1.0, paved = true },
+    { "floors_exterior_street", speed = 1.0, stumble = 1.0, paved = true },      -- sidewalks and pavers (no FloorMaterial)
+    { "tilesandstone", speed = 1.0, stumble = 1.0, paved = true },
 }
 local BUSH_STUMBLE = 4.0        -- tripping multiplier on a bush or tree square, on the square ahead, or inside vanilla's "in trees" state
 local NEUTRAL = { speed = 1, stumble = 1 }
@@ -89,9 +106,9 @@ local function guarded(name, fn, default)
     return default
 end
 
-local function groundAt(square)
+local function groundAt(square, forced)
     if not square then return NEUTRAL end
-    local label = guarded("ground", function()
+    local label = forced or guarded("ground", function()
         local floor = square:getFloor()
         local material = floor and floor:getProperties() and floor:getProperties():get("FloorMaterial") or ""
         local sprite = floor and floor:getSprite() and floor:getSprite():getName() or ""
@@ -99,13 +116,20 @@ local function groundAt(square)
         return (water .. tostring(material) .. " " .. sprite):lower()
     end, "")
     for _, surface in ipairs(SURFACES) do
-        if label:find(surface[1], 1, true) then return surface end
+        if label:find("%f[%a]" .. surface[1]) then return surface end      -- at a word start, so "tilesandstone" is not sand
     end
     if not seenGround[label] then seenGround[label] = true; print("ImpracticalTransport unclassified ground: " .. label) end
     return NEUTRAL
 end
 
 ImpracticalTransport.groundAt = groundAt      -- the test bot scans the world with it (smokescan)
+
+-- What the rider stands on. The test bot can name a ground class (ImpracticalTransport.forceGround = "sand", "neutral" for none) but only under the calm
+-- test switch, so normal play never sees it.
+local function groundHere(player)
+    local forced = ImpracticalTransport.calm and ImpracticalTransport.forceGround or nil
+    return groundAt(player:getCurrentSquare(), forced)
+end
 
 local function bushNear(player)
     return guarded("bush", function()
@@ -120,10 +144,17 @@ end
 -- Factor (0.2..1) the engine slows walking by: the in-trees walk speed variable and the character's slow factor. Missing calls count as 1.
 local function vanillaSlowdown(player)
     return math.max(0.2, guarded("slowdown", function()
-        local trees = player:getVariableFloat("WalkSpeedTrees", 1)
+        local trees = player:isInTrees() and player:getVariableFloat("WalkSpeedTrees", 1) or 1      -- the variable reads 0 outside the trees animation, which pinned every reading to the slowest tier in the ground loop
         local slowed = 1 - math.min(0.8, math.max(0, player:getSlowFactor()))
         return math.min(1, trees) * slowed
     end, 1))
+end
+
+-- Is the sprint key (or the toggle that stands for it) down? Reads the game's own binding, never a fixed key.
+local function sprintAsked(player)
+    return guarded("sprintkey", function()
+        return player:isSprintButtonDown() or isKeyDown(getCore():getKey(KeybindId.SPRINT))
+    end, false)
 end
 
 local riding = {}
@@ -157,6 +188,8 @@ function ISUnequipAction:start()
     vanillaUnequipStart(self)
 end
 local lastPace = {}
+local nextBounce = {}
+local bounceCount = {}
 local stallUntil = {}
 local coastUntil = {}
 local coastFrom = {}
@@ -175,6 +208,7 @@ local function busy(player)
 end
 
 -- Trips the rider the way vanilla's debug "stagger and fall" does (the same bump variables), costs some endurance, and starts the cooldown.
+-- A profile with `drop` (stilts) falls like a drop from a second-storey floor: the hard-landing clip (AnimSets bumped/fall_stilts.xml), and a bigger endurance cost.
 function ImpracticalTransport.stumble(player)
     stumbleAfter[player:getPlayerNum()] = getTimestampMs() + STUMBLE_COOLDOWN_SECONDS * 1000
     player:setBumpType("stagger")
@@ -182,8 +216,10 @@ function ImpracticalTransport.stumble(player)
     player:setVariable("BumpFall", true)
     player:setVariable("BumpFallType", "pushedFront")
     local stats = player:getStats()
-    stats:set(CharacterStat.ENDURANCE, math.max(0, stats:get(CharacterStat.ENDURANCE) - 0.1))
-    print("ImpracticalTransport stumble")
+    local profile = ImpracticalTransport.getProfile(player)
+    local drop = profile and profile.drop
+    stats:set(CharacterStat.ENDURANCE, math.max(0, stats:get(CharacterStat.ENDURANCE) - (drop and drop.endurance or 0.1)))
+    print("ImpracticalTransport stumble" .. (drop and " (drop)" or ""))
 end
 
 -- The pedals lose their grip: the feet spin for a second or two (Bob_TrikeSlip, no travel) and the trike stands still, then it goes on.
@@ -243,6 +279,7 @@ Events.OnPlayerUpdate.Add(function(player)
         player:setVariable(kind .. "Transition", "")
     end
     if not active then
+        if kind then player:setVariable(kind .. "Sprint", false) end
         if stallUntil[num] then stallUntil[num] = nil; player:setVariable(kind .. "Stall", false) end
         if coastUntil[num] then coastUntil[num] = nil; player:setVariable(kind .. "Coast", false) end
         wasMoving[num] = false
@@ -263,7 +300,7 @@ Events.OnPlayerUpdate.Add(function(player)
             local running = player:isRunning()
             local seconds = running and profile.coast.run or profile.coast.walk
             local fallChance = profile.stopFall and (running and profile.stopFall.run or profile.stopFall.walk) or 0
-            fallChance = fallChance * (1 + (1 - player:getStats():get(CharacterStat.ENDURANCE))) * groundAt(player:getCurrentSquare()).stumble
+            fallChance = fallChance * (1 + (1 - player:getStats():get(CharacterStat.ENDURANCE))) * groundHere(player).stumble
             if not ImpracticalTransport.calm and ZombRandFloat(0, 1) < fallChance then
                 print(string.format("ImpracticalTransport stop fall (chance %.2f)", fallChance))
                 ImpracticalTransport.stumble(player)
@@ -288,13 +325,19 @@ Events.OnPlayerUpdate.Add(function(player)
     local tired = endurance >= 0.5 and 1 or math.max(0.5, endurance * 0.9 + 0.5)   -- slower when winded
     -- whatever slows walking slows the hop too: the engine's own slowdown values, then the ground, all multiplied together
     local vanilla = vanillaSlowdown(player)
-    local ground = groundAt(player:getCurrentSquare())
+    local ground = groundHere(player)
+    if profile.groundPow then ground = { speed = ground.speed ^ profile.groundPow, stumble = ground.stumble ^ profile.groundPow, paved = ground.paved } end      -- stilts: soft ground hurts twice as much
     local terrain = vanilla * ground.speed
     local report = string.format("vanilla=%.2f ground=%.2f", vanilla, ground.speed)
     if report ~= lastReport[num] then lastReport[num] = report; print("ImpracticalTransport terrain " .. report) end
     -- Speed comes from which clip plays, not from a playback variable (those do nothing, see the README): the anim nodes pick a clip tier from PogoTier.
     -- Run and sprint have their own faster clips. Tier 0 is full pace, 1 and 2 are the slower clips for loose ground, a tired rider or a heavy slowdown.
-    local gait = player:isSprinting() and "Sprint" or player:isRunning() and "Run" or ""
+    -- The engine can leave a rider in the run state with the sprint key held (the cause is not found, see docs/dev/journal.md); then the key itself counts as
+    -- sprint and the run-state sprint node (<Name>Sprint) plays the sprint clip. ImpracticalTransport.forceSprint = false turns this off for tests.
+    local engineSprint = player:isSprinting()
+    local forced = not engineSprint and ImpracticalTransport.forceSprint ~= false and player:isRunning() and player:isPlayerMoving() and not player:isInTrees() and sprintAsked(player)
+    player:setVariable(profile.name .. "Sprint", forced)
+    local gait = (engineSprint or forced) and "Sprint" or player:isRunning() and "Run" or ""
     local pace = tired * terrain * ((ground.paved and profile.paved) or 1)      -- skates only: pavement is where they beat walking
     local tier = (profile.paved and pace >= profile.tierFast) and "3" or pace >= profile.tier1 and "0" or pace >= profile.tier2 and "1" or "2"
     player:setVariable(profile.name .. "Tier", tier)
@@ -308,6 +351,24 @@ Events.OnPlayerUpdate.Add(function(player)
         local base = profile.speed and profile.speed[clipGait]
         print(string.format("ImpracticalTransport pace clip=%s gait=%s tired=%.2f vanilla=%.2f ground=%.2f pace=%.2f tier=%s expected=%.2f",
             clip, gait == "" and "walk" or gait, tired, vanilla, ground.speed, pace, tier, base and base * TIER_SPEED[tier] or -1))
+    end
+
+    -- one landing per hop: a free-running timer locked to the clip period (starts when the rider starts moving; a gait or tier change swaps clips but not the period)
+    local bounce = profile.bounce
+    if bounce and player:isPlayerMoving() then
+        local at, step = nextBounce[num], bounce.period * 1000
+        if not at then
+            nextBounce[num] = nowMs + bounce.landing * step
+        elseif nowMs >= at then
+            nextBounce[num] = nowMs - at > step and nowMs + step or at + step      -- after a long stall, start over instead of firing a burst
+            bounceCount[num] = (bounceCount[num] or 0) + 1
+            print(string.format("ImpracticalTransport bounce %d t=%d", bounceCount[num], nowMs))
+            if bounce.noiseRadius > 0 then
+                guarded("noise", function() addSound(player, player:getX(), player:getY(), player:getZ(), bounce.noiseRadius, bounce.noiseRadius) end)
+            end
+        end
+    else
+        nextBounce[num] = nil
     end
 
     if player:isPlayerMoving() then
