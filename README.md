@@ -17,7 +17,15 @@ A Project Zomboid **Build 42** mod of ridiculous ways to get around, all of them
 
 Running and sprinting work for all of them (faster, but you trip more), tiredness and heavy loads slow you further, and whatever slows normal walking (brush, injuries) applies on top.
 
-Find them (all but the stilts, which are not in the loot yet) in toy stores, sports stores, kids' bedrooms and wardrobes, and now and then in garages and storage.
+Find them in toy stores, sports stores, kids' bedrooms and wardrobes, and now and then in garages and storage. A few toy stores and daycares always have one lying on the floor.
+
+## Good to know
+- **Read, eat and drink while riding.** Go on: you can do it on the move. You are also three times as likely to fall, and a fall ends the chapter.
+- **The tricycle has a horn**, on the car horn's key (Q). Zombies hear it as far as a car's.
+- **Low fences**: you step off a held ride to climb and get back on after it. On skates climbing often ends on the floor. On stilts you just step over.
+- **Cars**: a held ride comes along. On skates you may slip on the door sill. On stilts you do not fit, and you do not fit through doors with dignity either.
+- **Options** (main menu, Options, Mods): how loud the rides are, how often they make a sound, and how often you fall, down to never.
+- **Multiplayer** is supported; the server and every player need the mod. It is meant to run next to the Bicycle, Skateboard and Kick Scooter mods: skates and stilts do nothing while you ride one of theirs.
 
 ## Install (development builds)
 Copy or symlink `Contents/mods/ImpracticalTransport` into your Project Zomboid `mods` folder and enable **Impractical Transport** in the mods list. Items for testing: as admin, `/additem "<your name>" ImpracticalTransport.PogoStick` (also `Tricycle`, `Unicycle`, `RollerSkates`, `Stilts`). Held transports are equipped like a weapon; skates and stilts are worn like shoes.

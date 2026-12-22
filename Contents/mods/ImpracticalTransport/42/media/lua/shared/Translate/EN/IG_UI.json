@@ -1,0 +1,5 @@
+{
+    "IGUI_ImpracticalTransport_Bonk": "Bonk!",
+    "IGUI_ImpracticalTransport_TooTallForCar": "Too tall for this car",
+    "IGUI_ImpracticalTransport_LostAnimation": "The game lost an animation of this ride. Restarting the game brings it back"
+}

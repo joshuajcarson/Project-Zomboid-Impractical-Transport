@@ -1,49 +1,77 @@
 """Writes every anim node of the transports into media/AnimSets/player (all but the hand-made bumped/fall_stilts.xml). The clips come from tools/blender/.
   python tools/make_gait_nodes.py
-A folder is a state of the engine: idle, movement (walking), run, sprint. A node plays when its conditions hold and beats nodes of a lower priority. The conditions
-are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace, "1" and "2" slower, "3" fast), <Name>Stall (a slip),
-<Name>Transition ("mount", "dismount"), SkatesCoast and SkatesCoastGait."""
+A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; actions (laid
+over the others while the rider reads or eats). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
+(100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
+"1" and "2" slower, "3" fast), <Name>Stall (a slip), <Name>Transition ("mount", "dismount"), SkatesCoast and SkatesCoastGait; the rest are the engine's own.
+A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib
 PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets/player"
+RIDE, SPECIAL, TRANSITION = 80, 85, 90      # priorities: riding and standing; slips, glides, turns, fences and reading; getting on and off
 STATES = {"movement": "", "run": "Run", "sprint": "Run"}      # moving states -> clip suffix of the gait
 TIERS = ("", "T1", "T2")                                      # clip suffix of each <Name>Tier
+# steps: where in the ride clip RideStep is set (the pogo touches down at 0.83, the others go round twice)
 TRANSPORTS = {
-    "Pogo": dict(ride="Bob_PogoHop", idle="Bob_PogoIdle", states=STATES | {"sprint": "Sprint"}, sound=("ImpracticalTransportPogoBounce", 0.83), held=True),      # sound: played at that share of the clip, the touchdown
-    "Trike": dict(ride="Bob_TrikeRide", idle="Bob_TrikeIdle", held=True, slip=True),
-    "Uni": dict(ride="Bob_UniRide", idle="Bob_UniIdle", held=True, slip=True),
-    "Skates": dict(ride="Bob_SkateGlide", idle="Bob_SkateIdle", tiers=TIERS + ("F",), coast="Bob_SkateCoast"),
-    "Stilts": dict(ride="Bob_StiltsWalk", idle="Bob_StiltsIdle"),
+    "Pogo": dict(ride="Bob_PogoHop", idle="Bob_PogoIdle", states=STATES | {"sprint": "Sprint"}, steps=(0.83,), turn="Bob_PogoTurn", held=True),
+    "Trike": dict(ride="Bob_TrikeRide", idle="Bob_TrikeIdle", steps=(0.05, 0.55), turn="Bob_TrikeTurn", held=True, slip=True),
+    "Uni": dict(ride="Bob_UniRide", idle="Bob_UniIdle", steps=(0.25, 0.75), turn="Bob_UniTurn", held=True, slip=True),
+    "Skates": dict(ride="Bob_SkateGlide", idle="Bob_SkateIdle", steps=(0.05, 0.55), turn="Bob_SkateTurn", tiers=TIERS + ("F",), coast="Bob_SkateCoast"),
+    "Stilts": dict(ride="Bob_StiltsWalk", idle="Bob_StiltsIdle", steps=(0.02, 0.52), turn="Bob_StiltsTurn"),
 }
+# What a rider can do meanwhile: the game's own clips (named, not copied), but only the left arm and the head, the right hand stays on the transport.
+MEANWHILE = {"read": "Bob_IdleReadBook", "eat": "Bob_IdleEating1Hand", "drink": "Bob_DrinkFromBottle"}
+LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
+NOTHING = ("Bip01_DressBack",)      # a node limited to this bone leaves the pose below it as it is
 
 
-def write(folder, name, clip, conditions, priority, blend, once=False, sound=None):
+def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None):
+    """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number)}; events: (name, "Start", "End" or a share of the clip, value);
+    spin: the clip turns the rider; bones: the only bones the clip moves."""
     lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority}</m_ConditionPriority>"]
-    lines += ["<m_Looped>false</m_Looped>"] if once else ["<m_deferredBoneAxis>Y</m_deferredBoneAxis>", "<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>"]      # Y: the axis along which the clip carries the rider
+    if spin: lines += ["<m_DeferredBoneName>Bip01</m_DeferredBoneName>", "<m_deferredBoneAxis>Z</m_deferredBoneAxis>", "<m_useDeferedRotation>true</m_useDeferedRotation>"]
+    elif not once: lines.append("<m_deferredBoneAxis>Y</m_deferredBoneAxis>")      # the axis along which the clip carries the rider
+    if once: lines.append("<m_Looped>false</m_Looped>")
+    if spin or not once: lines.append("<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>")
+    if speed: lines.append(f"<m_SpeedScale>{speed:.2f}</m_SpeedScale>")
     lines.append(f"<m_BlendTime>{blend:.2f}</m_BlendTime>")
     for variable, value in conditions.items():
-        kind, tag, text = ("BOOL", "m_Value", str(value).lower()) if isinstance(value, bool) else ("STRING", "m_StringValue", value)
+        kind, tag, text = ("BOOL", "m_Value", str(value).lower()) if isinstance(value, bool) else (value[0], "m_Value", value[1]) if isinstance(value, tuple) else ("STRING", "m_StringValue", value)
         lines += ["<m_Conditions>", f"\t<m_Name>{variable}</m_Name>", f"\t<m_Type>{kind}</m_Type>", f"\t<{tag}>{text}</{tag}>", "</m_Conditions>"]
-    if sound: lines += ["<m_Events>", "\t<m_EventName>PlaySound</m_EventName>", f"\t<m_TimePc>{sound[1]}</m_TimePc>", f"\t<m_ParameterValue>{sound[0]}</m_ParameterValue>", "</m_Events>"]
+    for event, at, value in events:
+        when = f"<m_Time>{at}</m_Time>" if isinstance(at, str) else f"<m_TimePc>{at}</m_TimePc>"
+        lines += ["<m_Events>", f"\t<m_EventName>{event}</m_EventName>", f"\t{when}", f"\t<m_ParameterValue>{value}</m_ParameterValue>", "</m_Events>"]
+    for bone in bones: lines += ["<m_SubStateBoneWeights>", f"\t<boneName>{bone}</boneName>", "</m_SubStateBoneWeights>"]
     text = '<?xml version="1.0" encoding="utf-8"?>\n<animNode>\n' + "".join(f"\t{line}\n" for line in lines) + "</animNode>\n"
-    (PLAYER / folder / f"{name}.xml").write_text(text, encoding="utf-8", newline="\n"); print("wrote", folder, name)
+    (PLAYER / folder).mkdir(parents=True, exist_ok=True); (PLAYER / folder / f"{name}.xml").write_text(text, encoding="utf-8", newline="\n"); print("wrote", folder, name)
 
 
 for name, t in TRANSPORTS.items():
     low, active = name.lower(), {f"{name}Active": True}
     tiers = list(enumerate(t.get("tiers", TIERS)))
     numbered = lambda stem, level: stem if level == 0 else f"{stem}_t{level}"
-    write("idle", f"idle_{low}", t["idle"], active | {"isMoving": False}, 10, 0.40)
+    write("idle", f"idle_{low}", t["idle"], active | {"isMoving": False}, RIDE, 0.40)
     for state, gait in t.get("states", STATES).items():
         for level, tier in tiers:
             stem = f"{'walk' if state == 'movement' else state}_{low}"
-            write(state, numbered(stem, level), f"{t['ride']}{gait}{tier}", active | {"isMoving": True, f"{name}Tier": str(level)}, 10, 0.40, sound=t.get("sound"))
-        if t.get("slip"): write(state, f"slip_{low}", f"Bob_{name}Slip", active | {f"{name}Stall": True}, 20, 0.20)
+            write(state, numbered(stem, level), f"{t['ride']}{gait}{tier}", active | {"isMoving": True, f"{name}Tier": str(level)}, RIDE, 0.40, events=[("SetVariable", at, "RideStep=true") for at in t["steps"]])
+        if t.get("slip"): write(state, f"slip_{low}", f"Bob_{name}Slip", active | {f"{name}Stall": True}, SPECIAL, 0.20)
+    for side, twist in (("L", ("LESS", 0)), ("R", ("GTR", 0))):
+        write("turning", f"turn_{low}_{side}", f"{t['turn']}90{side}", active | {"isMoving": False, "targetTwist": twist}, SPECIAL, 0.10, once=True, spin=True)
+        for state in ("turningIdle180", "turningMovement180"): write(state, f"turn_{low}_{side}", f"{t['turn']}180{side}", active | {"targetTwist": twist}, SPECIAL, 0.10, once=True, spin=True)
+    write("turning", f"turn_{low}_moving", t["idle"], active | {"isMoving": True}, SPECIAL, 0.10, bones=NOTHING)
     if t.get("held"):
         for state in ("idle", *STATES):      # also while moving: a rider who holds a movement key, after a fall say, still climbs on first
-            write(state, f"mount_{low}", f"Bob_{name}Mount", active | {f"{name}Transition": "mount"}, 30, 0.10, once=True)
-        write("idle", f"dismount_{low}", f"Bob_{name}Dismount", {f"{name}Active": False, f"{name}Transition": "dismount"}, 30, 0.10, once=True)
+            write(state, f"mount_{low}", f"Bob_{name}Mount", active | {f"{name}Transition": "mount"}, TRANSITION, 0.10, once=True)
+        write("idle", f"dismount_{low}", f"Bob_{name}Dismount", {f"{name}Active": False, f"{name}Transition": "dismount"}, TRANSITION, 0.10, once=True)
+        for action, clip in MEANWHILE.items(): write("actions", f"{action}_{low}", clip, active | {"PerformingAction": action}, SPECIAL, 0.30, bones=LEFT_ARM, speed=0.8)
     if "coast" in t:      # gliding on after stopping, from the speed the rider had
         for gait in ("", "Run"):
             for level, tier in tiers:
                 stem = f"coast_{low}{'_run' if gait else ''}"
-                write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, 20, 0.20)
+                write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20)
+
+# Stilts stride over a low fence. The engine waits for the variables these events set, the same ones the game's own climbing nodes set.
+write("climbfence", "over_stilts_start", "Bob_StiltsOverStart", {"StiltsActive": True, "ClimbFenceStarted": False}, SPECIAL, 0.05, once=True,
+      events=[("VaultOverStarted", "Start", ""), ("SetVariable", "End", "ClimbFenceStarted=true")])
+write("climbfence", "over_stilts", "Bob_StiltsOver", {"StiltsActive": True, "ClimbFenceStarted": True, "ClimbFenceFinished": False}, SPECIAL, 0.05, once=True,
+      events=[("SetVariable", 0.5, "RideStep=true"), ("SetVariable", 0.95, "ClimbFenceFinished=true"), ("SetCollidable", 0.9, "true")])

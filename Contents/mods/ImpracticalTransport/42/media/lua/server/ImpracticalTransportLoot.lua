@@ -8,17 +8,17 @@ local PLACES = {
     WardrobeChild = { RollerSkates = 2.5, PogoStick = 2, Tricycle = 1 },
     -- toy stores: as common as the vanilla toys there (dolls, bears and bricks are 10-20)
     CrateToys = { PogoStick = 10, Tricycle = 6, RollerSkates = 6 },
-    GiftStoreToys = { PogoStick = 10, Tricycle = 6, RollerSkates = 5, Unicycle = 1 },
-    GigamartToys = { PogoStick = 10, Tricycle = 6, RollerSkates = 5, Unicycle = 1 },
+    GiftStoreToys = { PogoStick = 10, Tricycle = 6, RollerSkates = 5, Unicycle = 1, Stilts = 1 },
+    GigamartToys = { PogoStick = 10, Tricycle = 6, RollerSkates = 5, Unicycle = 1, Stilts = 1 },
     -- sports: skates sit with the other shoes (vanilla trainers are 10 each)
     SportStoreSneakers = { RollerSkates = 10 },
-    SportStoreAccessories = { RollerSkates = 8, PogoStick = 4, Unicycle = 1 },
-    ClosetSportsEquipment = { RollerSkates = 6, PogoStick = 4, Unicycle = 0.5 },
-    SchoolGymSportsGear = { RollerSkates = 6, PogoStick = 4, Unicycle = 0.5 },
-    CrateSports = { RollerSkates = 8, PogoStick = 4, Unicycle = 1 },
+    SportStoreAccessories = { RollerSkates = 8, PogoStick = 4, Unicycle = 1, Stilts = 1 },
+    ClosetSportsEquipment = { RollerSkates = 6, PogoStick = 4, Unicycle = 0.5, Stilts = 0.5 },
+    SchoolGymSportsGear = { RollerSkates = 6, PogoStick = 4, Unicycle = 0.5, Stilts = 0.5 },
+    CrateSports = { RollerSkates = 8, PogoStick = 4, Unicycle = 1, Stilts = 1 },
     -- house storage, garages, junk
     ClosetShelfGeneric = { RollerSkates = 1, PogoStick = 1, Tricycle = 0.5 },
-    CrateRandomJunk = { RollerSkates = 0.5, PogoStick = 0.5, Tricycle = 0.5, Unicycle = 0.1 },
+    CrateRandomJunk = { RollerSkates = 0.5, PogoStick = 0.5, Tricycle = 0.5, Unicycle = 0.1, Stilts = 0.1 },
 }
 
 local function addLoot()
