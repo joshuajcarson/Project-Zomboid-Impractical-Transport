@@ -6,7 +6,7 @@
 Any stage takes --no-static (load the game anyway, to see what it says about missing assets). Stages run in order and stop at the first failure. Exit 0 = pass.
 Stop everything afterwards: python <RL repo>/scripts/cleanup.py"""
 import os, re, shutil, subprocess, sys, time
-import game, shoot
+import game
 from game import ROOT, RL
 
 MOD_ID = "ImpracticalTransport"
@@ -146,6 +146,7 @@ def check_stilts(walking):
 
 def check_sprint_keys():
     """The bot cannot press keys and a gait it forces hides sprint problems, so only this shows that a person's sprint key reaches the sprint clip."""
+    import shoot      # here, not at the top: it needs Windows and Pillow, and CI runs the static stage without either
     speeds = {}
     with game.riding("PogoStick"):
         for gait, key in (("Run", game.RUN), ("Sprint", game.SPRINT)):
