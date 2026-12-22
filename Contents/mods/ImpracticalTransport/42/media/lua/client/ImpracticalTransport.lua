@@ -15,16 +15,18 @@ ImpracticalTransport = ImpracticalTransport or {}
 -- mountSeconds: length of the mount and dismount clips; dismountTime: maxTime of the unequip action that shows the dismount clip (40 is about 0.5 s)
 -- worn: on the feet, not in the hands: aiming stays possible and there are no mount clips
 -- climbFall: chance of falling after each of the engine's climbing states; carFall: chance of falling instead of getting into a car
+-- bogged: ground slower than this (sand, snow, water) plays the struggling clips
+-- noise: how far zombies hear the ride (`radius` tiles), once per `period` seconds from `at` of the first one on; pavedOnly: only on pavement
+-- stairFall: chance of falling on each flight of stairs; fightFall: chance of falling after each swing, shove or stomp; wetPaved: extra risk on pavement in the rain
 -- strides: walks over a low fence as if it were not there; tall: hits the head on every door frame
 local PROFILES = {
     ["ImpracticalTransport.PogoStick"] = {
-        name = "Pogo", mountSeconds = 0.8, dismountTime = 75,
+        name = "Pogo", mountSeconds = 1.2, dismountTime = 90,
         speed = { [""] = 0.86, Run = 1.6, Sprint = 2.0 },
         tier1 = 0.8, tier2 = 0.5,
         drain = 0.0018, drainRun = 1.6, drainSprint = 2.5,
         stumble = 0.0125, stumbleRun = 3.0, stumbleSprint = 6.0,
-        -- one landing per hop clip (`period` seconds, touching down at `landing` of it), which zombies hear noiseRadius tiles away; what we hear is in ImpracticalTransportSounds.lua
-        bounce = { period = 0.8, landing = 0.83, noiseRadius = 30 },
+        noise = { period = 0.8, at = 0.83, radius = 30 },      -- the landing of each hop clip
     },
     -- a child's tricycle under a grown rider: slow and tiring, but it rarely throws the rider
     ["ImpracticalTransport.Tricycle"] = {
@@ -37,14 +39,15 @@ local PROFILES = {
     },
     ["ImpracticalTransport.RollerSkates"] = {
         name = "Skates", worn = true,
-        paved = 2.6, tierFast = 1.4,      -- pavement multiplies the pace, and above tierFast the fast clips play: a little faster than walking
+        bogged = 0.6, paved = 2.6, tierFast = 1.4,      -- pavement multiplies the pace, and above tierFast the fast clips play: a little faster than walking
         speed = { [""] = 0.7, Run = 1.0 },
         stopFall = { walk = 0.05, run = 0.25 },      -- chance that stopping ends in a fall (winded riders and bad ground make it likelier)
         coast = { walk = 0.6, run = 1.2 },      -- seconds of gliding on after the keys are released: the length of the Bob_SkateCoast clips
         tier1 = 0.8, tier2 = 0.5,
         drain = 0.0015, drainRun = 1.5, drainSprint = 1.5,
         stumble = 0.01, stumbleRun = 4.0, stumbleSprint = 4.0,
-        climbFall = { climbfence = 0.4, climbwindow = 0.5, climbwall = 0.6 }, carFall = 0.35,
+        climbFall = { climbfence = 0.4, climbwindow = 0.5, climbwall = 0.6 }, carFall = 0.35, stairFall = 0.6, fightFall = 0.15,
+        wetPaved = 2, noise = { period = 1, at = 0.5, radius = 20, pavedOnly = true },
     },
     -- much slower than walking, falls often, and soft ground counts double (groundPow squares the SURFACES numbers)
     ["ImpracticalTransport.Stilts"] = {
@@ -87,8 +90,9 @@ local SURFACES = {
     { "tilesandstone", speed = 1.0, stumble = 1.0, paved = true },
 }
 local BUSH_STUMBLE = 4.0        -- tripping multiplier in or right before a bush or tree
+local WET_RISK, WET_PAVED_RISK = 1.5, 2      -- tripping multipliers in the rain, on soft ground and on pavement
 local NEUTRAL = { speed = 1, stumble = 1 }
-local TIER_SPEED = { ["0"] = 1.0, ["1"] = 0.6, ["2"] = 0.3, ["3"] = 2.6 }      -- how far the clips of each tier travel, against tier 0
+local TIER_SPEED = { ["0"] = 1.0, ["1"] = 0.6, ["2"] = 0.3, ["3"] = 2.6, ["4"] = 0.4 }      -- how far the clips of each tier travel, against tier 0
 local STUMBLE_COOLDOWN_SECONDS = 20
 local DISTRACTED_RISK = 3       -- slips and falls while reading, eating or drinking, against the plain chance
 local BONK_ENDURANCE = 0.1      -- what a door frame costs a rider on stilts; a real fall costs fallEndurance
@@ -130,10 +134,15 @@ function ImpracticalTransport.groundAt(square, forced)
     return NEUTRAL
 end
 
+local function isRainedOn(square)
+    return guarded("rain", function() return square ~= nil and square:isOutside() and getClimateManager():isRaining() end, false)
+end
+
 local function groundUnder(player, profile)
-    local ground = ImpracticalTransport.groundAt(player:getCurrentSquare(), ImpracticalTransport.calm and ImpracticalTransport.forceGround or nil)
-    local power = profile.groundPow
-    return power and { speed = ground.speed ^ power, stumble = ground.stumble ^ power, paved = ground.paved } or ground
+    local square = player:getCurrentSquare()
+    local ground, power = ImpracticalTransport.groundAt(square, ImpracticalTransport.calm and ImpracticalTransport.forceGround or nil), profile.groundPow or 1
+    local wet = not isRainedOn(square) and 1 or ground.paved and WET_PAVED_RISK * (profile.wetPaved or 1) or WET_RISK
+    return { speed = ground.speed ^ power, stumble = ground.stumble ^ power * wet, paved = ground.paved }
 end
 
 local function bushNear(player)
@@ -268,7 +277,7 @@ local function clearTimed(player, rider)
     if rider.mountUntil then rider.mountUntil = nil; set(player, rider.kind .. "Transition", "") end
     if rider.slipUntil then rider.slipUntil = nil; set(player, rider.kind .. "Stall", false) end
     if rider.coastUntil then rider.coastUntil = nil; set(player, rider.kind .. "Coast", false) end
-    rider.wasMoving, rider.landAt = false, nil
+    rider.wasMoving, rider.noiseAt, rider.fighting = false, nil, nil
 end
 
 local function setRiding(player, rider, riding)
@@ -336,15 +345,30 @@ local function strideOver(player)
     end
 end
 
--- A door is a head too low for stilts: through it, but on the face.
-local function bonk(player, rider, profile)
+-- What a step onto another square can do: a door is a head too low for stilts (through it, but on the face), and stairs are no place for skates.
+local function updateStep(player, rider, profile)
     local square, last = player:getCurrentSquare(), rider.square
     rider.square = square
     if not square or not last or square == last or last:DistTo(square) > 1.5 or isDown(player) then return end
-    if (square:getRoom() or last:getRoom()) and last:getDoorTo(square) and accident(1) then
+    if profile.tall and (square:getRoom() or last:getRoom()) and last:getDoorTo(square) and accident(1) then
         say(player, "Bonk")
         ImpracticalTransport.stumble(player, profile, BONK_ENDURANCE)
+    elseif profile.stairFall and square:HasStairs() and not last:HasStairs() then
+        log("stairs")
+        if accident(profile.stairFall) then ImpracticalTransport.stumble(player, profile) end
     end
+end
+
+-- A swing, a shove or a stomp pushes the wheels away once it is over. Guns do not count.
+local function updateFight(player, rider, profile)
+    local weapon = player:getPrimaryHandItem()
+    local swinging = player:isAttacking() and not (weapon and instanceof(weapon, "HandWeapon") and weapon:isRanged())
+    local fighting = swinging or player:isPerformingShoveAnimation() or player:isPerformingStompAnimation()
+    local over = rider.fighting and not fighting
+    rider.fighting = fighting
+    if not over or isDown(player) then return end
+    log("fought")
+    if accident(profile.fightFall) then ImpracticalTransport.stumble(player, profile) end
 end
 
 -- None of these is a weapon: no aiming, no swinging while one is in hand (the weapon poses would hold it at odd angles).
@@ -421,8 +445,8 @@ local function updateCoast(player, rider, profile)
     rider.wasMoving = moving
 end
 
-local function tierFor(profile, pace, lost)
-    local tier = profile.tierFast and pace >= profile.tierFast and "3" or pace >= profile.tier1 and "0" or pace >= profile.tier2 and "1" or "2"
+local function tierFor(profile, pace, ground, lost)
+    local tier = profile.bogged and ground.speed < profile.bogged and "4" or profile.tierFast and pace >= profile.tierFast and "3" or pace >= profile.tier1 and "0" or pace >= profile.tier2 and "1" or "2"
     if not lost[profile.name .. tier] then return tier end
     for _, other in ipairs({ "0", "1", "2" }) do
         if not lost[profile.name .. other] then return other end
@@ -438,19 +462,20 @@ local function logPace(player, rider, profile, ride)
     -- the clip that plays decides the speed, and it can differ from the engine's gait flag (a bot's walk order sets isRunning but plays the walk clip)
     local clip = tostring(player:getAnimationDebug()):match("Anim: (%S+)") or ""
     local speed = profile.speed[clip:find("Sprint", 1, true) and "Sprint" or clip:find("Run", 1, true) and "Run" or ""]
-    log("pace clip=%s gait=%s tired=%.2f vanilla=%.2f ground=%.2f pace=%.2f tier=%s expected=%.2f",
-        clip, ride.gait == "" and "walk" or ride.gait, ride.tired, ride.vanilla, ride.ground.speed, ride.pace, ride.tier, speed and speed * TIER_SPEED[ride.tier] or -1)
+    log("pace clip=%s gait=%s tired=%.2f vanilla=%.2f ground=%.2f risk=%.2f pace=%.2f tier=%s expected=%.2f",
+        clip, ride.gait == "" and "walk" or ride.gait, ride.tired, ride.vanilla, ride.ground.speed, ride.ground.stumble, ride.pace, ride.tier, speed and speed * TIER_SPEED[ride.tier] or -1)
 end
 
--- Zombies hear every landing: a timer as long as the hop clip, which is the same at every gait and tier.
-local function updateBounce(player, rider, bounce)
-    local now, period = getTimestampMs(), bounce.period * 1000
-    if not rider.landAt then
-        rider.landAt = now + bounce.landing * period
-    elseif now >= rider.landAt then
-        rider.landAt = now - rider.landAt > period and now + period or rider.landAt + period      -- after a long stall start over, no burst of landings
-        log("bounce")
-        guarded("noise", function() addSound(player, player:getX(), player:getY(), player:getZ(), bounce.noiseRadius, bounce.noiseRadius) end)
+-- What zombies hear; what players hear is in ImpracticalTransportSounds.lua. The pogo's timer is as long as its hop clip, the same at every gait and tier.
+local function updateNoise(player, rider, noise, paved)
+    if noise.pavedOnly and not paved then rider.noiseAt = nil; return end
+    local now, period = getTimestampMs(), noise.period * 1000
+    if not rider.noiseAt then
+        rider.noiseAt = now + noise.at * period
+    elseif now >= rider.noiseAt then
+        rider.noiseAt = now - rider.noiseAt > period and now + period or rider.noiseAt + period      -- after a long stall start over, no burst of noises
+        log("noise")
+        guarded("noise", function() addSound(player, player:getX(), player:getY(), player:getZ(), noise.radius, noise.radius) end)
     end
 end
 
@@ -478,7 +503,7 @@ local function readRide(player, rider, profile)
     ride.tired = ride.endurance >= 0.5 and 1 or 0.5 + ride.endurance * 0.9      -- slower when winded
     ride.terrain = ride.vanilla * ride.ground.speed                             -- whatever slows walking slows the ride too
     ride.pace = ride.tired * ride.terrain * (ride.ground.paved and profile.paved or 1)
-    ride.tier = tierFor(profile, ride.pace, rider.lost)
+    ride.tier = tierFor(profile, ride.pace, ride.ground, rider.lost)
     return ride
 end
 
@@ -494,17 +519,18 @@ Events.OnPlayerUpdate.Add(function(player)
         rider.slipUntil = nil
         set(player, profile.name .. "Stall", false)
     end
-    if profile.tall then bonk(player, rider, profile) end
+    updateStep(player, rider, profile)
+    if profile.fightFall then updateFight(player, rider, profile) end
     updateLostClips(player, rider, profile, player:getVariableString(profile.name .. "Tier"))
     if rider.climb then return end
     if profile.coast then updateCoast(player, rider, profile) end
 
     local ride = readRide(player, rider, profile)
     set(player, profile.name .. "Tier", ride.tier)
-    if not player:isPlayerMoving() then rider.landAt = nil; return end
+    if not player:isPlayerMoving() then rider.noiseAt = nil; return end
     if profile.strides then strideOver(player) end
     logPace(player, rider, profile, ride)
-    if profile.bounce then updateBounce(player, rider, profile.bounce) end
+    if profile.noise then updateNoise(player, rider, profile.noise, ride.ground.paved) end
     drainEndurance(player, profile, ride)
     rollAccidents(player, rider, profile, ride)
 end)

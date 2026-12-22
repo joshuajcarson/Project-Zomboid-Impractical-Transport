@@ -34,6 +34,11 @@
     "y": 11530,
     "note": "Rosewood daycare: a chain-link fence one square west, x=8018, y=11527 to 11536 (smokefind fence)"
   },
+  "stairs": {
+    "x": 8037.5,
+    "y": 11534,
+    "note": "Rosewood: indoors, a flight up to the north, x=8037, y=11533 to 11531 (smokefind stairs)"
+  },
   "trees_grass": {
     "x": 10555,
     "y": 10255,

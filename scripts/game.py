@@ -7,6 +7,7 @@
   with game.keys(game.W, game.RUN):  real keys, for what the bot cannot do (run and sprint); keep your hands off the keyboard
 The launch, login and channel code is the project-zomboid-rl-based-players repo's (set PZ_RL_REPO if it is elsewhere)."""
 import contextlib, ctypes, functools, json, math, os, pathlib, re, sys, time
+from ctypes import wintypes
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PREVIEWS = ROOT / "previews"      # git-ignored
@@ -16,7 +17,7 @@ USER = os.environ.get("PZ_TESTER", "Smoke7")      # name a new one when a tester
 PLACES = json.loads((ROOT / "scripts/test_places.json").read_text(encoding="utf-8"))
 WORN = {"RollerSkates", "Stilts"}      # the other transports are held
 BOT_FILE = RL / ".pzclient/Lua/rl_bot_dev.lua"
-W, A, CLIMB, RUN, SPRINT = 0x11, 0x1E, 0x12, 0x2A, 0x38      # scancodes of the default bindings: W, A, E, Left Shift, Left Alt; W and A together go west
+W, A, D, CLIMB, RUN, SPRINT, SHOVE = 0x11, 0x1E, 0x20, 0x12, 0x2A, 0x38, 0x39      # scancodes of the default bindings: W, A, D, E, Left Shift, Left Alt, Space; W and A together go west, W and D north
 
 
 @functools.lru_cache
@@ -74,6 +75,11 @@ def teleport(place):
 
 def give(item): chat(f'/additem "{USER}" ImpracticalTransport.{item}'); time.sleep(3)      # by the server: an item only the client knows cannot be equipped or put away
 def take(item): chat(f"/removeitem ImpracticalTransport.{item} 0"); time.sleep(2)
+def nothing_left(): return bot("smokeleft")      # stops the script if any of our items is still on or around the tester
+def dress():
+    """Real clothes, warm enough for any month and given by the server: what a client puts on by itself is gone again a moment later."""
+    for item in ("Tshirt_Rock", "Trousers_Denim", "Jacket_Padded"):
+        chat(f"/removeitem Base.{item} 0"); time.sleep(1); chat(f'/additem "{USER}" Base.{item}'); time.sleep(2); bot("smokewear", item); time.sleep(3)
 def ride(item): bot("smokewear" if item in WORN else "smokeequipaction", item); time.sleep(5)
 def put_away(item): bot(*(("smokeunwear", item) if item in WORN else ("smokeunequipaction",))); time.sleep(5)
 
@@ -84,12 +90,14 @@ def riding(item):
     give(item); ride(item)
     try: yield
     finally: put_away(item); take(item)
+    nothing_left()
 
 
 def speed(seconds):
     """Tiles/s over the next seconds."""
-    a, t0 = pos(), time.time(); time.sleep(seconds); b = pos()
-    return math.hypot(b["x"] - a["x"], b["y"] - a["y"]) / (time.time() - t0)
+    where = lambda: [float(n) for n in bot("smokeclock").split()]
+    x0, y0, t0 = where(); time.sleep(seconds); x1, y1, t1 = where()
+    return math.hypot(x1 - x0, y1 - y0) / (t1 - t0) * 1000
 
 
 def walk(dx, dy=0): p = pos(); bot("goto", f"{p['x'] + dx:.1f}", f"{p['y'] + dy:.1f}")
@@ -117,3 +125,14 @@ def keys(*scancodes):
         yield
     finally:
         for scan in scancodes: press(scan, True)
+
+
+def swing():
+    """One real swing of the weapon in hand: aim with the right mouse button, click with the left. The pointer is on the game window meanwhile, or the clicks go to another program."""
+    import shoot
+    u = ctypes.windll.user32; r, was = wintypes.RECT(), wintypes.POINT()
+    u.GetCursorPos(ctypes.byref(was)); u.GetWindowRect(shoot.raise_window(), ctypes.byref(r))
+    u.SetCursorPos((r.left + r.right) // 2 + 120, (r.top + r.bottom) // 2 + 60); time.sleep(0.5)
+    mouse = lambda flags: u.mouse_event(flags, 0, 0, 0, 0)      # 8, 16: right down, up; 2, 4: left
+    try: mouse(8); time.sleep(1.2); mouse(2); time.sleep(0.2); mouse(4); time.sleep(2.5)
+    finally: mouse(16); u.SetCursorPos(was.x, was.y)

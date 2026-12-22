@@ -3,7 +3,7 @@
 A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; actions (laid
 over the others while the rider reads or eats). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
-"1" and "2" slower, "3" fast), <Name>Stall (a slip), <Name>Transition ("mount", "dismount"), SkatesCoast and SkatesCoastGait; the rest are the engine's own.
+"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount"), SkatesCoast and SkatesCoastGait; the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib
 PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets/player"
@@ -15,7 +15,7 @@ TRANSPORTS = {
     "Pogo": dict(ride="Bob_PogoHop", idle="Bob_PogoIdle", states=STATES | {"sprint": "Sprint"}, steps=(0.83,), turn="Bob_PogoTurn", held=True),
     "Trike": dict(ride="Bob_TrikeRide", idle="Bob_TrikeIdle", steps=(0.05, 0.55), turn="Bob_TrikeTurn", held=True, slip=True),
     "Uni": dict(ride="Bob_UniRide", idle="Bob_UniIdle", steps=(0.25, 0.75), turn="Bob_UniTurn", held=True, slip=True),
-    "Skates": dict(ride="Bob_SkateGlide", idle="Bob_SkateIdle", steps=(0.05, 0.55), turn="Bob_SkateTurn", tiers=TIERS + ("F",), coast="Bob_SkateCoast"),
+    "Skates": dict(ride="Bob_SkateGlide", idle="Bob_SkateIdle", steps=(0.05, 0.55), turn="Bob_SkateTurn", tiers=TIERS + ("F", "S"), coast="Bob_SkateCoast"),
     "Stilts": dict(ride="Bob_StiltsWalk", idle="Bob_StiltsIdle", steps=(0.02, 0.52), turn="Bob_StiltsTurn"),
 }
 # What a rider can do meanwhile: the game's own clips (named, not copied), but only the left arm and the head, the right hand stays on the transport.
@@ -61,7 +61,7 @@ for name, t in TRANSPORTS.items():
     write("turning", f"turn_{low}_moving", t["idle"], active | {"isMoving": True}, SPECIAL, 0.10, bones=NOTHING)
     if t.get("held"):
         for state in ("idle", *STATES):      # also while moving: a rider who holds a movement key, after a fall say, still climbs on first
-            write(state, f"mount_{low}", f"Bob_{name}Mount", active | {f"{name}Transition": "mount"}, TRANSITION, 0.10, once=True)
+            write(state, f"mount_{low}", f"Bob_{name}Mount", active | {f"{name}Transition": "mount"}, TRANSITION, 0.20, once=True)
         write("idle", f"dismount_{low}", f"Bob_{name}Dismount", {f"{name}Active": False, f"{name}Transition": "dismount"}, TRANSITION, 0.10, once=True)
         for action, clip in MEANWHILE.items(): write("actions", f"{action}_{low}", clip, active | {"PerformingAction": action}, SPECIAL, 0.30, bones=LEFT_ARM, speed=0.8)
     if "coast" in t:      # gliding on after stopping, from the speed the rider had

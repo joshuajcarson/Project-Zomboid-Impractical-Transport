@@ -4,6 +4,7 @@
   rig.leg("L", target, knee, turn)        ankle to a world position; the knee bends towards `knee` (a world direction)
   rig.arm("L", target, elbow, turn)       the same for a hand, which keeps the orientation it has in Bob_Idle
   rig.hold_props(...)                     the bones that held models hang off
+  rig.place_model(model, where)           the held model exactly there (a world matrix), whatever the hands do
   pose = rig.local_pose()                 {bone: bone-local matrix}, what clipio.write_clip takes
 Targets are world positions in game units: rig.fwd, rig.side (the rider's left) and rig.up are the axes, the floor is z = 0. `turn` comes from rig.turn(matrix).
 A clip's travel decides how fast the rider moves (docs/research/engine-notes.md), so each speed is a clip of its own: a gait times a tier of TIERS."""
@@ -81,6 +82,19 @@ class Rig:
             if right_at is not None and prop == "Bip01_Prop1": at = self.to_armature @ right_at
             rotation = self.idle_hand[hand] if turn is None else turn @ self.idle_hand[hand]
             self.bones[prop].matrix = Matrix.Translation(at) @ (rotation @ self.prop_offset[hand].to_3x3()).to_4x4()
+        bpy.context.view_layer.update()
+
+    def place_model(self, model, where):
+        """Holds the model (PogoStick, ...) at `where`: a world matrix for the model as its script builds it, z up. Call it after hold_props."""
+        from pose_preview import attachment
+        upright = Matrix.Rotation(math.pi / 2, 4, "X")               # the .X files are y up
+        self.bones["Bip01_Prop1"].matrix = self.to_armature @ where @ upright @ attachment(model).inverted()
+        bpy.context.view_layer.update()
+
+    def look_up(self, degrees):
+        """Tips the head back, so a rider who leans forward still sees where they are going."""
+        neck = self.bones["Bip01_Neck"]; at = neck.matrix.translation.copy()
+        neck.matrix = Matrix.Translation(at) @ (self.turn(lean(self.pitch_axis, -degrees)) @ neck.matrix.to_3x3()).to_4x4()
         bpy.context.view_layer.update()
 
     def local_pose(self):

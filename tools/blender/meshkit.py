@@ -76,17 +76,13 @@ class Kit:
             return [c + q @ Vector((u, v, h)) for u, v in pts]
         self.loft([ring(-z, b), ring(b - z, 0), ring(z - b, 0), ring(z, b)] if b else [ring(-z, 0), ring(z, 0)], paint)
 
-    def wheel(self, centre, radius, tyre, half, segments, rim, spokes=0, disc=None):
-        """A wheel that turns about x: rounded tyre, painted rim, then crossed spokes or a pressed disc. half = half the tyre's width."""
+    def wheel(self, centre, radius, tyre, half, segments, rim, disc):
+        """A wheel that turns about x: rounded tyre, painted rim and a pressed disc: the game cannot turn a part of a held model, and spokes would show that it stands still. half = half the tyre's width."""
         r, t = radius, tyre
         self.lathe(centre, (1, 0, 0), [(-half * 0.45, r), (half * 0.45, r), (half, r - t * 0.45), (half * 0.7, r - t), (-half * 0.7, r - t), (-half, r - t * 0.45)], "Rubber", segments, closed=True)
         w = half * 0.62; ri, ro = r - t - 0.012, r - t + 0.002
         self.lathe(centre, (1, 0, 0), [(-w, ro), (w, ro), (w * 0.7, ri), (-w * 0.7, ri)], rim, segments, closed=True)
-        c = Vector(centre)
-        if disc: self.lathe(centre, (1, 0, 0), [(-half * 0.9, r * 0.16), (-half * 0.3, r * 0.38), (-half * 0.3, ri + 0.003), (half * 0.3, ri + 0.003), (half * 0.3, r * 0.38), (half * 0.9, r * 0.16)], disc, max(8, segments - 4))
-        for k in range(spokes):
-            a = 2 * math.pi * k / spokes; s = 1 if k % 2 else -1; lead = a + s * 0.25
-            self.tube([c + Vector((s * half * 0.8, 0.02 * math.cos(lead + s), 0.02 * math.sin(lead + s))), c + Vector((0, (ri + 0.004) * math.cos(a), (ri + 0.004) * math.sin(a)))], 0.0035, "Chrome", 3, caps=False)
+        self.lathe(centre, (1, 0, 0), [(-half * 0.9, r * 0.16), (-half * 0.3, r * 0.38), (-half * 0.3, ri + 0.003), (half * 0.3, ri + 0.003), (half * 0.3, r * 0.38), (half * 0.9, r * 0.16)], disc, max(8, segments - 4))
 
     def finish(self, smooth_angle=42):
         me = bpy.data.meshes.new(self.name); me.from_pydata(self.verts, [], self.faces)

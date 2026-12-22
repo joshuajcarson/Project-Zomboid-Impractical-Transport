@@ -2,20 +2,6 @@
 -- A command gets the player and its arguments (a.a, a.b, a.c) and returns ok, message. `python scripts/live.py bot <command> [args]` runs one; what it prints is in the client log.
 ImpracticalTransport.debug = true      -- the mod prints what the rider does; the scripts read those lines
 
--- smokeoutfit: put on basic clothes, the ones already in the pack if there are (or a tester used often ends up overweight). A server-side AddItem never reaches a real client, so this runs on the client.
-commands.smokeoutfit = function(p, a)
-    local worn = 0
-    for _, t in ipairs({ "Base.Tshirt_DefaultTEXTURE", "Base.Trousers_DefaultTEXTURE", "Base.Socks_Ankle", "Base.Shoes_TrainerTINT" }) do
-        local ok, err = pcall(function()
-            local it = p:getInventory():getFirstTypeRecurse(t) or p:getInventory():AddItem(t)
-            p:setWornItem(it:getBodyLocation(), it)
-            worn = worn + 1
-        end)
-        if not ok then log("smokeoutfit " .. t .. ": " .. tostring(err)) end
-    end
-    return true, "worn " .. worn
-end
-
 -- smokechat|/command ...: type an admin chat command (e.g. /startrain); needs the admin role (server `admin|user`).
 -- shortcut: drives ISChat's own entry path; unverified in B42.21, logs the error if the UI shape changed.
 commands.smokechat = function(p, a)
@@ -436,7 +422,7 @@ commands.smokewhere = function(p, a)
     print(msg); return true, msg
 end
 
--- smokefind|fence (low ones) or door|radius: the squares nearest to the player that have one on their north or west edge ("FIND fence 10,20,N 11,20,N ...")
+-- smokefind|fence (low ones), door or stairs|radius: the squares nearest to the player that have one on their north or west edge, or stairs that go up that way ("FIND fence 10,20,N 11,20,N ...")
 commands.smokefind = function(p, a)
     local r, found = tonumber(a.b) or 30, {}
     for dx = -r, r do
@@ -444,7 +430,7 @@ commands.smokefind = function(p, a)
             local sq = getCell():getGridSquare(p:getX() + dx, p:getY() + dy, 0)
             for _, side in ipairs(sq and { "N", "W" } or {}) do
                 local other = sq:getAdjacentSquare(IsoDirections[side])
-                local hit = other and (a.a == "door" and other:getDoorTo(sq) or a.a == "fence" and sq:has(IsoFlagType["Hoppable" .. side]))
+                local hit = a.a == "stairs" and (side == "N" and sq:HasStairsNorth() or side == "W" and sq:HasStairsWest()) or other and (a.a == "door" and other:getDoorTo(sq) or a.a == "fence" and sq:has(IsoFlagType["Hoppable" .. side]))
                 if hit then found[#found + 1] = { dx * dx + dy * dy, string.format("%d,%d,%s", sq:getX(), sq:getY(), side) } end
             end
         end
@@ -455,3 +441,28 @@ commands.smokefind = function(p, a)
     local msg = "FIND " .. a.a .. " " .. table.concat(names, " ")
     print(msg); return #found > 0, msg
 end
+
+-- smokeleft: every item of the mod still on or near the player: worn, in hand, in the pack or its bags, on the ground. Fails if there is one.
+commands.smokeleft = function(p, a)
+    local found = {}
+    local function check(item, where)
+        if item and item:getFullType():find("ImpracticalTransport", 1, true) then found[#found + 1] = item:getType() .. " " .. where end
+    end
+    for type in pairs(ImpracticalTransport.PROFILES) do
+        if p:getInventory():getFirstTypeRecurse(type) then found[#found + 1] = type .. " in the pack" end
+    end
+    check(p:getPrimaryHandItem(), "in hand"); check(p:getSecondaryHandItem(), "in hand")
+    for i = 0, p:getWornItems():size() - 1 do check(p:getWornItems():get(i):getItem(), "worn") end
+    for i = 0, p:getAttachedItems():size() - 1 do check(p:getAttachedItems():get(i):getItem(), "attached") end
+    for dx = -15, 15 do
+        for dy = -15, 15 do
+            local sq = getCell():getGridSquare(p:getX() + dx, p:getY() + dy, p:getZ())
+            local objects = sq and sq:getWorldObjects()
+            for i = 0, (objects and objects:size() or 0) - 1 do check(objects:get(i):getItem(), "on the ground") end
+        end
+    end
+    return #found == 0, #found == 0 and "nothing left" or "left: " .. table.concat(found, ", ")
+end
+
+-- smokeclock: the exact position on this client and its clock in ms; the server's copy lags up to a second.
+commands.smokeclock = function(p, a) return true, string.format("%.3f %.3f %d", p:getX(), p:getY(), getTimestampMs()) end

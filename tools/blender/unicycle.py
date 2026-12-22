@@ -23,7 +23,7 @@ GRIP = (0.0, 0.14, 0.80)             # the grab handle at the front of the saddl
 
 def build():
     k = mk.Kit("Unicycle")
-    k.wheel(HUB, HUB[2], 0.038, 0.030, 24, "Chrome", spokes=12)
+    k.wheel(HUB, HUB[2], 0.038, 0.030, 24, "Chrome", "Cream")
     k.lathe((-0.062, *HUB[1:]), (1, 0, 0), [(0, 0.016), (0.006, 0.024), (0.024, 0.024), (0.030, 0.018), (0.094, 0.018), (0.100, 0.024), (0.118, 0.024), (0.124, 0.016)], "Chrome", 8)
     for s in (-1, 1):
         k.tube(mk.fillet([(s * 0.050, 0, 0.245), (s * 0.050, 0, 0.545), (0, 0, 0.560)], 0.035), 0.0135, "Blue", 6)      # fork legs into a round crown
