@@ -178,7 +178,24 @@ def check_hazards():
         game.teleport("dirt_field")
 
 def check_stilts(walking):
-    with game.riding("Stilts"): ride_speed("Stilts", walking, 0.7)
+    """Up from the ground, walk, and down again to the ground, the way a player puts them on and takes them off."""
+    game.bot("smokenode", 4000); start = len(game.log())
+    with game.riding("Stilts"):
+        expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
+        ride_speed("Stilts", walking, 0.7); start = len(game.log())
+    began = {node: int(t) for t, node in reversed(re.findall(r"NODE \d+ t=(\d+) (\S+?)/", game.log()[start:]))}      # when each node first played
+    down = (began.get("getup_stilts", 0) - began.get("dismount_stilts", 0)) / 1000; print(f"off the stilts in {down:.1f} s, then up from the ground")
+    1.9 < down < 4 or fail("getting off the stilts was cut short, or did not go down to the ground and up again")
+
+def check_snow():
+    """Winter lies on top of the floor, which keeps its name: the mod has to see it there."""
+    with game.riding("RollerSkates"), game.snow():
+        game.teleport("parking_lot"); here = game.bot("smokesnow", "on")
+        "true" in here or fail(f"the test could not make it snow: {here}")
+        game.cruise(8); pace = game.expected()[1]
+    print("skates on a snowy parking lot:", pace["clip"], "ground", pace["ground"])
+    pace["ground"] == "0.55" and pace["clip"] == "Bob_SkateGlideS" or fail("the mod does not see the snow")
+    game.teleport("dirt_field")
 
 def check_reading():
     """A book out of the bag stays open while riding, and the endurance a ride costs stays gone, though the server owns it."""
@@ -229,7 +246,7 @@ def stage_play():
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_bounces(); check_swap(); check_skates(walking); check_stilts(walking)
+    check_bounces(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")

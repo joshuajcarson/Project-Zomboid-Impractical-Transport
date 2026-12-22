@@ -174,6 +174,13 @@ commands.smokeweather = function(p, a)
     return true, msg
 end
 
+-- smokesnow|on or off: draw snow on the ground although it is not winter; the server has to be told too, see snow() in game.py. Shows after the area is loaded again.
+commands.smokesnow = function(p, a)
+    getCore():setForceSnow(a ~= nil and a.a == "on")
+    local square = p:getCurrentSquare()
+    return true, "snow here: " .. tostring(getCell():gridSquareIsSnow(square:getX(), square:getY(), square:getZ()))
+end
+
 -- smokeslip: force a pedal slip on the held tricycle or unicycle (logs "ImpracticalTransport slip")
 commands.smokeslip = function(p, a)
     local profile = ImpracticalTransport.getProfile(p)

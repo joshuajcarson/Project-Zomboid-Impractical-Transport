@@ -73,6 +73,16 @@ def teleport(place):
     server("zclear", x, y, 80); server("heal", USER)
 
 
+@contextlib.contextmanager
+def snow():
+    """Snow on the ground meanwhile. It shows only in areas loaded after this, so teleport into one; the bot command smokesnow|on tells whether there is some here."""
+    def let_it_snow(on):
+        server("lua", f"getCore():setForceSnow({str(on).lower()})"); server("settime", 12.5 if on else 12)      # the server looks at its snow when ten minutes have passed
+        bot("smokesnow", "on" if on else "off")
+    try: let_it_snow(True); yield
+    finally: let_it_snow(False)
+
+
 def give(item): chat(f'/additem "{USER}" ImpracticalTransport.{item}'); time.sleep(3)      # by the server: an item only the client knows cannot be equipped or put away
 def take(item): chat(f"/removeitem ImpracticalTransport.{item} 0"); time.sleep(2)
 def nothing_left(): return bot("smokeleft")      # stops the script if any of our items is still on or around the tester
@@ -80,8 +90,8 @@ def dress():
     """Real clothes, warm enough for any month and given by the server: what a client puts on by itself is gone again a moment later."""
     for item in ("Tshirt_Rock", "Trousers_Denim", "Jacket_Padded"):
         chat(f"/removeitem Base.{item} 0"); time.sleep(1); chat(f'/additem "{USER}" Base.{item}'); time.sleep(2); bot("smokewear", item); time.sleep(3)
-def ride(item): bot("smokewear" if item in WORN else "smokeequipaction", item); time.sleep(5)
-def put_away(item): bot(*(("smokeunwear", item) if item in WORN else ("smokeunequipaction",))); time.sleep(5)
+def ride(item): bot("smokewear" if item in WORN else "smokeequipaction", item); time.sleep(7 if item in WORN else 5)      # getting up on the stilts takes a while
+def put_away(item): bot(*(("smokeunwear", item) if item in WORN else ("smokeunequipaction",))); time.sleep(7 if item in WORN else 5)
 
 
 @contextlib.contextmanager

@@ -2,9 +2,10 @@
   rig = Rig()                             loads the body and the standing pose of Bob_Idle
   rig.start(pelvis, turn)                 every bone back to rest, then the pelvis at a world position, turned
   rig.leg("L", target, knee, turn)        ankle to a world position; the knee bends towards `knee` (a world direction)
-  rig.arm("L", target, elbow, turn)       the same for a hand, which keeps the orientation it has in Bob_Idle
+  rig.arm("L", target, elbow, turn)       the same for a hand, which keeps the orientation it has in Bob_Idle, or without `turn` follows the forearm
   rig.hold_props(...)                     the bones that held models hang off
   rig.place_model(model, where)           the held model exactly there (a world matrix), whatever the hands do
+  rig.bend(bone, rotation)                a twist or bend of the back, the neck or a shoulder; before the limbs that hang off it
   pose = rig.local_pose()                 {bone: bone-local matrix}, what clipio.write_clip takes
 Targets are world positions in game units: rig.fwd, rig.side (the rider's left) and rig.up are the axes, the floor is z = 0. `turn` comes from rig.turn(matrix).
 A clip's travel decides how fast the rider moves (docs/research/engine-notes.md), so each speed is a clip of its own: a gait times a tier of TIERS."""
@@ -64,9 +65,9 @@ class Rig:
         foot = f"Bip01_{lr}_Foot"
         self._limb(f"Bip01_{lr}_Thigh", f"Bip01_{lr}_Calf", foot, target, knee, turn @ self.rest[foot].to_3x3())
 
-    def arm(self, lr, target, elbow, turn):
+    def arm(self, lr, target, elbow, turn=None):
         hand = f"Bip01_{lr}_Hand"
-        self._limb(f"Bip01_{lr}_UpperArm", f"Bip01_{lr}_Forearm", hand, target, elbow, turn @ self.idle_hand[hand])
+        self._limb(f"Bip01_{lr}_UpperArm", f"Bip01_{lr}_Forearm", hand, target, elbow, turn and turn @ self.idle_hand[hand])
 
     def grip(self, lr, turn):
         """From the hand bone to the model it holds, in the world: put the hand at (grip point - this)."""
@@ -74,6 +75,11 @@ class Rig:
         return self.to_world.to_3x3() @ (turn @ self.idle_hand[hand]) @ self.prop_offset[hand].translation
 
     def shoulder(self, lr): return self.to_world @ self.bones[f"Bip01_{lr}_UpperArm"].matrix.translation
+
+    def props_in_hand(self):
+        """The prop bones as they sit in the hands of Bob_Idle: for free hands, which may carry anything."""
+        for hand, prop in PROP.items(): self.bones[prop].matrix = self.bones[hand].matrix @ self.prop_offset[hand]
+        bpy.context.view_layer.update()
 
     def hold_props(self, turn=None, right_at=None):
         """The prop bones follow the hands but keep the orientation of Bob_Idle, turned by `turn`. right_at: hold the right one at this world position instead."""
@@ -91,11 +97,15 @@ class Rig:
         self.bones["Bip01_Prop1"].matrix = self.to_armature @ where @ upright @ attachment(model).inverted()
         bpy.context.view_layer.update()
 
+    def bend(self, bone, rotation):
+        """Turns a bone where it is by a world rotation; whatever hangs off it comes along."""
+        b = self.bones[bone]; at = b.matrix.translation.copy()
+        b.matrix = Matrix.Translation(at) @ (self.turn(rotation) @ b.matrix.to_3x3()).to_4x4()
+        bpy.context.view_layer.update()
+
     def look_up(self, degrees):
         """Tips the head back, so a rider who leans forward still sees where they are going."""
-        neck = self.bones["Bip01_Neck"]; at = neck.matrix.translation.copy()
-        neck.matrix = Matrix.Translation(at) @ (self.turn(lean(self.pitch_axis, -degrees)) @ neck.matrix.to_3x3()).to_4x4()
-        bpy.context.view_layer.update()
+        self.bend("Bip01_Neck", lean(self.pitch_axis, -degrees))
 
     def local_pose(self):
         local = {}
@@ -121,7 +131,7 @@ class Rig:
         return pose | {"Bip01_Prop1": self.bones["Bip01_Prop1"].parent.matrix.inverted() @ model}
 
     def _limb(self, root, mid, end, target, pole, end_rotation):
-        """Two-bone solver in armature space: bends the limb towards `pole` so that `end` reaches the target (or as far as the limb goes)."""
+        """Two-bone solver in armature space: bends the limb towards `pole` so that `end` reaches the target (or as far as the limb goes). end_rotation None: in line with `mid`."""
         target, pole = self.to_armature @ target, self.to_armature.to_3x3() @ pole
         rest = self.rest; hip = self.bones[root].matrix.translation
         upper, lower = (rest[mid].translation - rest[root].translation).length, (rest[end].translation - rest[mid].translation).length
@@ -131,6 +141,7 @@ class Rig:
         joint = hip + u * a + (pole - pole.dot(u) * u).normalized() * h
         self._aim(root, mid, (joint - hip).normalized(), hip)
         self._aim(mid, end, (target - joint).normalized(), joint)
+        if end_rotation is None: end_rotation = self.bones[mid].matrix.to_3x3() @ rest[mid].to_3x3().inverted() @ rest[end].to_3x3()
         self.bones[end].matrix = Matrix.Translation(target) @ end_rotation.to_4x4()
         bpy.context.view_layer.update()
 

@@ -3,7 +3,7 @@
 A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; actions (laid
 over the others while the rider reads or eats). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
-"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount"), SkatesCoast and SkatesCoastGait; the rest are the engine's own.
+"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup"), SkatesCoast and SkatesCoastGait; the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib
 PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets/player"
@@ -16,7 +16,7 @@ TRANSPORTS = {
     "Trike": dict(ride="Bob_TrikeRide", idle="Bob_TrikeIdle", steps=(0.05, 0.55), turn="Bob_TrikeTurn", held=True, slip=True),
     "Uni": dict(ride="Bob_UniRide", idle="Bob_UniIdle", steps=(0.25, 0.75), turn="Bob_UniTurn", held=True, slip=True),
     "Skates": dict(ride="Bob_SkateGlide", idle="Bob_SkateIdle", steps=(0.05, 0.55), turn="Bob_SkateTurn", tiers=TIERS + ("F", "S"), coast="Bob_SkateCoast"),
-    "Stilts": dict(ride="Bob_StiltsWalk", idle="Bob_StiltsIdle", steps=(0.02, 0.52), turn="Bob_StiltsTurn"),
+    "Stilts": dict(ride="Bob_StiltsWalk", idle="Bob_StiltsIdle", steps=(0.02, 0.52), turn="Bob_StiltsTurn", mounts=True),
 }
 # What a rider can do meanwhile: the game's own clips (named, not copied), but only the left arm and the head, the right hand stays on the transport.
 MEANWHILE = {"read": "Bob_IdleReadBook", "eat": "Bob_IdleEating1Hand", "drink": "Bob_DrinkFromBottle"}
@@ -59,16 +59,20 @@ for name, t in TRANSPORTS.items():
         write("turning", f"turn_{low}_{side}", f"{t['turn']}90{side}", active | {"isMoving": False, "targetTwist": twist}, SPECIAL, 0.10, once=True, spin=True)
         for state in ("turningIdle180", "turningMovement180"): write(state, f"turn_{low}_{side}", f"{t['turn']}180{side}", active | {"targetTwist": twist}, SPECIAL, 0.10, once=True, spin=True)
     write("turning", f"turn_{low}_moving", t["idle"], active | {"isMoving": True}, SPECIAL, 0.10, bones=NOTHING)
-    if t.get("held"):
+    if t.get("held") or t.get("mounts"):
         for state in ("idle", *STATES):      # also while moving: a rider who holds a movement key, after a fall say, still climbs on first
             write(state, f"mount_{low}", f"Bob_{name}Mount", active | {f"{name}Transition": "mount"}, TRANSITION, 0.20, once=True)
         write("idle", f"dismount_{low}", f"Bob_{name}Dismount", {f"{name}Active": False, f"{name}Transition": "dismount"}, TRANSITION, 0.10, once=True)
+    if t.get("held"):
         for action, clip in MEANWHILE.items(): write("actions", f"{action}_{low}", clip, active | {"PerformingAction": action}, SPECIAL, 0.30, bones=LEFT_ARM, speed=0.8)
     if "coast" in t:      # gliding on after stopping, from the speed the rider had
         for gait in ("", "Run"):
             for level, tier in tiers:
                 stem = f"coast_{low}{'_run' if gait else ''}"
                 write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20)
+
+# Off the stilts the rider lies on the belly: the game's own clip gets them up.
+write("idle", "getup_stilts", "Bob_GetUp_Front", {"StiltsActive": False, "StiltsTransition": "getup"}, TRANSITION, 0.10, once=True)
 
 # Stilts stride over a low fence. The engine waits for the variables these events set, the same ones the game's own climbing nodes set.
 write("climbfence", "over_stilts_start", "Bob_StiltsOverStart", {"StiltsActive": True, "ClimbFenceStarted": False}, SPECIAL, 0.05, once=True,

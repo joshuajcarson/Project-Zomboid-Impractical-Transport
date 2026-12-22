@@ -7,17 +7,17 @@ require "TimedActions/ISEatFoodAction"
 require "TimedActions/ISDrinkFluidAction"
 require "Vehicles/TimedActions/ISEnterVehicle"
 
--- Putting a transport away: vanilla plays its pick-up-and-toss animation with the whole item in hand. For profiles with a `dismountTime` the unequip action
+-- Putting a transport away: vanilla plays its pick-up-and-toss animation with the whole item in hand. For profiles with mount clips the unequip action
 -- sets no action animation at all (an unknown action node falls back to the engine's surrender emote); the transport's own dismount node plays instead:
 -- the rider steps off and the item stays where it was until the action ends.
+local TIME_PER_SECOND = 50      -- the unit of maxTime
 local vanillaUnequipNew = ISUnequipAction.new
 function ISUnequipAction:new(character, item, maxTimeInit, reason)
-    local o = vanillaUnequipNew(self, character, item, maxTimeInit, reason)
     local profile = item and ImpracticalTransport.PROFILES[item:getFullType()]
-    if profile and profile.dismountTime and reason ~= "drop" and reason ~= "place" and not o.fromHotbar then
-        o.maxTime = profile.dismountTime
-        o.ipDismount = true
-    end
+    local stepsOff = profile ~= nil and profile.mountSeconds ~= nil and reason ~= "drop" and reason ~= "place"
+    if stepsOff then maxTimeInit = (profile.dismountSeconds or profile.mountSeconds) * TIME_PER_SECOND end      -- not o.maxTime: the server times the action, by this argument
+    local o = vanillaUnequipNew(self, character, item, maxTimeInit, reason)
+    o.ipDismount = stepsOff and not o.fromHotbar
     return o
 end
 local vanillaUnequipStart = ISUnequipAction.start
