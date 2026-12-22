@@ -1,10 +1,13 @@
--- Appended to the RL harness's client-side rl_bot_dev.lua by smoke_test.py (the `commands` table and `log` come from there).
--- smokeoutfit: put on basic clothes. A server-side AddItem never reaches a real client, so this runs on the client.
+-- smoke_bot.lua: commands of the test bot, appended to the RL harness's client-side rl_bot_dev.lua by scripts/game.py (the `commands` table and `log` come from there).
+-- A command gets the player and its arguments (a.a, a.b, a.c) and returns ok, message. `python scripts/live.py bot <command> [args]` runs one; what it prints is in the client log.
+ImpracticalTransport.debug = true      -- the mod prints what the rider does; the scripts read those lines
+
+-- smokeoutfit: put on basic clothes, the ones already in the pack if there are (or a tester used often ends up overweight). A server-side AddItem never reaches a real client, so this runs on the client.
 commands.smokeoutfit = function(p, a)
     local worn = 0
     for _, t in ipairs({ "Base.Tshirt_DefaultTEXTURE", "Base.Trousers_DefaultTEXTURE", "Base.Socks_Ankle", "Base.Shoes_TrainerTINT" }) do
         local ok, err = pcall(function()
-            local it = p:getInventory():AddItem(t)
+            local it = p:getInventory():getFirstTypeRecurse(t) or p:getInventory():AddItem(t)
             p:setWornItem(it:getBodyLocation(), it)
             worn = worn + 1
         end)
@@ -13,7 +16,7 @@ commands.smokeoutfit = function(p, a)
     return true, "worn " .. worn
 end
 
--- smokechat|/command ...: type an admin chat command (e.g. /addvehicle "Base.Tricycle" "Smoke1"); needs the admin role (server `admin|user`).
+-- smokechat|/command ...: type an admin chat command (e.g. /startrain); needs the admin role (server `admin|user`).
 -- shortcut: drives ISChat's own entry path; unverified in B42.21, logs the error if the UI shape changed.
 commands.smokechat = function(p, a)
     local ok, err = pcall(function()
@@ -29,21 +32,9 @@ RL.autoRearm = false
 -- smokeunequipaction: put the held item away the way a player does (a real timed action); smokehands then reports the result in the log
 commands.smokeunequipaction = function(p, a)
     local item = p:getPrimaryHandItem()
-    if not item then return false, "nothing held" end
+    if not item then return true, "nothing held" end
     local action = ISUnequipAction:new(p, item, 50)
     print("UNEQUIP maxTime=" .. tostring(action.maxTime) .. " dismount=" .. tostring(action.ipDismount) .. " fromHotbar=" .. tostring(action.fromHotbar))
-    ISTimedActionQueue.add(action)
-    return true, "queued"
-end
--- smokeunequiptime|maxTime: unequip with that maxTime and log how long the action really lasts ("UNEQUIPTIME maxTime=.. real=.. ms")
-commands.smokeunequiptime = function(p, a)
-    local item = p:getPrimaryHandItem()
-    if not item then return false, "nothing held" end
-    local action = ISUnequipAction:new(p, item, 50)
-    action.maxTime = tonumber(a and a.a) or action.maxTime
-    local t0, requested = getTimestampMs(), action.maxTime
-    local perform = action.perform
-    action.perform = function(self) print("UNEQUIPTIME maxTime=" .. requested .. " real=" .. (getTimestampMs() - t0) .. " ms"); return perform(self) end
     ISTimedActionQueue.add(action)
     return true, "queued"
 end
@@ -67,34 +58,10 @@ end
 
 -- smokestumble: force the stumble the rider would otherwise get by chance (the mod's own function, so its variables are the ones tested)
 commands.smokestumble = function(p, a)
-    local ok, err = pcall(ImpracticalTransport.stumble, p)
-    return ok, tostring(err or "stumbled")
-end
-
--- smokebones|ticks: log the model-space transform of the bones that matter for the pogo pose, once per update for `ticks` updates.
--- Lines read "BONES <tick> <bone> <matrix text>" (translation = the 4th column); the model space is the character's own frame.
--- shortcut: depends on AnimationPlayer:getSkinningBoneIndex / getModelTransformAt being callable from Lua; each failure is logged once.
-local BONES = { "Bip01_Pelvis", "Bip01_Head", "Bip01_R_Hand", "Bip01_L_Hand", "Bip01_Prop1", "Bip01_Prop2", "Bip01_R_Foot", "Bip01_L_Foot" }
-commands.smokebones = function(p, a)
-    local left, tick = tonumber(a and a.a) or 60, 0
-    local failed = {}
-    local function sample(player)
-        if player ~= p then return end
-        tick = tick + 1
-        local ok, err = pcall(function()
-            local ap = player:getAnimationPlayer()
-            for _, name in ipairs(BONES) do
-                local idx = ap:getSkinningBoneIndex(name, -1)
-                if idx >= 0 then
-                    print("BONES " .. tick .. " " .. name .. " " .. tostring(ap:getModelTransformAt(idx)):gsub("%s+", " "))
-                elseif not failed[name] then failed[name] = true; print("BONES missing bone " .. name) end
-            end
-        end)
-        if not ok and not failed.all then failed.all = true; print("BONES failed: " .. tostring(err)) end
-        if tick >= left or failed.all then Events.OnPlayerUpdate.Remove(sample) end
-    end
-    Events.OnPlayerUpdate.Add(sample)
-    return true, "sampling " .. left
+    local profile = ImpracticalTransport.getProfile(p)
+    if not profile then return false, "not riding" end
+    ImpracticalTransport.stumble(p, profile)
+    return true, "stumbled"
 end
 
 -- smokeview|zoomsteps: hide every UI panel and zoom the camera in (negative steps zoom out), so a screen capture shows the rider and nothing else
@@ -130,71 +97,20 @@ commands.smokegait = function(p, a)
     return true, "gait " .. gait
 end
 
--- smokestate: log the gait flags and the pogo speed variables the anim nodes read
+-- smokestate: log the gait the engine is in and what it cancels a sprint for (IsoPlayer.updateInternal2: walk speed under 1/3, walk injury over 0.5, trees)
 commands.smokestate = function(p, a)
-    print("STATE tier=" .. tostring(p:getVariableString("PogoTier")) .. " endurance=" .. tostring(p:getStats():get(CharacterStat.ENDURANCE)))
-    print("STATE canSprint=" .. tostring(pcall(function() return p:canSprint() end) and p:canSprint()) .. " sprintDown=" .. tostring(pcall(function() return p:isSprintButtonDown() end) and p:isSprintButtonDown()) .. " runDown=" .. tostring(pcall(function() return p:isRunButtonDown() end) and p:isRunButtonDown()))
-    print(string.format("STATE running=%s sprinting=%s moving=%s walkVar=%s runVar=%s sprintVar=%s node=%s",
-        tostring(p:isRunning()), tostring(p:isSprinting()), tostring(p:isPlayerMoving()), tostring(p:getVariableFloat("PogoWalkSpeed", -1)),
-        tostring(p:getVariableFloat("PogoRunSpeed", -1)), tostring(p:getVariableFloat("PogoSprintSpeed", -1)), tostring(p:getAnimationDebug()):gsub("%s+", " "):sub(1, 160)))
+    print(string.format("STATE running=%s sprinting=%s moving=%s canSprint=%s walkSpeed=%.2f walkInjury=%.2f inTrees=%s endurance=%.2f", tostring(p:isRunning()), tostring(p:isSprinting()),
+        tostring(p:isPlayerMoving()), tostring(p:canSprint()), p:getVariableFloat("WalkSpeed", -1), p:getVariableFloat("WalkInjury", -1), tostring(p:isInTrees()), p:getStats():get(CharacterStat.ENDURANCE)))
     return true, "logged"
 end
 
--- smokevar|Name|value (the harness splits arguments at '|' into a.a, a.b): pin an animation variable after the mod's own handler each update (value "off" releases it); experiments with the speed variables
-local pinned = {}
-local pinHandler
-commands.smokevar = function(p, a)
-    local name, value = a and a.a, (a and a.b) or ""
-    pinned[name] = value ~= "" and (tonumber(value) or value) or nil      -- numbers stay numbers, anything else is a text value
-    if not pinHandler then
-        pinHandler = function(player)
-            if player ~= p then return end
-            for n, v in pairs(pinned) do player:setVariable(n, v) end
-        end
-        Events.OnPlayerUpdate.Add(pinHandler)
-    end
-    return true, "pinned " .. tostring(name) .. "=" .. tostring(pinned[name])
-end
-
--- smokeprofile|field|value: change a field of the pogo stick's profile table live (e.g. walk|2.0); experiments only, a restart restores the file's values
+-- smokeprofile|field|value: change a number in the profile of the transport in use (e.g. stumble|0.5); experiments only, a restart restores the file's values
 commands.smokeprofile = function(p, a)
     local field, value = a and a.a, a and a.b
     local profile = ImpracticalTransport.getProfile(p)
-    if not profile then return false, "no profile (stick not in hand)" end
+    if not profile then return false, "not riding" end
     profile[field] = tonumber(value)
     return true, field .. "=" .. tostring(profile[field])
-end
-
--- smokeanim: log the engine's full animation debug text for the player (which node plays, its track, speed and variables)
-commands.smokeanim = function(p, a)
-    print("ANIM " .. tostring(p:getAnimationDebug()):gsub("%s+", " "))
-    return true, "logged"
-end
-
--- smokespeeds: log the engine's movement speed numbers
-commands.smokespeeds = function(p, a)
-    local function try(f) local ok, v = pcall(f); return ok and tostring(v) or "ERR" end
-    print("SPEEDS moveSpeed=" .. try(function() return p:getMoveSpeed() end) .. " speedMod=" .. try(function() return p:getSpeedMod() end)
-        .. " movementSpeed=" .. try(function() return p:getMovementSpeed() end) .. " baseSpeed=" .. try(function() return p:calculateBaseSpeed() end)
-        .. " slowFactor=" .. try(function() return p:getSlowFactor() end) .. " runMod=" .. try(function() return p:getRunSpeedModifier() end)
-        .. " walkVar=" .. try(function() return p:getVariableFloat("WalkSpeed", -1) end))
-    return true, "logged"
-end
--- smokespeedmod|value: set the engine speed modifier (experiment)
-commands.smokespeedmod = function(p, a) p:setSpeedMod(tonumber(a and a.a) or 1); return true, "speedMod " .. tostring(p:getSpeedMod()) end
-
--- smokeengine|call|value: set one engine speed control for experiments: movespeed, slowfactor (with a long slow timer)
-commands.smokeengine = function(p, a)
-    local call, value = a and a.a, tonumber(a and a.b)
-    if call == "movespeed" then p:setMoveSpeed(value)
-    elseif call == "slowfactor" then p:setSlowTimer(100000); p:setSlowFactor(value) end
-    return true, call .. "=" .. tostring(value)
-end
-
--- smokeendurance|value: set the endurance stat (0..1); with the pogo this moves the pace tier (below 0.5 tiredness slows the hop)
-commands.smokeendurance = function(p, a)
-    p:getStats():set(CharacterStat.ENDURANCE, tonumber(a and a.a) or 1)
-    return true, "endurance " .. tostring(p:getStats():get(CharacterStat.ENDURANCE))
 end
 
 -- Repeatable test conditions: smokereset puts the character, weather, clock and surroundings into a fixed state (and keeps the clock there every update), smokecheck logs what it finds and fails if anything is off, so a measurement can be trusted.
@@ -312,19 +228,10 @@ commands.smokewear = function(p, a)
     return true, "queued"
 end
 
--- smokeworn: log what is worn and the transport variables ("WORN <type> ... SkatesActive=..")
-commands.smokeworn = function(p, a)
-    local worn = p:getWornItems()
-    local names = {}
-    for i = 0, worn:size() - 1 do names[#names + 1] = tostring(worn:get(i):getItem():getFullType()) end
-    print("WORN " .. table.concat(names, " ") .. " SkatesActive=" .. tostring(p:getVariableBoolean("SkatesActive")) .. " profile=" .. tostring(ImpracticalTransport.getProfile(p) and ImpracticalTransport.getProfile(p).name))
-    return true, "logged"
-end
-
 -- smokeunwear|Type: take a worn clothing item off like a player (a real unequip action)
 commands.smokeunwear = function(p, a)
     local item = p:getInventory():getFirstTypeRecurse((a and a.a) or "")
-    if not item then return false, "not in inventory" end
+    if not item then return true, "not in inventory" end
     ISTimedActionQueue.add(ISUnequipAction:new(p, item, 50))
     return true, "queued"
 end
@@ -380,6 +287,16 @@ commands.smokecalm = function(p, a)
     return true, "calm " .. tostring(ImpracticalTransport.calm)
 end
 
+-- smokeground|class|off: make the mod see that ground under the rider (a SURFACES pattern such as sand, road_, or neutral), whatever tile is really there; only works while
+-- smokecalm is on, so normal play never sees it. "off" (or no argument) releases it.
+commands.smokeground = function(p, a)
+    local class = a and a.a
+    if not class or class == "" or class == "off" then ImpracticalTransport.forceGround = nil; return true, "ground released" end
+    if not ImpracticalTransport.calm then return false, "needs smokecalm 1 first" end
+    ImpracticalTransport.forceGround = class
+    return true, "ground forced to " .. class
+end
+
 -- smokehold|value: keep endurance at that level every update (god mode refills it), so the winded-rider tiers can be tested; no value = stop holding
 local holdHandler
 commands.smokehold = function(p, a)
@@ -391,7 +308,7 @@ commands.smokehold = function(p, a)
     return true, "holding endurance at " .. v
 end
 
--- smokenode|ticks: log which anim node plays, once per change, for `ticks` updates ("NODE <tick> <node> <clip> transition=<PogoTransition> active=<PogoActive>")
+-- smokenode|ticks: log which anim node plays, once per change, for `ticks` updates ("NODE <tick> t=<ms> <node>/<clip>")
 commands.smokenode = function(p, a)
     local left, tick, last = tonumber(a and a.a) or 300, 0, nil
     local function sample(player)
@@ -399,7 +316,7 @@ commands.smokenode = function(p, a)
         tick = tick + 1
         local d = tostring(player:getAnimationDebug())
         local node, clip = d:match("Node: (%S+)"), d:match("Anim: (%S+)")
-        local key = tostring(node) .. "/" .. tostring(clip) .. "/" .. tostring(player:getVariableString("PogoTransition")) .. "/" .. tostring(player:getVariableBoolean("PogoActive"))
+        local key = tostring(node) .. "/" .. tostring(clip)
         if key ~= last then last = key; print("NODE " .. tick .. " t=" .. getTimestampMs() .. " " .. key) end
         if tick >= left then Events.OnPlayerUpdate.Remove(sample) end
     end
@@ -407,13 +324,66 @@ commands.smokenode = function(p, a)
     return true, "sampling " .. left
 end
 
--- smokeinv: log the mod's items in the inventory
-commands.smokeinv = function(p, a)
-    local names, items = {}, p:getInventory():getItems()
-    for i = 0, items:size() - 1 do
-        local t = items:get(i):getFullType()
-        if t:find("ImpracticalTransport", 1, true) then names[#names + 1] = t:gsub("ImpracticalTransport%.", "") end
+-- smokeloot|ListName|ref: the chance per container of each of our items and of a vanilla reference item in the merged procedural list, by the game's own formula
+-- (the admin LootZed spawn-rate tool: per roll weight * ItemPickerJava.getLootModifier / 100, over the list's rolls). Logs "LOOT list rolls=.. Item=pct% ..".
+commands.smokeloot = function(p, a)
+    local list, ref = (a and a.a) or "CrateToys", (a and a.b) or "Base.Doll"
+    local dist = ProceduralDistributions.list[list]
+    if not dist then return false, "no list " .. list end
+    local out, rolls = {}, dist.rolls
+    for i = 1, #dist.items, 2 do
+        local name, w = dist.items[i], dist.items[i + 1]
+        if name:find("ImpracticalTransport", 1, true) or name == ref then
+            local chance = w * ItemPickerJava.getLootModifier(name) / 100
+            out[#out + 1] = string.format("%s=%.1f%%", name:gsub("^.-%.", ""), 100 * (1 - (1 - chance) ^ rolls))
+        end
     end
-    print("INV " .. table.concat(names, " "))
-    return true, "logged"
+    local msg = "LOOT " .. list .. " rolls=" .. rolls .. " " .. table.concat(out, " ")
+    print(msg)
+    return true, msg
+end
+
+-- smokecontainers|x|y|radius: count the containers in the loaded squares around x,y (all floors) by room, and list our items found inside them.
+-- Logs one "CONTAINERS room containers=.. withOurs=.." line per room and a "CONTAINERHIT room container x,y,z Item" line per item. Use after smokechat /teleportto.
+commands.smokecontainers = function(p, a)
+    local cx, cy, r = tonumber(a and a.a) or p:getX(), tonumber(a and a.b) or p:getY(), tonumber(a and a.c) or 40
+    local cell, rooms, total, squares = getCell(), {}, 0, 0
+    local objs, inroom
+    for z = 0, 3 do for x = cx - r, cx + r do for y = cy - r, cy + r do
+        local sq = cell:getGridSquare(x, y, z)
+        if sq then
+            squares = squares + 1
+            if z == 0 then objs = (objs or 0) + sq:getObjects():size(); if sq:getRoom() then inroom = (inroom or 0) + 1 end end
+            local room = sq:getRoom() and sq:getRoom():getName() or "outside"
+            for i = 0, sq:getObjects():size() - 1 do
+                local c = sq:getObjects():get(i):getContainer()
+                if c then
+                    local rec = rooms[room] or {n = 0, ours = 0}; rooms[room] = rec
+                    rec.n, total = rec.n + 1, total + 1
+                    local hit = false
+                    for k = 0, c:getItems():size() - 1 do
+                        local t = c:getItems():get(k):getFullType()
+                        if t:find("ImpracticalTransport", 1, true) then
+                            hit = true; print(string.format("CONTAINERHIT %s %s %d,%d,%d %s", room, c:getType(), x, y, z, t))
+                        end
+                    end
+                    if hit then rec.ours = rec.ours + 1 end
+                end
+            end
+        end
+    end end end
+    for room, rec in pairs(rooms) do print(string.format("CONTAINERS %s containers=%d withOurs=%d", room, rec.n, rec.ours)) end
+    local msg = "CONTAINERS total containers=" .. total .. " squares=" .. squares .. " z0objs=" .. tostring(objs) .. " inRoom=" .. tostring(inroom) .. " at=" .. cx .. "," .. cy .. " player=" .. math.floor(p:getX()) .. "," .. math.floor(p:getY()) .. "," .. p:getZ()
+    print(msg); return true, msg
+end
+
+-- smokesound|Name: play a sound script on the player and log the emitter handle (0 or error = the sound is not registered / its clip is missing)
+commands.smokesound = function(p, a)
+    local name = (a and a.a) or "ImpracticalTransportPogoBounce"
+    local ok, h = pcall(function() return p:getEmitter():playSound(name) end)
+    local known = pcall(function() return GameSounds.isKnownSound(name) end) and tostring(GameSounds.isKnownSound(name)) or "n/a"
+    local gs = pcall(function() return GameSounds.getSound(name) end) and GameSounds.getSound(name)
+    local clips = gs and gs.clips and tostring(gs.clips:size()) or "n/a"
+    local msg = "SOUND known=" .. known .. " clips=" .. clips .. " " .. name .. " handle=" .. tostring(h) .. " ok=" .. tostring(ok) .. " playing=" .. tostring(ok and p:getEmitter():isPlaying(name))
+    print(msg); return true, msg
 end

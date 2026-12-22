@@ -1,0 +1,128 @@
+"""The game's survivor as a posable skeleton, for the scripts that make the clips (pogo_hop, tricycle_ride, unicycle_ride, skates_glide, stilts_gait).
+  rig = Rig()                             loads the body and the standing pose of Bob_Idle
+  rig.start(pelvis, turn)                 every bone back to rest, then the pelvis at a world position, turned
+  rig.leg("L", target, knee, turn)        ankle to a world position; the knee bends towards `knee` (a world direction)
+  rig.arm("L", target, elbow, turn)       the same for a hand, which keeps the orientation it has in Bob_Idle
+  rig.hold_props(...)                     the bones that held models hang off
+  pose = rig.local_pose()                 {bone: bone-local matrix}, what clipio.write_clip takes
+Targets are world positions in game units: rig.fwd, rig.side (the rider's left) and rig.up are the axes, the floor is z = 0. `turn` comes from rig.turn(matrix).
+A clip's travel decides how fast the rider moves (docs/research/engine-notes.md), so each speed is a clip of its own: a gait times a tier of TIERS."""
+import bpy, math, pathlib, sys
+from mathutils import Matrix, Vector
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import zomboid_x as zx
+from clipio import BODY, FPS
+from pogo_stick import GAME_UNITS_PER_METRE as METRE
+
+TIERS = {"": 1.0, "T1": 0.6, "T2": 0.3}      # clip name suffix -> share of the full travel; the Lua picks the tier (loose ground, a tired rider)
+TILES_PER_TRAVEL_SECOND = 1.45               # measured with the pogo: tiles/s in the game per (Translation_Data travel / clip seconds)
+PROP = {"Bip01_R_Hand": "Bip01_Prop1", "Bip01_L_Hand": "Bip01_Prop2"}      # held models are attached to these bones, not to the hands
+
+
+def travel(tiles_per_second, frames): return tiles_per_second * (frames / FPS) / TILES_PER_TRAVEL_SECOND
+def smooth(w): return w * w * (3 - 2 * w)
+def lean(axis, degrees): return Matrix.Rotation(math.radians(degrees), 3, axis)
+
+
+class Rig:
+    def __init__(self):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.obj, _, bind, _ = zx.import_body(BODY)
+        bpy.context.view_layer.update()
+        self.bones = self.obj.pose.bones
+        self.order = [b.name for b in self.obj.data.bones]          # parents come before children
+        # The models' attachments were measured against the hands of Bob_Idle, so riders must keep that hand orientation and the props' offset from the hand.
+        zx.import_animation(BODY.parents[2] / "anims_X/Bob/Bob_Idle.X", self.obj, bind, "Bob_Idle", fps=FPS)
+        bpy.context.scene.frame_set(0); bpy.context.view_layer.update()
+        self.idle_hand = {hand: self.bones[hand].matrix.to_3x3().copy() for hand in PROP}
+        self.prop_offset = {hand: self.bones[hand].matrix.inverted() @ self.bones[prop].matrix for hand, prop in PROP.items()}
+        self.idle = self.local_pose()                               # standing: where mount clips start and dismount clips end
+        self.obj.animation_data_clear()
+        for p in self.bones: p.rotation_mode = "QUATERNION"
+        self.rest = {b.name: b.matrix_local.copy() for b in self.obj.data.bones}
+        self.to_world, self.to_armature = self.obj.matrix_world, self.obj.matrix_world.inverted()
+        world = lambda bone: self.to_world @ self.rest[bone].translation
+        self.up = Vector((0, 0, 1))
+        self.fwd = world("Bip01_L_Toe0") - world("Bip01_L_Foot"); self.fwd.z = 0; self.fwd.normalize()
+        self.side = self.up.cross(self.fwd)
+        if (world("Bip01_L_Hand") - world("Bip01_R_Hand")).dot(self.side) < 0: self.side = -self.side
+        self.pitch_axis = self.up.cross(self.fwd)                   # a positive turn about it tips the rider forward (`side` may be flipped, do not use it)
+        self.pelvis, self.hip_z, self.ankle = world("Bip01"), world("Bip01_L_Thigh").z, world("Bip01_L_Foot").z
+
+    def turn(self, rotation):
+        """A world rotation in the armature's axes."""
+        return self.to_armature.to_3x3() @ rotation @ self.to_world.to_3x3()
+
+    def start(self, pelvis, turn):
+        for p in self.bones: p.matrix_basis = Matrix.Identity(4)
+        bpy.context.view_layer.update()
+        self.bones["Bip01"].matrix = Matrix.Translation(self.to_armature @ pelvis) @ (turn @ self.rest["Bip01"].to_3x3()).to_4x4()
+        bpy.context.view_layer.update()
+
+    def leg(self, lr, target, knee, turn):
+        foot = f"Bip01_{lr}_Foot"
+        self._limb(f"Bip01_{lr}_Thigh", f"Bip01_{lr}_Calf", foot, target, knee, turn @ self.rest[foot].to_3x3())
+
+    def arm(self, lr, target, elbow, turn):
+        hand = f"Bip01_{lr}_Hand"
+        self._limb(f"Bip01_{lr}_UpperArm", f"Bip01_{lr}_Forearm", hand, target, elbow, turn @ self.idle_hand[hand])
+
+    def grip(self, lr, turn):
+        """From the hand bone to the model it holds, in the world: put the hand at (grip point - this)."""
+        hand = f"Bip01_{lr}_Hand"
+        return self.to_world.to_3x3() @ (turn @ self.idle_hand[hand]) @ self.prop_offset[hand].translation
+
+    def shoulder(self, lr): return self.to_world @ self.bones[f"Bip01_{lr}_UpperArm"].matrix.translation
+
+    def hold_props(self, turn=None, right_at=None):
+        """The prop bones follow the hands but keep the orientation of Bob_Idle, turned by `turn`. right_at: hold the right one at this world position instead."""
+        for hand, prop in PROP.items():
+            at = (self.bones[hand].matrix @ self.prop_offset[hand]).translation
+            if right_at is not None and prop == "Bip01_Prop1": at = self.to_armature @ right_at
+            rotation = self.idle_hand[hand] if turn is None else turn @ self.idle_hand[hand]
+            self.bones[prop].matrix = Matrix.Translation(at) @ (rotation @ self.prop_offset[hand].to_3x3()).to_4x4()
+        bpy.context.view_layer.update()
+
+    def local_pose(self):
+        local = {}
+        for bone in self.order:
+            parent = self.bones[bone].parent
+            local[bone] = (parent.matrix.inverted() @ self.bones[bone].matrix) if parent else self.bones[bone].matrix.copy()
+        return local
+
+    def standing(self, back):
+        """Bob_Idle, stepped back by `back`."""
+        pose = {bone: m.copy() for bone, m in self.idle.items()}
+        to_parent = (self.to_world @ self.bones["Bip01"].parent.matrix).to_3x3().inverted()      # Bip01 is keyed in its parent's axes, which are turned 90 degrees about x
+        pose["Bip01"].translation = pose["Bip01"].translation + to_parent @ (-self.fwd * back)
+        return pose
+
+    def with_model_at(self, pose, model):
+        """The pose with the held model left at `model` (a matrix of Bip01_Prop1) however the hand moves: the rider gets on and off, the vehicle stays."""
+        for bone in self.order:
+            parent = self.bones[bone].parent
+            self.bones[bone].matrix = (parent.matrix @ pose[bone]) if parent else pose[bone].copy()
+            bpy.context.view_layer.update()
+        self.bones["Bip01_Prop1"].matrix = model; bpy.context.view_layer.update()
+        return pose | {"Bip01_Prop1": self.bones["Bip01_Prop1"].parent.matrix.inverted() @ model}
+
+    def _limb(self, root, mid, end, target, pole, end_rotation):
+        """Two-bone solver in armature space: bends the limb towards `pole` so that `end` reaches the target (or as far as the limb goes)."""
+        target, pole = self.to_armature @ target, self.to_armature.to_3x3() @ pole
+        rest = self.rest; hip = self.bones[root].matrix.translation
+        upper, lower = (rest[mid].translation - rest[root].translation).length, (rest[end].translation - rest[mid].translation).length
+        d = min(max((target - hip).length, 0.05), (upper + lower) * 0.995)
+        u = (target - hip).normalized(); target = hip + u * d
+        a = (upper * upper - lower * lower + d * d) / (2 * d); h = math.sqrt(max(upper * upper - a * a, 0))
+        joint = hip + u * a + (pole - pole.dot(u) * u).normalized() * h
+        self._aim(root, mid, (joint - hip).normalized(), hip)
+        self._aim(mid, end, (target - joint).normalized(), joint)
+        self.bones[end].matrix = Matrix.Translation(target) @ end_rotation.to_4x4()
+        bpy.context.view_layer.update()
+
+    def _aim(self, bone, child, direction, head):
+        """Bone axes in this skeleton are arbitrary (the limb is not along Y), so the limb's direction is read from the bind pose."""
+        rm = self.rest[bone].to_3x3()
+        along = (rm.inverted() @ (self.rest[child].translation - self.rest[bone].translation)).normalized()
+        self.bones[bone].matrix = Matrix.Translation(head) @ ((rm @ along).rotation_difference(direction).to_matrix() @ rm).to_4x4()
+        bpy.context.view_layer.update()
