@@ -1,7 +1,7 @@
 """Builds dist/ImpracticalTransport (git-ignored), the folder the in-game Workshop uploader takes, and prints what would be uploaded:
   python scripts/package.py
 Layout: workshop.txt, preview.png (256x256) and Contents/mods/ImpracticalTransport/{42,common}, copied from git-tracked files only. It never talks to Steam;
-the upload is manual, see docs/dev/release.md. Fails (and builds nothing) if the asset check fails, preview.png is not 256x256, or a poster is missing."""
+scripts/upload.py does, see docs/dev/release.md. Fails (and builds nothing) if the asset check fails, preview.png is not 256x256, or a poster is missing."""
 import pathlib, shutil, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import check_assets
@@ -24,4 +24,4 @@ for f in tracked:
     shutil.copyfile(ROOT / f, OUT / f)
 total = sum((OUT / f).stat().st_size for f in tracked)
 for f in tracked: print(f"{(OUT / f).stat().st_size:>9}  {f}")
-print(f"{len(tracked)} files, {total / 1e6:.2f} MB -> {OUT}\nnext: docs/dev/release.md (manual upload from the game's Workshop menu)")
+print(f"{len(tracked)} files, {total / 1e6:.2f} MB -> {OUT}\nnext: docs/dev/release.md")
