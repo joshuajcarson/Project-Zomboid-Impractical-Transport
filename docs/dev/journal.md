@@ -10,6 +10,27 @@ Found on the way, all by posing the shipped clips offline:
 - Clip problems left alone, they need the game files to regenerate: #23.
 - UVs: the `.X` file wants v down (Assimp flips it on load). The old swatches all sat at v = 0.5, so this had never mattered.
 
+## First release work (2026-12-21, #25)
+Branch `claude/first-release`. Owner's decisions: multiplayer from the first release; held rides step off by themselves for fences and cars; skates make both harder; stilts make cars and doors go wrong and low fences free; no mood reward; a tricycle horn as loud to zombies as a car's; options for volume, sound frequency and fall rate (down to 0); node priority just below the Bicycle mod's; reading and eating while riding, with more falls; stilts loot as rare as the unicycle's.
+Engine facts for all of it: `docs/research/engine-notes.md`, area 6.
+
+Seen in game (server and client, so everything below is multiplayer):
+- Turning on the spot, reading and eating while riding (book in the left hand), all three car cases, fences on every ride, door bonks, the horn on the real key (zombies 45 tiles away came), all nine placed items, fall rate 0.
+- **Two clients at once:** the second player sees every ride, its gait, falls, reading and the horn.
+- **Next to the Bicycle, Skateboard and Kick Scooter mods:** swapping any way, with skates on or not, leaves exactly one ride active. While on a bicycle our items only go into the hand after getting off, which is that mod's rule.
+- **Lost animation:** made on purpose (`--lose`); the rider went on with another tier's clip.
+
+Found on the way:
+- **Riding cost nothing in multiplayer.** The server owns endurance and overwrote the client's value (0.40 came back as 0.90 within 2 s). The cost now goes through a server command. It then drained three times as fast as vanilla running while only walking, so all drain rates are halved: pogo walking about 0.0023 per second.
+- A replaced `ISReadABook:new(...)` with other parameter names made the server reject the action. We wrap `create` instead.
+- The engine stops a walker about 0.5 tiles from a fence, so the stride starts at 0.6.
+
+- A book taken out of a bag did not survive moving (the action begins while the transfer still counts as busy), and in single player a new character after a death could miss the ride's variables. Both found by a code review and fixed; the smoke test now reads out of the bag. The new-character fix was not tried in game.
+
+The full smoke test with `--keys` passes on the final code; `--lose` and the runs with other mods and two clients were on the build just before those last two fixes.
+Not checked: what anything sounds like (the test client has no sound), two PCs, rain, shallow water (the lake at March Ridge has none one can enter).
+Next: merge the pull request for issue 25, round 4 of `docs/human-testing-queue.md`, then the friends-only upload (`docs/dev/release.md`; `package.py` copies tracked files only).
+
 ## Fixes and tidy-up after the model rework (2026-12-21)
 Branch `claude/sleepy-ritchie-wvhp9p`, which also merges `claude/mod-next` (stilts, loot, bounce sound, packaging).
 - **Fixed:** the squared walking rates, sidewalks counting as sand, and the tricycle and unicycle exits that ended in mid-air (`Rig.standing` in `tools/blender/rig.py`). The unicycle mount no longer starts below the ground (#23): it is the dismount reversed.

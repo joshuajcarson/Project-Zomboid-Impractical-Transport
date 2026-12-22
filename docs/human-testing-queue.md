@@ -7,6 +7,21 @@ Items: `PogoStick`, `Tricycle`, `Unicycle`, `RollerSkates`, `Stilts`.
 
 What I already checked in game (2026-11-01, screenshots, so you can skip the obvious): the unicycle with the rider facing the screen has a vertical wheel and fork and an upright rider (A1 looks fixed), both arms out (A4), legs beside the tyre without pedals (A3), the mount goes stand, hand on the seat, then settles on the saddle (A5, the final arm looked bent up from behind: check it from the front), the dismount shows the unicycle swinging in the hand while it is put away (A6). The pedal direction (A2) is clockwise by the clip's maths but I could not read it from 10 fps frames, so it is yours to confirm. The smoke test passes for all three transports. The game is left running with the unicycle equipped.
 
+## Round 4 (2026-12-21): first release
+The harness has no sound, so nobody has heard any of these yet. Everything below was seen working in game or in the logs; what is asked is how it feels.
+
+| # | Item | What to check | Pass looks like | Result |
+|---|------|---------------|-----------------|--------|
+| R1 | All | Each ride's sound, near and from a second player's screen | Funny for ten minutes, not annoying after thirty; else tell me louder, quieter, rarer | |
+| R2 | Tricycle | The horn (Q) | Sounds like a sad bulb horn; zombies come | |
+| R3 | All | Ride for five minutes without stopping | Tired but not empty. Riding really costs endurance now (the server used to give it back), so I halved the rates | |
+| R4 | Pogo, tricycle, unicycle | Read a book and eat while riding | Book or food in the left hand; falls about three times as often | |
+| R5 | Stilts | Walk at a low fence; walk through a house; get into a car | Steps over, bonks at every door, never fits | |
+| R6 | Skates | Climb a fence or window, get into a car | Falls sometimes (about 4, 5 and 3.5 in 10) | |
+| R7 | All | Options, Mods: volume, sound frequency, fall rate 0 and 300 | Labels readable, takes effect | |
+| R8 | All | Two people on two PCs, one joining late | Each sees the other's ride, falls and reading, and hears it | |
+| R9 | All | Turn on the spot with the mouse | The ride turns with the rider, no sliding | |
+
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |
 |---|------|---------------|-----------------|--------|

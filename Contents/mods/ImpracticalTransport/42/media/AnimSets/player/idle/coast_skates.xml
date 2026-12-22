@@ -2,8 +2,8 @@
 <animNode>
 	<m_Name>coast_skates</m_Name>
 	<m_AnimName>Bob_SkateCoast</m_AnimName>
-	<m_Priority>20</m_Priority>
-	<m_ConditionPriority>20</m_ConditionPriority>
+	<m_Priority>85</m_Priority>
+	<m_ConditionPriority>85</m_ConditionPriority>
 	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
 	<m_BlendTime>0.20</m_BlendTime>

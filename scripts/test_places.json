@@ -29,6 +29,11 @@
     "y": 11655,
     "note": "neutral/sidewalk/grass/bushes (smokescan)"
   },
+  "low_fence": {
+    "x": 8019,
+    "y": 11530,
+    "note": "Rosewood daycare: a chain-link fence one square west, x=8018, y=11527 to 11536 (smokefind fence)"
+  },
   "trees_grass": {
     "x": 10555,
     "y": 10255,

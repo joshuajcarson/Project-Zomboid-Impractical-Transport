@@ -73,3 +73,21 @@ Confidence: CONFIRMED (code read). The "next" tool path is LIKELY (UI exists, no
 **Next**: if we ever want a worn-looking prop (skates/boots on feet) use a clothing item with `m_Static=false` and a mesh weighted to Bip01_L_Foot/R_Foot authored in the base bind pose, or `m_Static=true` with `m_AttachBone` for a rigid piece (UNVERIFIED which of the two paths accepts a mod-defined `m_AttachBone` model script; try the rigid route first since it avoids skin issues).
 
 STATUS: DONE 2026-11-01
+
+## Area 6: Multiplayer, actions, turning, and the lost-animation bug (B42.22, read from the jar and media, 2026-12-21)
+**Animation variables in multiplayer** (CONFIRMED: `IsoGameCharacter.setVariable`, `VariableSyncPacket`): the Lua global `addVariableToSyncList(name)` makes every later `player:setVariable(name, value)` of the local player go to the server, which sets it there and forwards it to the clients near that player (`UdpConnection.isRelevantTo`). It works for strings, booleans and floats.
+- It sends on EVERY call, changed or not: only call `setVariable` when the value changes.
+- Nothing is sent to a player who comes near later, so repeat the current values every few seconds.
+- The Bicycle mod does its own sync with about 2,200 lines of commands; this makes that unnecessary for poses.
+
+**Timed actions while riding** (CONFIRMED files): `actions` is a substate laid over idle or movement; its nodes name the bones they take with `m_SubStateBoneWeights`. Vanilla reading (`PerformingAction` = `read`, `ReadType`) takes the spine, arms, Prop1 and Prop2; eating takes the clavicles, head and props. `ISEatFoodAction` allows walking (`stopOnWalk = false`), `ISReadABook` does not (it keeps the base action's `stopOnWalk = true`). `setOverrideHandModels(primary, secondary)` decides what is drawn in each hand: vanilla reading passes nil for the primary, so a held ride disappears unless that is changed.
+
+**Turning on the spot** (CONFIRMED files): `turning` is a substate of idle, `turningIdle180` and `turningMovement180` play on a 180 degree turn. Their nodes take the pelvis, thighs and `Bip01`, so without nodes of our own a rider's legs do the vanilla shuffle.
+
+**The lost-animation bug** (cause LIKELY, effect CONFIRMED): clips load on background threads (`FileTask_LoadAnimation`) and check their path with `ZomboidFileSystem.validatePrefix` against a cached list of mod folders, which `resetModFolders` clears. A clip that asks at the wrong moment throws, `AnimationAssetManager.loadCallback` logs `Failed to load asset: AssetPath{ "bob/..." }`, and the asset stays failed: `AssetManager.load` only loads assets that were never tried, so leaving to the menu does not help. A node whose clip is missing plays nothing, and with no travel the rider cannot move.
+- The only reload is the file watcher (`ModelManager$AnimDirReloader`), and `DebugFileWatcher.update` does nothing for a multiplayer client outside debug mode. So Lua cannot bring a clip back in multiplayer.
+- The same state can be made on purpose by removing one clip from the staged copy of the mod.
+- How it looks from Lua: `getAnimationDebug()` still names the node, with nothing under `AnimTrack:` (normally `Anim: Bob_...` follows), and `isPlayerMoving()` stays true while the position does not change.
+
+**Endurance is the server's** (CONFIRMED in game): a client that sets it gets the server's value back within 2 seconds. Change it on the server, in `OnClientCommand`.
+**Timed actions in multiplayer** (CONFIRMED: `NetTimedAction.set`): the client sends the fields of the action named like the parameters of its class's `new`, and the server calls `new` with them. A Lua replacement of `new` with other parameter names sends nils and the server drops the action.

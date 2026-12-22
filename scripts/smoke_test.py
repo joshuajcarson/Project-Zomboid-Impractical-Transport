@@ -2,10 +2,12 @@
   python scripts/smoke_test.py static          files only, no game
   python scripts/smoke_test.py server          + boot a dev server with the mod, scan its log for errors
   python scripts/smoke_test.py play [--keep]   + a rendered client logs in and rides every transport; --keep leaves the game open for the other helpers and for you
-                                               --keys also presses the REAL run and sprint keys (needs the game window in front, do not touch the keyboard)
+                                               --keys also presses REAL keys: run, sprint, riding on while reading, stilts at a fence (needs the game window in front, do not touch the keyboard)
+                                               --lose instead removes one clip from the client's copy, as the game's lost-animation bug does, and checks that the ride recovers
+PZ_EXTRA_MODS=<mod folder>;<mod folder> (those with the 42.x folders in them) loads other mods next to ours, to see whether they get along.
 Any stage takes --no-static (load the game anyway, to see what it says about missing assets). Stages run in order and stop at the first failure. Exit 0 = pass.
 Stop everything afterwards: python <RL repo>/scripts/cleanup.py"""
-import os, re, shutil, subprocess, sys, time
+import os, pathlib, re, shutil, subprocess, sys, time
 import game
 from game import ROOT, RL
 
@@ -30,18 +32,24 @@ def static():
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_repo.py")]).returncode and fail("scripts/check_repo.py failed (see above)")      # the same checks CI runs
     print("static ok")
 
+def extra_mods():
+    """{mod id: folder} of PZ_EXTRA_MODS."""
+    folders = [pathlib.Path(f) for f in os.environ.get("PZ_EXTRA_MODS", "").split(";") if f]
+    return {re.search(r"(?m)^id=(\S+)", max(f.glob("42*/mod.info")).read_text(encoding="utf-8"))[1]: f for f in folders}
+
 def stage_server():
     rc = subprocess.run([sys.executable, str(RL / "scripts" / "track_game_version.py")], cwd=RL).returncode
     rc and print("WARN game classes the RL harness depends on changed (see its docs/version-notes.md); results may be unreliable")
     for dst in (RL / ".pzdata" / "mods", RL / ".pzclient" / "mods"):
         dst.mkdir(parents=True, exist_ok=True)
-        shutil.rmtree(dst / MOD_ID, ignore_errors=True); shutil.copytree(MOD, dst / MOD_ID)
+        for mod_id, folder in {MOD_ID: MOD, **extra_mods()}.items():
+            shutil.rmtree(dst / mod_id, ignore_errors=True); shutil.copytree(folder, dst / mod_id)
     from pzrl.launcher import kill_stale, _ps, LOGS
     kill_stale()
     subprocess.run(["powershell", "-NoProfile", "-File", str(RL / "scripts" / "install-mods.ps1"), "-Enable", "RLBridge"], check=True)
     # install-mods.ps1 gets one string from -File, so it cannot take two mods: write the list (';'-separated) ourselves.
     ini = RL / ".pzdata" / "Server" / "rl.ini"
-    ini.write_text(re.sub(r"(?m)^Mods=.*$", f"Mods=RLBridge;{MOD_ID}", ini.read_text(encoding="utf-8")), encoding="utf-8")
+    ini.write_text(re.sub(r"(?m)^Mods=.*$", f"Mods={';'.join(['RLBridge', MOD_ID, *extra_mods()])}", ini.read_text(encoding="utf-8")), encoding="utf-8")
     LOGS.mkdir(exist_ok=True)
     log = LOGS / f"smoke-server-{time.strftime('%Y%m%d-%H%M%S')}.log"
     sandbox = RL / ".pzdata" / "Server" / "rl_SandboxVars.lua"      # DayLength 27 = real time, so noon stays noon for the whole run
@@ -92,6 +100,7 @@ def join():
 
 def ride_speed(item, walking, most):
     """Rides 12 tiles: as fast as the mod expects (30%), and at most this share of walking."""
+    game.server("heal", game.USER); time.sleep(2)      # a tired rider is slower and plays other clips
     v = game.cruise(12); want, pace = game.expected()
     print(f"{item}: {v:.2f} tiles/s ({v / walking:.0%} of walking), mod expected {want:.2f} on ground {pace['ground']}")
     want > 0 and abs(v - want) <= 0.3 * want or fail(f"{item} moves at {v:.2f} tiles/s but the mod expects {want:.2f}")
@@ -133,6 +142,7 @@ def check_swap():
 def check_skates(walking):
     with game.riding("RollerSkates"):
         dirt = ride_speed("RollerSkates", walking, 0.97)
+        game.server("heal", game.USER); time.sleep(2)
         game.bot("smokenode", 900); start = len(game.log()); game.walk(-12); time.sleep(4); game.stop(); time.sleep(1)
         expect_log(start, "coast_skates/Bob_SkateCoast", "the skates do not glide on after stopping")
         game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(6)      # parked cars block the walk
@@ -143,6 +153,35 @@ def check_skates(walking):
 
 def check_stilts(walking):
     with game.riding("Stilts"): ride_speed("Stilts", walking, 0.7)
+
+def check_reading():
+    """A book out of the bag stays open while riding, and the endurance a ride costs stays gone, though the server owns it."""
+    import shoot
+    with game.riding("PogoStick"):
+        shoot.raise_window(); game.server("heal", game.USER); game.chat(f'/additem "{game.USER}" Base.Book'); time.sleep(3)
+        game.bot("smokestow", "Base.Book"); time.sleep(4); game.bot("smokeuse", "read", "Base.Book"); time.sleep(5)      # out of the bag, as players do
+        with game.keys(game.W): time.sleep(6)
+        now = game.bot("smokewhere"); time.sleep(3)
+        "read_pogo" in now or fail(f"riding on ended the reading: {now}")
+        left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1]); print("endurance after 6 s of riding:", left)
+        left < 1 or fail("the endurance the ride cost came back")
+        game.stop(); game.bot("smokeclear", "Base.Book")
+
+def check_stride():
+    """On stilts, walking at a low fence is enough to get over it."""
+    import shoot
+    with game.riding("Stilts"):
+        game.teleport("low_fence"); shoot.raise_window()
+        with game.keys(game.W, game.A): time.sleep(5)
+        time.sleep(1); x = game.pos()["x"]; x < 8017.8 or fail(f"the stilts did not step over the fence (x={x})")
+        game.teleport("dirt_field")
+
+def check_lost_clip():
+    """With --lose, which makes the game's lost-animation bug happen: the ride must go on with another clip."""
+    with game.riding("PogoStick"):
+        start, x = len(game.log()), game.pos()["x"]; game.walk(8); time.sleep(8); game.stop()
+        expect_log(start, "lost the animation of walk_pogo", "the lost clip went unnoticed")
+        game.pos()["x"] > x + 1 or fail("the rider is still stuck after losing the clip")
 
 def check_sprint_keys():
     """The bot cannot press keys and a gait it forces hides sprint problems, so only this shows that a person's sprint key reaches the sprint clip."""
@@ -158,11 +197,14 @@ def check_sprint_keys():
     speeds["Sprint"] > speeds["Run"] * 1.1 or fail("holding the sprint key is not clearly faster than run")
 
 def stage_play():
+    if "--lose" in sys.argv:
+        (RL / ".pzclient/mods" / MOD_ID / "42/media/anims_X/Bob/Bob_PogoHop.X").unlink()
+        join(); check_lost_clip(); return
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
     check_bounces(); check_swap(); check_skates(walking); check_stilts(walking)
-    if "--keys" in sys.argv: check_sprint_keys()
+    if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")
     game.bot("smokecalm", 0)

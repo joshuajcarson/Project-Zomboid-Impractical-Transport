@@ -387,3 +387,71 @@ commands.smokesound = function(p, a)
     local msg = "SOUND known=" .. known .. " clips=" .. clips .. " " .. name .. " handle=" .. tostring(h) .. " ok=" .. tostring(ok) .. " playing=" .. tostring(ok and p:getEmitter():isPlaying(name))
     print(msg); return true, msg
 end
+
+-- smokeoption|volume, frequency or fallRate|share: move a slider of the mod's options (1 = 100%)
+commands.smokeoption = function(p, a)
+    ImpracticalTransport.setOption(a.a, tonumber(a.b))
+    return true, a.a .. "=" .. ImpracticalTransport.option(a.a)
+end
+
+-- smokeface|dx|dy: turn on the spot towards that direction, as a click does
+commands.smokeface = function(p, a)
+    p:faceLocation(p:getX() + tonumber(a.a), p:getY() + tonumber(a.b))
+    return true, "facing"
+end
+
+-- smokestow|Type: from the pack into the bag on the back
+commands.smokestow = function(p, a)
+    local item, bag = p:getInventory():getFirstTypeRecurse(a.a), p:getClothingItem_Back()
+    if not item or not bag then return false, "no item or no bag" end
+    ISTimedActionQueue.add(ISInventoryTransferAction:new(p, item, item:getContainer(), bag:getInventory()))
+    return true, "stowing"
+end
+
+-- smokeuse|read or eat|Type: what the item's menu does, taking it out of a bag first
+commands.smokeuse = function(p, a)
+    local item = p:getInventory():getFirstTypeRecurse(a.b)
+    if not item then return false, "no item " .. a.b end
+    p:setTimedActionInstantCheat(false)      -- an admin's actions are over at once
+    if a.a == "read" then ISInventoryPaneContextMenu.readItem(item, p:getPlayerNum()) else ISInventoryPaneContextMenu.eatItem(item, 1, p:getPlayerNum()) end
+    return true, a.a
+end
+
+-- smokehonk: the tricycle's horn
+commands.smokehonk = function(p, a) return ImpracticalTransport.honk(p), "honk" end
+
+-- smokecar|1: get into the nearest car (1: out of it again)
+commands.smokecar = function(p, a)
+    if a and a.a == "1" then ISTimedActionQueue.add(ISExitVehicle:new(p)); return true, "getting out" end
+    local vehicle = p:getNearVehicle()
+    if not vehicle then return false, "no car near" end
+    ISTimedActionQueue.add(ISEnterVehicle:new(p, vehicle, 0))
+    return true, "getting in"
+end
+
+-- smokewhere: what the engine is doing with the character
+commands.smokewhere = function(p, a)
+    local msg = string.format("WHERE %.2f,%.2f,%d state=%s car=%s name=%s anim=%s", p:getX(), p:getY(), p:getZ(), tostring(p:getActionStateName()), tostring(p:getVehicle() ~= nil),
+        p:getPrimaryHandItem() and p:getPrimaryHandItem():getName() or "-", (tostring(p:getAnimationDebug()):gsub("Variables:.*", ""):gsub("%s+", " ")))
+    print(msg); return true, msg
+end
+
+-- smokefind|fence (low ones) or door|radius: the squares nearest to the player that have one on their north or west edge ("FIND fence 10,20,N 11,20,N ...")
+commands.smokefind = function(p, a)
+    local r, found = tonumber(a.b) or 30, {}
+    for dx = -r, r do
+        for dy = -r, r do
+            local sq = getCell():getGridSquare(p:getX() + dx, p:getY() + dy, 0)
+            for _, side in ipairs(sq and { "N", "W" } or {}) do
+                local other = sq:getAdjacentSquare(IsoDirections[side])
+                local hit = other and (a.a == "door" and other:getDoorTo(sq) or a.a == "fence" and sq:has(IsoFlagType["Hoppable" .. side]))
+                if hit then found[#found + 1] = { dx * dx + dy * dy, string.format("%d,%d,%s", sq:getX(), sq:getY(), side) } end
+            end
+        end
+    end
+    table.sort(found, function(x, y) return x[1] < y[1] end)
+    local names = {}
+    for i = 1, math.min(10, #found) do names[i] = found[i][2] end
+    local msg = "FIND " .. a.a .. " " .. table.concat(names, " ")
+    print(msg); return #found > 0, msg
+end

@@ -1,10 +1,10 @@
 # Getting the items (loot)
 
-No recipes: the pogo stick, tricycle, unicycle and roller skates are plain loot. `media/lua/server/ImpracticalTransportLoot.lua` appends them to vanilla `ProceduralDistributions.list[...]` entries in `Events.OnPreDistributionMerge`. It is server-side code, so it works in singleplayer and on a dedicated server (containers are filled by the server when a chunk first loads; clients need nothing). Only containers generated after the mod is enabled get the items; already-looted chunks of an old save will not.
+No recipes: all five are plain loot, and nine lie in fixed places (below). `media/lua/server/ImpracticalTransportLoot.lua` appends them to vanilla `ProceduralDistributions.list[...]` entries in `Events.OnPreDistributionMerge`. It is server-side code, so it works in singleplayer and on a dedicated server (containers are filled by the server when a chunk first loads; clients need nothing). Only containers generated after the mod is enabled get the items; already-looted chunks of an old save will not.
 
-The weights live at the top of that file; the table below shows what they come to. The stilts are not in the loot yet.
+The weights live at the top of that file; the table below shows what they come to.
 
-Intent: skates and pogo are the common ones (kids' rooms, toy and sport places), the tricycle shows up in toy places and kids' rooms but less, the unicycle only in sport/toy stock and rarely. Tune by editing the numbers.
+Intent: skates and pogo are the common ones (kids' rooms, toy and sport places), the tricycle shows up in toy places and kids' rooms but less, the unicycle and the stilts only in sport/toy stock and rarely. Tune by editing the numbers.
 
 The list names were checked against the Build 42 install; `scripts/loot_list_names.txt` is our own copy of the names we use, and `scripts/check_repo.py` fails if the Lua uses a list not in it or an item not in `ImpracticalTransport_items.txt`. A name that does not exist in the game only prints `[ImpracticalTransport] loot list not found` in the log.
 
@@ -26,23 +26,29 @@ Vanilla procedural weights are percent per roll, not shares of a total: the admi
 | GiftStoreToys | 4 | Tricycle | 6 | 13.6% |
 | GiftStoreToys | 4 | RollerSkates | 5 | 11.5% |
 | GiftStoreToys | 4 | Unicycle | 1 | 2.4% |
+| GiftStoreToys | 4 | Stilts | 1 | 2.4% |
 | GigamartToys | 4 | PogoStick | 10 | 21.9% |
 | GigamartToys | 4 | Tricycle | 6 | 13.6% |
 | GigamartToys | 4 | RollerSkates | 5 | 11.5% |
 | GigamartToys | 4 | Unicycle | 1 | 2.4% |
+| GigamartToys | 4 | Stilts | 1 | 2.4% |
 | SportStoreSneakers | 4 | RollerSkates | 10 | 21.9% |
 | SportStoreAccessories | 4 | RollerSkates | 8 | 17.9% |
 | SportStoreAccessories | 4 | PogoStick | 4 | 9.3% |
 | SportStoreAccessories | 4 | Unicycle | 1 | 2.4% |
+| SportStoreAccessories | 4 | Stilts | 1 | 2.4% |
 | ClosetSportsEquipment | 2 | RollerSkates | 6 | 7.1% |
 | ClosetSportsEquipment | 2 | PogoStick | 4 | 4.7% |
 | ClosetSportsEquipment | 2 | Unicycle | 0.5 | 0.6% |
+| ClosetSportsEquipment | 2 | Stilts | 0.5 | 0.6% |
 | SchoolGymSportsGear | 4 | RollerSkates | 6 | 13.6% |
 | SchoolGymSportsGear | 4 | PogoStick | 4 | 9.3% |
 | SchoolGymSportsGear | 4 | Unicycle | 0.5 | 1.2% |
+| SchoolGymSportsGear | 4 | Stilts | 0.5 | 1.2% |
 | CrateSports | 4 | RollerSkates | 8 | 17.9% |
 | CrateSports | 4 | PogoStick | 4 | 9.3% |
 | CrateSports | 4 | Unicycle | 1 | 2.4% |
+| CrateSports | 4 | Stilts | 1 | 2.4% |
 | ClosetShelfGeneric | 2 | RollerSkates | 1 | 1.2% |
 | ClosetShelfGeneric | 2 | PogoStick | 1 | 1.2% |
 | ClosetShelfGeneric | 2 | Tricycle | 0.5 | 0.6% |
@@ -50,3 +56,7 @@ Vanilla procedural weights are percent per roll, not shares of a total: the admi
 | CrateRandomJunk | 1 | PogoStick | 0.5 | 0.3% |
 | CrateRandomJunk | 1 | Tricycle | 0.5 | 0.3% |
 | CrateRandomJunk | 1 | Unicycle | 0.1 | 0.1% |
+| CrateRandomJunk | 1 | Stilts | 0.1 | 0.1% |
+
+## Fixed places
+`media/lua/server/ImpracticalTransportPlaced.lua` puts one item each in nine toy stores and daycares (Riverside, Rosewood, West Point, March Ridge, near Irvington, two in Louisville, two in the malls south of it), once per save, the first time the square loads. Seen in game at all nine (2026-12-21). In an old save, squares that were visited before get theirs on the next load too.

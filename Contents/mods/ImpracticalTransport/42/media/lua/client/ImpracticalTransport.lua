@@ -1,6 +1,7 @@
 -- Makes a held or worn transport ride. Everything follows from the item in hand (or on the feet) each tick, so nothing is saved and nothing has to be migrated.
 -- The anim nodes (AnimSets/player, written by tools/make_gait_nodes.py) do the moving: they play while <Name>Active is true and pick their clip by <Name>Tier.
 -- How fast a clip carries the rider is baked into it (tools/blender/pogo_hop.py and the other clip scripts); playback speed does nothing (docs/research/engine-notes.md).
+require "ImpracticalTransportOptions"
 ImpracticalTransport = ImpracticalTransport or {}
 -- Switches for the test bot (scripts/smoke_bot.lua), all off in normal play:
 --   debug: print what the rider does; calm: no random slips and falls, so speeds can be measured; forceGround: ride as if on this ground (needs calm)
@@ -8,19 +9,21 @@ ImpracticalTransport = ImpracticalTransport or {}
 -- One profile per item. Keys ending in Run or Sprint multiply the plain rate at that gait.
 -- speed: tiles per second at full pace, measured; only for the expectation in the debug log
 -- tier1, tier2: pace (tiredness x ground x engine slowdown) under which the slower clips play; dirt and grass stay at full pace
--- drain: endurance lost per second of moving
+-- drain: endurance lost per second of moving; vanilla running costs about 0.0015
 -- stumble: chance per second of falling while fresh; up to 5x as likely when winded
 -- slip: chance per second of losing the pedals for slipSeconds; slipFall: share of slips that end in a fall
 -- mountSeconds: length of the mount and dismount clips; dismountTime: maxTime of the unequip action that shows the dismount clip (40 is about 0.5 s)
 -- worn: on the feet, not in the hands: aiming stays possible and there are no mount clips
+-- climbFall: chance of falling after each of the engine's climbing states; carFall: chance of falling instead of getting into a car
+-- strides: walks over a low fence as if it were not there; tall: hits the head on every door frame
 local PROFILES = {
     ["ImpracticalTransport.PogoStick"] = {
         name = "Pogo", mountSeconds = 0.8, dismountTime = 75,
         speed = { [""] = 0.86, Run = 1.6, Sprint = 2.0 },
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.0035, drainRun = 1.6, drainSprint = 2.5,
+        drain = 0.0018, drainRun = 1.6, drainSprint = 2.5,
         stumble = 0.0125, stumbleRun = 3.0, stumbleSprint = 6.0,
-        -- one landing per hop clip (`period` seconds, touching down at `landing` of it), which zombies hear noiseRadius tiles away; the sound we hear is an event on the nodes
+        -- one landing per hop clip (`period` seconds, touching down at `landing` of it), which zombies hear noiseRadius tiles away; what we hear is in ImpracticalTransportSounds.lua
         bounce = { period = 0.8, landing = 0.83, noiseRadius = 30 },
     },
     -- a child's tricycle under a grown rider: slow and tiring, but it rarely throws the rider
@@ -29,7 +32,7 @@ local PROFILES = {
         speed = { [""] = 0.58, Run = 0.78 },
         slip = 0.03, slipRun = 2.0, slipSeconds = { 1.0, 2.0 }, slipFall = 0.25,
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.003, drainRun = 1.5, drainSprint = 1.5,
+        drain = 0.0015, drainRun = 1.5, drainSprint = 1.5,
         stumble = 0.0015, stumbleRun = 3.0, stumbleSprint = 3.0,      -- falling back off the seat is rare; slipping is the common failure
     },
     ["ImpracticalTransport.RollerSkates"] = {
@@ -39,8 +42,9 @@ local PROFILES = {
         stopFall = { walk = 0.05, run = 0.25 },      -- chance that stopping ends in a fall (winded riders and bad ground make it likelier)
         coast = { walk = 0.6, run = 1.2 },      -- seconds of gliding on after the keys are released: the length of the Bob_SkateCoast clips
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.003, drainRun = 1.5, drainSprint = 1.5,
+        drain = 0.0015, drainRun = 1.5, drainSprint = 1.5,
         stumble = 0.01, stumbleRun = 4.0, stumbleSprint = 4.0,
+        climbFall = { climbfence = 0.4, climbwindow = 0.5, climbwall = 0.6 }, carFall = 0.35,
     },
     -- much slower than walking, falls often, and soft ground counts double (groundPow squares the SURFACES numbers)
     ["ImpracticalTransport.Stilts"] = {
@@ -48,8 +52,9 @@ local PROFILES = {
         groundPow = 2,
         speed = { [""] = 0.55, Run = 0.8 },
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.005, drainRun = 1.6, drainSprint = 1.6,
+        drain = 0.0025, drainRun = 1.6, drainSprint = 1.6,
         stumble = 0.025, stumbleRun = 3.0, stumbleSprint = 4.0,
+        climbFall = { climbwindow = 1 }, carFall = 1, strides = true, tall = true,
         fallEndurance = 0.4,      -- a fall is a drop from a second-storey floor (the clip and sound are in AnimSets bumped/fall_stilts.xml)
     },
     -- a unicycle: balance is the whole job, so it wobbles often and falls more than the tricycle
@@ -58,10 +63,12 @@ local PROFILES = {
         speed = { [""] = 0.46, Run = 0.62 },
         slip = 0.10, slipRun = 2.5, slipSeconds = { 0.8, 1.4 },      -- a wobble that usually recovers
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.004, drainRun = 1.6, drainSprint = 1.6,
+        drain = 0.002, drainRun = 1.6, drainSprint = 1.6,
         stumble = 0.02, stumbleRun = 4.0, stumbleSprint = 4.0,      -- and a real fall about every 50 s
     },
 }
+
+ImpracticalTransport.PROFILES = PROFILES
 
 -- Ground under the rider, first match wins (lower-cased FloorMaterial property plus floor sprite name). Every number is a multiplier on top
 -- of the profile and of whatever vanilla already slows walking by: speed scales the hop, stumble scales the trip chance (endurance drain
@@ -83,7 +90,11 @@ local BUSH_STUMBLE = 4.0        -- tripping multiplier in or right before a bush
 local NEUTRAL = { speed = 1, stumble = 1 }
 local TIER_SPEED = { ["0"] = 1.0, ["1"] = 0.6, ["2"] = 0.3, ["3"] = 2.6 }      -- how far the clips of each tier travel, against tier 0
 local STUMBLE_COOLDOWN_SECONDS = 20
+local DISTRACTED_RISK = 3       -- slips and falls while reading, eating or drinking, against the plain chance
+local BONK_ENDURANCE = 0.1      -- what a door frame costs a rider on stilts; a real fall costs fallEndurance
 local WINDED_RISK = 4           -- an exhausted rider slips and falls this many times more often on top of the plain chance
+
+local function say(player, text) HaloTextHelper.addBadText(player, getText("IGUI_ImpracticalTransport_" .. text)) end
 
 local function log(format, ...)
     if ImpracticalTransport.debug then print("ImpracticalTransport " .. string.format(format, ...)) end
@@ -159,37 +170,42 @@ local function isDown(player)
 end
 
 -- While a timed action such as unequip, drop or place runs, step off the transport's nodes so the action's own animation can finish.
--- Walking actions (click-to-move) don't count: they are plain movement.
+-- Walking actions (click-to-move) don't count: they are plain movement. Nor does what a rider can do on the move, but it distracts.
 local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
-local function isBusy(player)
+local MEANWHILE = { ISReadABook = true, ISEatFoodAction = true, ISDrinkFluidAction = true }
+local function currentAction(player)
     local ok, queue = pcall(function() return ISTimedActionQueue.getTimedActionQueue(player).queue end)
-    local current = ok and queue[1]
-    return current ~= nil and not WALKING[current.Type]
+    return ok and queue[1] and queue[1].Type or nil
+end
+local function isBusy(player)
+    local action = currentAction(player)
+    return action ~= nil and not WALKING[action] and not MEANWHILE[action]
+end
+local function isDistracted(player) return MEANWHILE[currentAction(player)] == true end
+
+-- The engine's climbing state the player is in (climbfence, climbwindow, climbwall, ...), or nil.
+local function climbing(player)
+    local state = guarded("climbing", function() return player:getActionStateName():lower() end, "")
+    return state:find("climb", 1, true) == 1 and state or nil
 end
 
--- Putting a transport away: vanilla plays its pick-up-and-toss animation with the whole item in hand. For profiles with a `dismountTime` the unequip action
--- sets no action animation at all (an unknown action node falls back to the engine's surrender emote); the transport's own dismount node plays instead:
--- the rider steps off and the item stays where it was until the action ends.
-require "TimedActions/ISUnequipAction"
-local vanillaUnequipNew = ISUnequipAction.new
-function ISUnequipAction:new(character, item, maxTimeInit, reason)
-    local o = vanillaUnequipNew(self, character, item, maxTimeInit, reason)
-    local profile = item and PROFILES[item:getFullType()]
-    if profile and profile.dismountTime and reason ~= "drop" and reason ~= "place" and not o.fromHotbar then
-        o.maxTime = profile.dismountTime
-        o.ipDismount = true
+-- Riding something of another mod? Then what we wear on the feet does nothing.
+local OTHER_RIDES = { "BicycleActive", "SkateboardActive", "ScooterActive" }
+local function onOtherRide(player)
+    for _, variable in ipairs(OTHER_RIDES) do
+        if player:getVariableBoolean(variable) then return true end
     end
-    return o
+    return false
 end
-local vanillaUnequipStart = ISUnequipAction.start
-function ISUnequipAction:start()
-    if self.ipDismount then
-        self.item:setJobType(getText("ContextMenu_Unequip") .. " " .. self.item:getName())
-        self.item:setJobDelta(0.0)
-        return
-    end
-    vanillaUnequipStart(self)
+
+-- The profile to ride by: nil in a car or on another mod's ride. Unlike isRiding it does not mind a short break, such as taking the book out of the bag.
+function ImpracticalTransport.getRide(player)
+    if player:getVehicle() or onOtherRide(player) then return nil end
+    return ImpracticalTransport.getProfile(player)
 end
+
+-- True with this chance, scaled by the player's fall rate option: every accident goes through here.
+local function accident(chance) return ZombRandFloat(0, 1) < chance * ImpracticalTransport.option("fallRate") end
 
 function ImpracticalTransport.getProfile(player)
     local item = player:getPrimaryHandItem()
@@ -206,36 +222,70 @@ end
 
 -- What each local player's ride is doing. Times ending in Until or At are getTimestampMs() values, nil while the thing is not going on.
 --   kind: the Name of the last transport, so its anim variables can be cleared after the item is gone
+--   lost: names of profiles, or profile and tier, whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
+--   owed: endurance the ride has cost since the server was last told
+--   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
 local riders = {}
 local function riderOf(player)
     local num = player:getPlayerNum()
-    riders[num] = riders[num] or { riding = false, aimBlocked = false, stumbleAfter = 0, nextPaceLog = 0 }
+    riders[num] = riders[num] or { riding = false, aimBlocked = false, stumbleAfter = 0, nextPaceLog = 0, sent = {}, resendAt = 0, owed = 0, payAt = 0, checkAt = 0, lost = {} }
     return riders[num]
 end
 
+Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new character has none of the variables set yet
+
+-- Our anim variables reach the other players through the engine: it sends those on its sync list whenever they are set, to whoever is near. So set them only
+-- when they change, and repeat them now and then for players who came near later.
+local RESEND_SECONDS = 5
+for _, profile in pairs(PROFILES) do
+    for _, variable in ipairs({ "Active", "Tier", "Transition", "Stall", "Coast", "CoastGait" }) do addVariableToSyncList(profile.name .. variable) end
+end
+local function set(player, variable, value)
+    local sent = riderOf(player).sent
+    if sent[variable] == value then return end
+    sent[variable] = value
+    player:setVariable(variable, value)
+end
+local function resend(player, rider)
+    if not isClient() or getTimestampMs() < rider.resendAt then return end
+    rider.resendAt = getTimestampMs() + RESEND_SECONDS * 1000
+    for variable, value in pairs(rider.sent) do player:setVariable(variable, value) end
+end
+
+-- Endurance belongs to the server, which overwrites what a client sets: add up what the ride costs and have it taken there
+-- (lua/server/ImpracticalTransportEndurance.lua; in single player that is this same game).
+local function tire(player, cost) riderOf(player).owed = riderOf(player).owed + cost end
+local function payEndurance(player, rider)
+    if rider.owed == 0 or getTimestampMs() < rider.payAt then return end
+    sendClientCommand(player, "ImpracticalTransport", "tire", { cost = rider.owed })
+    rider.owed, rider.payAt = 0, getTimestampMs() + 1000
+end
+
+function ImpracticalTransport.isRiding(player) return player:isLocalPlayer() and riderOf(player).riding end
+
 -- Ends whatever is timed: a mount, a slip, a glide.
 local function clearTimed(player, rider)
-    if rider.mountUntil then rider.mountUntil = nil; player:setVariable(rider.kind .. "Transition", "") end
-    if rider.slipUntil then rider.slipUntil = nil; player:setVariable(rider.kind .. "Stall", false) end
-    if rider.coastUntil then rider.coastUntil = nil; player:setVariable(rider.kind .. "Coast", false) end
+    if rider.mountUntil then rider.mountUntil = nil; set(player, rider.kind .. "Transition", "") end
+    if rider.slipUntil then rider.slipUntil = nil; set(player, rider.kind .. "Stall", false) end
+    if rider.coastUntil then rider.coastUntil = nil; set(player, rider.kind .. "Coast", false) end
     rider.wasMoving, rider.landAt = false, nil
 end
 
 local function setRiding(player, rider, riding)
     rider.riding = riding
-    player:setVariable(rider.kind .. "Active", riding)
+    set(player, rider.kind .. "Active", riding)
     log("riding=%s", tostring(riding))
 end
 
 -- Trips the rider the way vanilla's debug "stagger and fall" does (the same bump variables).
-function ImpracticalTransport.stumble(player, profile)
+function ImpracticalTransport.stumble(player, profile, endurance)
+    if isDistracted(player) then ISTimedActionQueue.clear(player) end      -- there goes the book
     riderOf(player).stumbleAfter = getTimestampMs() + STUMBLE_COOLDOWN_SECONDS * 1000
     player:setBumpType("stagger")
     player:setVariable("BumpDone", false)
     player:setVariable("BumpFall", true)
     player:setVariable("BumpFallType", "pushedFront")
-    local stats = player:getStats()
-    stats:set(CharacterStat.ENDURANCE, math.max(0, stats:get(CharacterStat.ENDURANCE) - (profile.fallEndurance or 0.1)))
+    tire(player, endurance or profile.fallEndurance or 0.1)
     log("stumble")
 end
 
@@ -243,11 +293,57 @@ end
 function ImpracticalTransport.slip(player, profile)
     local seconds = ZombRandFloat(profile.slipSeconds[1], profile.slipSeconds[2])
     riderOf(player).slipUntil = getTimestampMs() + seconds * 1000
-    player:setVariable(profile.name .. "Stall", true)
+    set(player, profile.name .. "Stall", true)
     log("slip %.1fs", seconds)
     if profile.slipFall and not ImpracticalTransport.calm then
         local endurance = player:getStats():get(CharacterStat.ENDURANCE)
-        if ZombRandFloat(0, 1) < profile.slipFall * (player:isRunning() and 1.5 or 1) * (2 - endurance) then ImpracticalTransport.stumble(player, profile) end
+        if accident(profile.slipFall * (player:isRunning() and 1.5 or 1) * (2 - endurance)) then ImpracticalTransport.stumble(player, profile) end
+    end
+end
+
+-- Before getting into a car; true: it went wrong, the rider lies next to it instead.
+function ImpracticalTransport.failToEnterCar(player)
+    local profile = ImpracticalTransport.getProfile(player)
+    if not (profile and profile.carFall and accident(profile.carFall)) then return false end
+    if profile.tall then say(player, "TooTallForCar") end
+    ImpracticalTransport.stumble(player, profile)
+    return true
+end
+
+-- The rider climbs over or through something: off a held transport and on again after it, which updateRiding does; on skates it can end in a fall.
+local function updateClimb(player, rider, profile)
+    local state, last = climbing(player), rider.climb
+    rider.climb = state
+    if state or not last then return end
+    if profile.climbFall and not isDown(player) and accident(profile.climbFall[last] or 0) then ImpracticalTransport.stumble(player, profile) end
+end
+
+-- On stilts a low fence is one tall step, no key needed: walk at it.
+local EDGE = 0.6      -- how near its edge of the square the rider has to be, in tiles; the engine stops a walker about 0.5 from a fence
+local function strideOver(player)
+    local square, dx, dy = player:getCurrentSquare(), player:getForwardDirectionX(), player:getForwardDirectionY()
+    if not square then return end
+    local x, y = player:getX() % 1, player:getY() % 1
+    -- direction, how much the rider faces it, how far that edge is, and what a low fence there is called: it belongs to the square south or east of it
+    for _, way in ipairs({ { IsoDirections.E, dx, 1 - x, IsoFlagType.HoppableW, true }, { IsoDirections.W, -dx, x, IsoFlagType.HoppableW },
+        { IsoDirections.S, dy, 1 - y, IsoFlagType.HoppableN, true }, { IsoDirections.N, -dy, y, IsoFlagType.HoppableN } }) do
+        local next = way[2] > 0.5 and way[3] < EDGE and square:getAdjacentSquare(way[1])
+        if next and (way[5] and next or square):has(way[4]) and player:isSafeToClimbOver(way[1]) then
+            log("stride over")
+            player:climbOverFence(way[1])
+            return
+        end
+    end
+end
+
+-- A door is a head too low for stilts: through it, but on the face.
+local function bonk(player, rider, profile)
+    local square, last = player:getCurrentSquare(), rider.square
+    rider.square = square
+    if not square or not last or square == last or last:DistTo(square) > 1.5 or isDown(player) then return end
+    if (square:getRoom() or last:getRoom()) and last:getDoorTo(square) and accident(1) then
+        say(player, "Bonk")
+        ImpracticalTransport.stumble(player, profile, BONK_ENDURANCE)
     end
 end
 
@@ -259,6 +355,25 @@ local function blockAiming(player, rider, isHeld)
     player:setAuthorizeMeleeAction(not isHeld)
 end
 
+-- Now and then the game fails to load a clip (docs/research/engine-notes.md, area 6). Its node then plays nothing: the rider is stuck in it until the game is
+-- restarted. Seen for two checks in a row, the ride goes on with the clips of another tier, or, when those cannot help, the rider walks.
+local CHECK_SECONDS = 1
+local function updateLostClips(player, rider, profile, tier)
+    if getTimestampMs() < rider.checkAt then return end
+    rider.checkAt = getTimestampMs() + CHECK_SECONDS * 1000
+    local place, stuckIn = player:getX() .. " " .. player:getY(), nil
+    if place == rider.place and player:getActionStateName() ~= "idle" and not (rider.slipUntil or rider.mountUntil or rider.coastUntil) then
+        local node, playing = tostring(player:getAnimationDebug()):match("Node: (%S+)%s+AnimTrack:%s*(%a+)")
+        stuckIn = playing ~= "Anim" and node or nil
+    end
+    rider.place = place
+    if not stuckIn or stuckIn ~= rider.stuckIn then rider.stuckIn = stuckIn; return end
+    rider.stuckIn = nil
+    if player:isPlayerMoving() and not rider.climb and not isDown(player) then rider.lost[profile.name .. tier] = true else rider.lost[profile.name] = true end
+    print("ImpracticalTransport lost the animation of " .. stuckIn .. "; restarting the game brings it back")
+    say(player, "LostAnimation")
+end
+
 -- Gets the rider on or off, playing the mount or dismount clip of a held transport; true while riding.
 local function updateRiding(player, rider, profile)
     if profile and profile.name ~= rider.kind then      -- another item took the last one's place: nothing of the old ride may keep playing
@@ -266,19 +381,19 @@ local function updateRiding(player, rider, profile)
         rider.kind = profile.name
     end
     local isHeld = profile ~= nil and not profile.worn
-    local thrown = isHeld and isDown(player)            -- once up again the rider mounts anew
-    local riding = profile ~= nil and not thrown and not isBusy(player)
+    local thrown = isHeld and (isDown(player) or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
+    local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and not isBusy(player) and not rider.lost[profile.name]
     if riding ~= rider.riding then
         clearTimed(player, rider)
         setRiding(player, rider, riding)
         if isHeld and not thrown then
             rider.mountUntil = getTimestampMs() + profile.mountSeconds * 1000
-            player:setVariable(rider.kind .. "Transition", riding and "mount" or "dismount")
+            set(player, rider.kind .. "Transition", riding and "mount" or "dismount")
         end
     end
     if rider.mountUntil and getTimestampMs() > rider.mountUntil then
         rider.mountUntil = nil
-        player:setVariable(rider.kind .. "Transition", "")
+        set(player, rider.kind .. "Transition", "")
     end
     return riding
 end
@@ -290,26 +405,30 @@ local function updateCoast(player, rider, profile)
         local from = rider.coastFrom
         log("coast distance %.2f tiles", math.sqrt((player:getX() - from.x) ^ 2 + (player:getY() - from.y) ^ 2))
         rider.coastUntil = nil
-        player:setVariable(profile.name .. "Coast", false)
+        set(player, profile.name .. "Coast", false)
     elseif rider.wasMoving and not moving and not isDown(player) then
         local gait = player:isRunning() and "run" or "walk"
         local fallChance = profile.stopFall[gait] * (2 - player:getStats():get(CharacterStat.ENDURANCE)) * groundUnder(player, profile).stumble
-        if not ImpracticalTransport.calm and ZombRandFloat(0, 1) < fallChance then
+        if not ImpracticalTransport.calm and accident(fallChance) then
             ImpracticalTransport.stumble(player, profile)
         else
             rider.coastUntil, rider.coastFrom = now + profile.coast[gait] * 1000, { x = player:getX(), y = player:getY() }
-            player:setVariable(profile.name .. "CoastGait", gait == "run" and "Run" or "walk")
-            player:setVariable(profile.name .. "Coast", true)
+            set(player, profile.name .. "CoastGait", gait == "run" and "Run" or "walk")
+            set(player, profile.name .. "Coast", true)
             log("coast %s", gait)
         end
     end
     rider.wasMoving = moving
 end
 
-local function tierFor(profile, pace)
-    if profile.tierFast and pace >= profile.tierFast then return "3" end
-    if pace >= profile.tier1 then return "0" end
-    return pace >= profile.tier2 and "1" or "2"
+local function tierFor(profile, pace, lost)
+    local tier = profile.tierFast and pace >= profile.tierFast and "3" or pace >= profile.tier1 and "0" or pace >= profile.tier2 and "1" or "2"
+    if not lost[profile.name .. tier] then return tier end
+    for _, other in ipairs({ "0", "1", "2" }) do
+        if not lost[profile.name .. other] then return other end
+    end
+    lost[profile.name] = true
+    return tier
 end
 
 -- Once a second while moving: every input to the pace and the speed it should give, so a test can compare it with the measured one.
@@ -337,46 +456,53 @@ end
 
 -- Moving tires the rider: fitter ones slower, slow ground more.
 local function drainEndurance(player, profile, ride)
-    local perSecond = rate(profile, "drain", ride.gait) * (1.5 - ride.fitness * 0.05) / math.max(0.2, ride.terrain)
-    player:getStats():set(CharacterStat.ENDURANCE, math.max(0, ride.endurance - perSecond * ride.seconds))
+    tire(player, rate(profile, "drain", ride.gait) * (1.5 - ride.fitness * 0.05) / math.max(0.2, ride.terrain) * ride.seconds)
 end
 
 -- Random slips and falls: rarer for fit riders, much likelier once winded; never while mounting, and no second fall within the cooldown.
 local function rollAccidents(player, rider, profile, ride)
     if ImpracticalTransport.calm or rider.mountUntil then return end
-    local risk = (1 + (1 - ride.endurance) * WINDED_RISK) * ride.ground.stumble * ride.seconds
-    if profile.slip and not rider.slipUntil and ZombRandFloat(0, 1) < rate(profile, "slip", ride.gait) * risk then
+    local risk = (1 + (1 - ride.endurance) * WINDED_RISK) * ride.ground.stumble * (isDistracted(player) and DISTRACTED_RISK or 1) * ride.seconds
+    if profile.slip and not rider.slipUntil and accident(rate(profile, "slip", ride.gait) * risk) then
         ImpracticalTransport.slip(player, profile)
     end
     if getTimestampMs() < rider.stumbleAfter then return end
     local chance = rate(profile, "stumble", ride.gait) * risk * (1.5 - ride.fitness * 0.1) * (bushNear(player) and BUSH_STUMBLE or 1)
-    if ZombRandFloat(0, 1) < chance then ImpracticalTransport.stumble(player, profile) end
+    if accident(chance) then ImpracticalTransport.stumble(player, profile) end
 end
 
 -- Everything this tick's pace, drain and risks depend on.
-local function readRide(player, profile)
+local function readRide(player, rider, profile)
     local ride = { ground = groundUnder(player, profile), vanilla = vanillaSlowdown(player), endurance = player:getStats():get(CharacterStat.ENDURANCE),
         gait = player:isSprinting() and "Sprint" or player:isRunning() and "Run" or "", fitness = player:getPerkLevel(Perks.Fitness), seconds = GameTime.getInstance():getTimeDelta() }
     ride.tired = ride.endurance >= 0.5 and 1 or 0.5 + ride.endurance * 0.9      -- slower when winded
     ride.terrain = ride.vanilla * ride.ground.speed                             -- whatever slows walking slows the ride too
     ride.pace = ride.tired * ride.terrain * (ride.ground.paved and profile.paved or 1)
-    ride.tier = tierFor(profile, ride.pace)
+    ride.tier = tierFor(profile, ride.pace, rider.lost)
     return ride
 end
 
 Events.OnPlayerUpdate.Add(function(player)
+    if not player:isLocalPlayer() then return end
     local rider, profile = riderOf(player), ImpracticalTransport.getProfile(player)
     blockAiming(player, rider, profile ~= nil and not profile.worn)
-    if not updateRiding(player, rider, profile) then return end
+    resend(player, rider)
+    payEndurance(player, rider)
+    if profile then updateClimb(player, rider, profile) end
+    if not updateRiding(player, rider, profile) then rider.square = nil; return end
     if rider.slipUntil and getTimestampMs() > rider.slipUntil then
         rider.slipUntil = nil
-        player:setVariable(profile.name .. "Stall", false)
+        set(player, profile.name .. "Stall", false)
     end
+    if profile.tall then bonk(player, rider, profile) end
+    updateLostClips(player, rider, profile, player:getVariableString(profile.name .. "Tier"))
+    if rider.climb then return end
     if profile.coast then updateCoast(player, rider, profile) end
 
-    local ride = readRide(player, profile)
-    player:setVariable(profile.name .. "Tier", ride.tier)
+    local ride = readRide(player, rider, profile)
+    set(player, profile.name .. "Tier", ride.tier)
     if not player:isPlayerMoving() then rider.landAt = nil; return end
+    if profile.strides then strideOver(player) end
     logPace(player, rider, profile, ride)
     if profile.bounce then updateBounce(player, rider, profile.bounce) end
     drainEndurance(player, profile, ride)

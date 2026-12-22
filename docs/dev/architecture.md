@@ -2,14 +2,19 @@
 
 ## How a transport works (no Java, no real vehicles)
 It follows the pattern of the Bicycle and Kick Scooter workshop mods: an **item** plus **animation nodes** plus a little **client Lua**. The pogo stick, tricycle and unicycle are held in both hands; the roller skates and stilts are worn in the shoes slot.
-- `media/scripts/ImpracticalTransport_items.txt`: the items. A `DisplayName` must not contain a comma.
+- `media/scripts/ImpracticalTransport_items.txt`: the items. Their names and tooltips are in `media/lua/shared/Translate/EN/`.
 - `media/scripts/ImpracticalTransport_models.txt`: the models and where the held ones attach to the hand (`Bip01_Prop1`). Placement formula: a model point `p` ends up at `offset + rotate(p)` in the hand's frame (X right, Y forward, Z up in the idle pose). Worn models are skinned to the skeleton instead (`media/clothing`, `media/fileGuidTable.xml`).
-- `media/AnimSets/player/{idle,movement,run,sprint}/*.xml`: nodes that play only while the Lua's variables say so (`PogoActive`, `PogoTier`, ...). `tools/make_gait_nodes.py` writes all of them; its header explains the variables. The one hand-made node is `bumped/fall_stilts.xml`.
-- `media/lua/client/ImpracticalTransport.lua`: sets those variables every tick from the item in hand or on the feet. It also does the endurance drain, the ground table, slips, falls, the glide of the skates, the noise of the pogo stick, and blocks aiming while a transport is held. Nothing is saved, so there is nothing to migrate.
-- `media/lua/server/ImpracticalTransportLoot.lua`: where the items are found ([docs/design/acquisition.md](../design/acquisition.md)).
-- `media/scripts/ImpracticalTransport_sounds.txt`: the pogo bounce, made by `tools/make_pogo_sound.py`, played by an event on the pogo's nodes.
+- `media/AnimSets/player/*/*.xml` (idle, movement, run, sprint, the turning folders, actions, climbfence): nodes that play only while the Lua's variables say so (`PogoActive`, `PogoTier`, ...). `tools/make_gait_nodes.py` writes all of them; its header explains the variables. The one hand-made node is `bumped/fall_stilts.xml`. Their priorities (80 to 90) stay just below those of the Bicycle mod (100 and up).
+- `media/lua/client/ImpracticalTransport.lua`: sets those variables every tick from the item in hand or on the feet. It also does the endurance drain, the ground table, slips, falls, fences, door frames, the glide of the skates, the noise of the pogo stick, and blocks aiming while a transport is held. Nothing is saved, so there is nothing to migrate.
+- `media/lua/client/ImpracticalTransportActions.lua`: the game's timed actions that go differently for a rider: putting a transport away, reading, eating and drinking on the move, getting into a car.
+- `media/lua/client/ImpracticalTransportSounds.lua`: what every ride sounds like, and the horn. `ImpracticalTransportOptions.lua`: the sliders on the Mods page of the game's options.
+- `media/lua/server/ImpracticalTransportEndurance.lua`: takes the endurance a ride costs.
+- `media/lua/server/ImpracticalTransportLoot.lua` and `ImpracticalTransportPlaced.lua`: where the items are found ([docs/design/acquisition.md](../design/acquisition.md)).
+- `media/scripts/ImpracticalTransport_sounds.txt`: the sounds, made by `tools/make_sounds.py`. An event in the nodes sets `RideStep` at the right moment of each clip and the client Lua plays the sound.
 
 **Speed** comes only from which clip plays: the travel is baked into the clip's `Translation_Data` track. Each gait has slower clips (tiers), and the Lua picks the tier from tiredness, ground and whatever slows vanilla walking. Playback speed variables do nothing ([docs/research/engine-notes.md](../research/engine-notes.md)).
+
+**Multiplayer**: every client works out its own rider. Others see the ride because the anim variables are on the engine's sync list (`addVariableToSyncList`): they are sent when they change and repeated every 5 seconds for players who come near later. Endurance belongs to the server, so its cost is sent there once a second. A replaced `new` of a timed action must keep vanilla's parameter names, or the server cannot rebuild the action.
 
 **Getting on and off**: a held transport plays its mount clip when it is equipped and again after every fall, and its dismount clip while the unequip action runs. During a fall the rider is off it.
 
@@ -20,7 +25,7 @@ Run any of them with `"C:\Program Files\Blender Foundation\Blender 4.1\blender.e
 - `meshkit.py`: the modelling kit: low-poly parts, paints, the bake (one weathered 256 px texture per model), the mesh data for the `.X` file and the icon.
 - `pogo_stick.py`, `tricycle.py`, `unicycle.py`, `skates_model.py`, `stilts_model.py`: the models.
 - `rig.py`: the survivor posed with two-bone arms and legs, the held model kept in place, the pace tiers. The clip scripts are written on it.
-- `pogo_hop.py`, `tricycle_ride.py`, `unicycle_ride.py`, `skates_glide.py`, `stilts_gait.py`: the clips.
+- `pogo_hop.py`, `tricycle_ride.py`, `unicycle_ride.py`, `skates_glide.py`, `stilts_gait.py`, `turns.py`: the clips.
 - `clipio.py`: writes clips and skinned (worn) models. `zomboid_x.py`: reads the game's text `.X` files. The armature rest is the **skin bind pose** (T-pose), not the frames' first pose; keep that, it is what makes vanilla clips look right.
 - `pose_preview.py`: renders the shipped models alone and on a mannequin posed by the shipped clips, with the real attachment values. Needs no game install; also runs with `bpy` from PyPI. Use it after any model, clip or attachment change.
 
@@ -52,7 +57,12 @@ Traps
 - Items must be added server-side (`/additem`) and hands changed only by real equip and unequip actions, or client and server disagree and nothing can be equipped.
 - Clear the zombies after every teleport (`game.teleport` does): one killed a tester in god mode, and a dead tester's name cannot be used again (`PZ_TESTER` sets another).
 - A bot argument with a double quote runs but is never acknowledged.
-- Only one client can run at a time.
+- A tester's name can be in the game once: restart a client only after the old one is closed ("User is already connected"). Two clients with different names do run at once on a 32 GB PC (tight): give the second its own data folder with `PZ_RL_CLIENT_CACHE` and copy `.pzclient/mods` into it.
+- A timed action started from Lua ends at once for an admin; `smokeuse` switches that off. Items only the client knows are refused by the server, and the action with them.
+
+**The lost-animation bug** (the game now and then fails to load a clip, and a rider whose clip is gone is stuck): `smoke_test.py play --lose` makes it happen by removing a clip from the client's copy. `updateLostClips` in the Lua notices it, goes on with another tier's clips or lets the player walk, and logs `lost the animation of <node>`.
+
+**Other mods**: `PZ_EXTRA_MODS` (see `smoke_test.py`) loads them next to ours.
 
 What a person should judge is in `docs/human-testing-queue.md`.
 

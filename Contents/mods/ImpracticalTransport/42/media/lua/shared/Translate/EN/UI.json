@@ -1,0 +1,9 @@
+{
+    "UI_ImpracticalTransport_Options": "Impractical Transport",
+    "UI_ImpracticalTransport_volume": "Volume (%)",
+    "UI_ImpracticalTransport_volume_tooltip": "How loud the rides and the horn are for you. Zombies hear them all the same.",
+    "UI_ImpracticalTransport_frequency": "Ride sound frequency (%)",
+    "UI_ImpracticalTransport_frequency_tooltip": "How many of the bounces, squeaks and clonks you hear. 100 is every one, 0 is none. The horn always sounds.",
+    "UI_ImpracticalTransport_fallRate": "Fall rate (%)",
+    "UI_ImpracticalTransport_fallRate_tooltip": "How often you slip and fall. 0 means never, not even at doors on stilts."
+}
