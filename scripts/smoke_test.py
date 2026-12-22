@@ -71,14 +71,15 @@ def stage_play(keep):
     from pzrl.channel import ServerChannel
     from pzrl.launcher import _ps, LOGS
     env = dict(os.environ, RL_AGENT_JAR=str(RL / "agent" / "rl-agent-client.jar"))
-    _ps(["-File", str(RL / "scripts" / "start-client.ps1"), "-Small", "-User", USER, "-Pass", USER, "-Hash", "0"],
+    client = _ps(["-File", str(RL / "scripts" / "start-client.ps1"), "-Small", "-User", USER, "-Pass", USER, "-Hash", "0"],
         stdout=open(LOGS / f"smoke-client-{time.strftime('%Y%m%d-%H%M%S')}.log", "wb"), stderr=subprocess.STDOUT, env=env)
     ch = ServerChannel()
     deadline = time.time() + 600
     while time.time() < deadline:
         try:
             me = next(p for p in ch.wait_obs(timeout=10)["p"] if p["u"] == USER); break
-        except (StopIteration, TimeoutError): continue
+        except (StopIteration, TimeoutError):
+            client.poll() is None or fail("the game client exited before joining (out of memory? see the newest smoke-client log and hs_err_pid*.log in the game folder)")
     else: fail("client never appeared in the world")
     print("player at", me["x"], me["y"])
     time.sleep(25)   # let the world settle before touching the character

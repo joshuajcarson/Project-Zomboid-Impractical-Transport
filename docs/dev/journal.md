@@ -3,12 +3,22 @@
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
 ## Model rework (2026-12-21)
-All four models were rebuilt with `tools/blender/meshkit.py`: rounder low-poly shapes and baked, weathered 256 px textures instead of flat colour swatches. 1200 to 2300 triangles each. The contact points (pads, saddles, hubs, grips) are unchanged except the tricycle's grip. **Checked offline only** (`pose_preview.py`, real Assimp, static checks); not seen in game, and the full smoke test has not been run. Human checks: Round 3 in `docs/human-testing-queue.md`.
+All four models were rebuilt with `tools/blender/meshkit.py`: rounder low-poly shapes and baked, weathered 256 px textures instead of flat colour swatches. 1200 to 2300 triangles each. The contact points (pads, saddles, hubs, grips) are unchanged except the tricycle's grip. Checked offline first (`pose_preview.py`, real Assimp, static checks), then in game the same day (next section). Human checks: Round 3 in `docs/human-testing-queue.md`.
 Found on the way, all by posing the shipped clips offline:
 - Tricycle: the old grip (0.24, 0.30, 0.70) was out of the survivor's reach, and the model hangs off the hand, so the whole tricycle sat about 0.1 m behind its rider (probably A9's "most of seat is floating away"). `GRIP` is now where the hands really are, the bar sweeps back to it, and the attachment offset is recomputed. The clips are not regenerated.
 - Skates: they were on backwards. The survivor's mesh space has the toes towards -z, not +z. The boot now wraps the whole foot; the item has its own icon (it was the vanilla Shoes one).
 - Clip problems left alone, they need the game files to regenerate: #23.
 - UVs: the `.X` file wants v down (Assimp flips it on load). The old swatches all sat at v = 0.5, so this had never mattered.
+
+## Game check of the model rework, and what it turned up (2026-12-21)
+The full smoke test (`smoke_test.py play`) passes with the new models: textures sit right, no mod Lua errors. The first try died because the PC was out of memory; the smoke test now stops as soon as the client exits. Everything below is **found, not fixed**; the Lua bugs are on `claude/mod-next` too.
+- **Walking falls, slips and drain are squared.** `profile["stumble" .. gait] or 1` with `gait == ""` returns `profile.stumble` itself (same for `slip` and `drain`). Fresh on dirt, walking: pogo falls every ~71 min instead of ~53 s, unicycle slips every ~67 s instead of ~7 s. Measured with the chance raised 20x: 8 falls, 43 expected from the intended formula, ~11 from the squared one. Explains round 1's B3 and B5. Once fixed the intended rates may be too harsh (unicycle): retune.
+- **Sidewalks count as sand.** The `sand` pattern matches `floors_exterior_tilesandstone_01`, so sidewalks give speed 0.5 and skates crawl on them. The `sand_beach` test place lands in a shop, and its "sand 0.50" was measured on this tile or one like it; real sand is still untested.
+- **Tricycle and unicycle dismounts end in mid-air**, toes 0.26 / 0.22 units up, then the rider drops. `off_pose` in `tricycle_ride.py` and `unicycle_ride.py` adds the step back to `Bip01` in armature axes, but its parent `Dummy01` is turned 90 degrees about x, so "back" becomes "up". `Bob_TrikeMount` starts from the same pose.
+- **Pogo:** handlebar goes through the stomach (`mod-next` moves the stick 0.1 forward), at rest the feet stand on the ground and not on the pads, and it has no `dismount` profile, so putting it away swings it upside down.
+- **Falls (all held items):** the item stays glued to the hand, swings over the rider while they get up, and they are riding again with no mount.
+- Speeds match the mod's expected ones on grass, road, bushes and the sidewalk, and at endurance 1.0, 0.5, 0.3 and 0.0 on dirt. Not tested: real sand, mud, water, rain, sprint.
+- RL repo: `cleanup.py --keep-server` also kills the server's launcher, and the server with it.
 
 ## Where the backlog lives now (2026-11-01)
 Open tasks and ideas are GitHub issues (#3 to #11 at the time of the move; see `gh issue list`). The sections below are history; their unchecked boxes and Backlog bullets are superseded by the issues.
