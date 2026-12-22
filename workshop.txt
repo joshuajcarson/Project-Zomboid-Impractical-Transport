@@ -1,6 +1,6 @@
 version=1
 title=Impractical Transport
-description=Inefficient ways to get around: a pogo stick, a tricycle, a unicycle and roller skates. Build 42.
+description=Inefficient ways to get around: a pogo stick, a tricycle, a unicycle, roller skates and stilts. Build 42.
 description=
 description=Free, non-commercial fan mod. Source and issues: https://github.com/joshuajcarson/Project-Zomboid-Impractical-Transport
 description=

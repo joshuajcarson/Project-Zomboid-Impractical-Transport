@@ -1,5 +1,5 @@
 """Preview the SHIPPED models on a posed rider without the game: reads the .X model, its texture, the clip and the attachment exactly as they are in the mod.
-  blender -b -P tools/blender/pose_preview.py -- [PogoStick Tricycle Unicycle RollerSkates] [--out previews]
+  blender -b -P tools/blender/pose_preview.py -- [<Model>[:<clip>[:<frame>]] ...] [--out previews]      e.g. Tricycle:Bob_TrikeDismount:16; default: every model
   python tools/blender/pose_preview.py ...            the same with the `bpy` module from PyPI instead of a Blender install
 The rider is a mannequin of capsules strung on the clip's own skeleton (no game files needed, so limb thickness is approximate). The held model sits at
 Bip01_Prop1 * T(offset) * Rx Ry Rz, the engine's formula (docs/research/engine-notes.md, area 1). Per model it writes <Model>_pose.png: side, front and the
@@ -11,7 +11,8 @@ import zomboid_x as zx
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MEDIA = ROOT / "Contents/mods/ImpracticalTransport/42/media"
-CLIPS = {"PogoStick": ("Bob_PogoHop", 1), "Tricycle": ("Bob_TrikeRide", 1), "Unicycle": ("Bob_UniRide", 1), "RollerSkates": ("Bob_SkateGlide", 1)}
+CLIPS = {"PogoStick": ("Bob_PogoHop", 1), "Tricycle": ("Bob_TrikeRide", 1), "Unicycle": ("Bob_UniRide", 1), "RollerSkates": ("Bob_SkateGlide", 1), "Stilts": ("Bob_StiltsWalk", 1)}
+WORN = {"RollerSkates": ((0, 0, 0.12), 0.7), "Stilts": ((0, 0, 0.6), 1.7)}      # skinned models: where the camera looks and how wide
 # (bone, child bone, radius) in game units, by eye for a 0.98 tall survivor
 LIMBS = [("Thigh", "Calf", 0.050), ("Calf", "Foot", 0.036), ("UpperArm", "Forearm", 0.030), ("Forearm", "Hand", 0.024)]
 
@@ -96,9 +97,9 @@ ISO = (1, 1, math.tan(math.radians(30)) * math.sqrt(2))      # the world camera 
 
 
 def preview(model, out, clip=None, frame=None):
-    clip0, frame0 = CLIPS[model]; clip, frame = clip or clip0, frame or frame0
+    clip, frame = clip or CLIPS[model][0], int(frame or CLIPS[model][1])
     bpy.ops.wm.read_factory_settings(use_empty=True); sc, cam = scene()
-    skinned = model == "RollerSkates"
+    skinned = model in WORN
     ob, _ = load_x(MEDIA / f"models_X/ImpracticalTransport/{model}.X", MEDIA / f"textures/ImpracticalTransport/{model}_texture.png")
     # the model alone, standing on the ground
     ob.rotation_euler = (math.pi / 2, 0, 0); bpy.context.view_layer.update()
@@ -120,7 +121,7 @@ def preview(model, out, clip=None, frame=None):
     else: ob.matrix_world = arm.matrix_world @ arm.pose.bones["Bip01_Prop1"].matrix @ attachment(model)
     bpy.context.view_layer.update(); rider(arm)
     low = min((ob.matrix_world @ v.co).z for v in ob.data.vertices); print(model, clip, "frame", frame, "lowest point", round(low, 4))
-    look = (0, 0, 0.12) if skinned else (0, 0, 0.5); wide = 0.7 if skinned else 1.35
+    look, wide = WORN.get(model, ((0, 0, 0.5), 1.35))
     sheet([shoot(sc, cam, look, d, wide, 560, out / f"_{model}{i}.png") for i, d in enumerate(((-1, 0, 0.05), (0, 1, 0.05), ISO))], out / f"{model}_pose.png")
 
 
@@ -129,4 +130,5 @@ if __name__ == "__main__":
     out = ROOT / "previews"
     if "--out" in args: i = args.index("--out"); out = pathlib.Path(args[i + 1]); del args[i:i + 2]
     out.mkdir(parents=True, exist_ok=True)
-    for name in args or CLIPS: preview(name, out)
+    for spec in args or CLIPS:
+        model, *clip = spec.split(":"); preview(model, out, *clip)

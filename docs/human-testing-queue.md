@@ -1,13 +1,13 @@
 # Human testing queue
 
 Work down the list. Each item says what to do, what a pass looks like, and what to tell me if it fails. Tick the box and add a note in the Result column; I read this file when you say you are done.
-Setup for all of them: boot with `python scripts/smoke_test.py play --keep` (the tester `Smoke1` ends up in the open field with god mode, clean needs, noon, dry weather), or use your own save with `/additem "<you>" ImpracticalTransport.<Item>` as admin. To face the camera press S (the character faces world southeast); to face right press D (northeast), left A, away W. Pure south or east shows a 3/4 view.
+Setup for all of them: boot with `python scripts/smoke_test.py play --keep` (the tester ends up in the open field with god mode, clean needs, noon, dry weather), or use your own save with `/additem "<you>" ImpracticalTransport.<Item>` as admin. To face the camera press S (the character faces world southeast); to face right press D (northeast), left A, away W. Pure south or east shows a 3/4 view.
 
-Items: `PogoStick`, `Tricycle`, `Unicycle`.
+Items: `PogoStick`, `Tricycle`, `Unicycle`, `RollerSkates`, `Stilts`.
 
 What I already checked in game (2026-11-01, screenshots, so you can skip the obvious): the unicycle with the rider facing the screen has a vertical wheel and fork and an upright rider (A1 looks fixed), both arms out (A4), legs beside the tyre without pedals (A3), the mount goes stand, hand on the seat, then settles on the saddle (A5, the final arm looked bent up from behind: check it from the front), the dismount shows the unicycle swinging in the hand while it is put away (A6). The pedal direction (A2) is clockwise by the clip's maths but I could not read it from 10 fps frames, so it is yours to confirm. The smoke test passes for all three transports. The game is left running with the unicycle equipped.
 
-## Round 3 (2026-12-21): new models, not seen in game yet
+## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |
 |---|------|---------------|-----------------|--------|
 | M1 | All | Textures | Paint, rust and rubber sit on the right parts. If a model looks scrambled, the texture is upside down: tell me | |
@@ -16,6 +16,9 @@ What I already checked in game (2026-11-01, screenshots, so you can skip the obv
 | M4 | Skates | Boots on the feet, walking and coasting, with a few different trousers | Toes and toe stop point forward; no bare foot poking through; not too chunky | |
 | M5 | Unicycle, tricycle | Spokes while riding (they do not turn) | Not distracting; otherwise I take them out | |
 | M6 | All | Inventory icons, skates included | Recognisable | |
+| M7 | Pogo, tricycle, unicycle | Fall, get up and get on again; also put it away and swap one for another | Climbs on each time, feet on the ground when getting off, nothing pops | |
+| M8 | Unicycle, tricycle, pogo | How often you slip and fall while walking (the rates were far too low until now) | Annoying in a funny way, not constant: the unicycle wobbles about every 7 s on dirt | |
+| M9 | Stilts | New weathered model, and the fall | Straps and foot plates sit on the legs | |
 
 ## Round 2 (2026-11-01 after your round 1 notes): what I changed, please re-test these
 I checked uprightness myself at the four real screen facings (SE, NE, SW, NW) with the rider at rest: all three held models are now upright (`previews/calibration/tilt.png`; cause: the held-item bone is rolled 16.8 degrees about the rider's forward axis, measured in Blender and found by a six-variant sweep in game; the pogo's old 102 was also wrong, 90 is upright). The smoke test passes for all three transports.

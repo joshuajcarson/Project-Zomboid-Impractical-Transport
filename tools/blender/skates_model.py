@@ -8,10 +8,9 @@ import bpy, math, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import meshkit as mk
 import pogo_stick as ps
-import zomboid_x as zx
+from clipio import export_worn
 
 MEDIA = ps.MEDIA
-XFILE = MEDIA / "models_X/ImpracticalTransport/RollerSkates.X"
 TEXTURE = MEDIA / "textures/ImpracticalTransport/RollerSkates_texture.png"
 ICON = MEDIA / "textures/Item_RollerSkates.png"
 RAISE = 0.048                       # how far the wheels hang below the sole (mesh units); skates_glide.py lifts the rider by this much
@@ -48,50 +47,9 @@ def build():
     return k.finish()
 
 
-def skeleton():
-    """The survivor's frames and the bind matrices of the feet: from the game when it is installed, else from the model already in the repo (it carries both)."""
-    game = pathlib.Path(r"C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid\media\models_X\Skinned\MaleBody.x")
-    frames, meshes = zx.collect_frames(zx.parse_x(game if game.exists() else XFILE))
-    offsets = {}
-    for sw in meshes[0][1].find("SkinWeights"):
-        n = int(sw.nums[0]); offsets[sw.strs[0]] = sw.nums[1 + 2 * n:1 + 2 * n + 16]
-    return frames, offsets
-
-
-TEMPLATES = ps.X_TEMPLATES + """template Frame { <3d82ab46-62da-11cf-ab39-0020af71e433> [...] }
-template Matrix4x4 { <f6f23f45-7686-11cf-8f52-0040333594a3> array FLOAT matrix[16]; }
-template FrameTransformMatrix { <f6f23f41-7686-11cf-8f52-0040333594a3> Matrix4x4 frameMatrix; }
-template XSkinMeshHeader { <3cf169ce-ff7c-44ab-93c0-f78f62d172e2> WORD nMaxSkinWeightsPerVertex; WORD nMaxSkinWeightsPerFace; WORD nBones; }
-template SkinWeights { <6f0d123b-bad2-4167-a0d0-80224f25fabb> STRING transformNodeName; DWORD nWeights; array DWORD vertexIndices[nWeights]; array FLOAT weights[nWeights]; Matrix4x4 matrixOffset; }
-"""
-
-
-def export(obj):
-    frames, offsets = skeleton(); data = mk.arrays(obj, mk.WORN); verts = data[0]
-    fmt = lambda vals: ",".join(f"{v:.6f}" for v in vals)
-    skin = "XSkinMeshHeader {\n1;\n3;\n2;\n}\n"
-    for bone, sign in (("Bip01_L_Foot", 1), ("Bip01_R_Foot", -1)):          # the survivor's left foot is at +x
-        idx = [i for i, v in enumerate(verts) if v[0] * sign > 0]
-        skin += f'SkinWeights {{\n"{bone}";\n{len(idx)};\n{",".join(map(str, idx))};\n{",".join("1.000000" for _ in idx)};\n{fmt(offsets[bone])};;\n}}\n'
-    mesh = mk.mesh_text("RollerSkates", data, "{ RollerSkatesMaterial }\n", skin)
-    kids = {}
-    for fname, fparent, flocal in frames: kids.setdefault(fparent, []).append((fname, flocal))
-    root_name = kids[None][0][0]
-    def frame_text(name, local, depth=0):
-        pad = " " * depth
-        m = local.transposed()
-        flat = ",".join(f"{m[r][c]:.6f}" for r in range(4) for c in range(4))
-        inner = "".join(frame_text(n, l, depth + 1) for n, l in kids.get(name, [])) + (mesh if name == root_name else "")
-        return f"{pad}Frame {name} {{\n{pad} FrameTransformMatrix {{\n{pad}  {flat};;\n{pad} }}\n{inner}{pad}}}\n"
-    material = 'Material RollerSkatesMaterial {\n1.0;1.0;1.0;1.0;;\n0.0;\n0.0;0.0;0.0;;\n0.0;0.0;0.0;;\nTextureFilename { "RollerSkates_texture.png"; }\n}\n'
-    XFILE.parent.mkdir(parents=True, exist_ok=True)
-    XFILE.write_text(TEMPLATES + material + "".join(frame_text(n, l) for n, l in kids[None]), encoding="latin-1", newline="\n")
-    print("exported", XFILE, "triangles", len(data[3]), "vertices", len(verts))
-
-
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    obj = build(); mk.bake(obj, TEXTURE, unit=0.3); export(obj)              # unit: a skate is a third of the size of the other models, so finer dirt
+    obj = build(); mk.bake(obj, TEXTURE, unit=0.3); export_worn(obj, "RollerSkates", lambda v: "Bip01_L_Foot" if v[0] > 0 else "Bip01_R_Foot")              # unit: a skate is a third of the size of the other models, so finer dirt
     mk.icon(obj, ICON, (0, -0.02, 0.025), (1.5, 1.1, 0.9), scale=0.30)
 
 

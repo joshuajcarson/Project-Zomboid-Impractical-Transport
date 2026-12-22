@@ -1,109 +1,122 @@
-"""Writes survivor animation clips as text DirectX .X files the game loads (shared by the transport clip scripts).
-  write_clip, blend = clipio.make(order, out_dir)      order = the skeleton's bone names, parents before children
-  write_clip(name, samples, nframes, travel)           samples = {frame: {bone: bone-local Matrix}}; travel = Translation_Data distance per clip, or a list of (frame, distance) keys
-The clip carries the whole skeleton (a Frame tree), a one-triangle mesh naming every skinned bone, and keys for every bone: the game builds its
-skeleton from those (see tools/blender/pogo_hop.py history for why)."""
-import pathlib, sys
+"""Writes the text DirectX .X files that carry the survivor's skeleton: animation clips, and the frame tree of the worn (skinned) models.
+  write_clip(name, samples, nframes, travel)    samples = {frame: {bone: bone-local Matrix}} (see rig.py), all bones, parents before children;
+                                                travel = Translation_Data distance per clip, or a list of (frame, distance) keys
+  blend(a, b, w)                                a pose between two poses
+  export_worn(obj, name, bone_of)               a baked model that is worn: models_X/ImpracticalTransport/<name>.X
+The game loads clips with Assimp and builds the clip's skeleton from the file, so each clip holds the whole Frame tree and a mesh whose SkinWeights name every
+bone (without them ProcessedAiScene.applyToAnimation hits a null skeleton and the server aborts). Vanilla clips carry the whole body there; ours carry one triangle."""
+import functools, pathlib, sys
 from mathutils import Matrix
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import zomboid_x as zx
+import meshkit as mk
 import pogo_stick
+import zomboid_x as zx
 
-GAME = pathlib.Path(r"C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid\media")
+BODY = pathlib.Path(r"C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid\media\models_X\Skinned\MaleBody.x")
+CLIPS = pogo_stick.MEDIA / "anims_X/Bob"
 FPS = 30
-TPS = 4800                      # ticks per second the game's clips use
+TICKS_PER_SECOND = 4800         # what the game's clips use
 
-
-def make(order, out_dir):
-    # --- write the .X clip
-    def fmt(vals): return ",".join(f"{v:.6f}" for v in vals)
-
-    def key_block(kind, rows):
-        lines = [f"  AnimationKey {kind} {{", f"   {'1' if kind == 'S' else '0' if kind == 'R' else '2'};", f"   {len(rows)};"]
-        for i, (tick, vals) in enumerate(rows):
-            lines.append(f"   {tick};{len(vals)};{fmt(vals)};;{',' if i < len(rows) - 1 else ';'}")
-        lines.append("  }")
-        return "\n".join(lines)
-
-    tick = lambda fr: int(fr / FPS * TPS)
-    def clip_body(samples, nframes, travel):
-      end_tick = tick(nframes)
-      body = []
-      for n in order:
-        if n == "Translation_Data":
-            # forward travel along its local axis (same rotation key and direction as the game's Bob_Walk clip)
-            # travel: one distance (linear) or a list of (frame, distance) keys (a clip that speeds up or slows down)
-            keys = travel if isinstance(travel, (list, tuple)) else [(0, 0.0), (nframes, travel)]
-            rot, trans = [(0, [-0.5, -0.5, 0.5, 0.5]), (end_tick, [-0.5, -0.5, 0.5, 0.5])], [(tick(fr), [0.0, 0.0, -d]) for fr, d in keys]
-        else:
-            frames = sorted(samples)
-            rot, trans = [], []
-            prev = None
-            for fr in frames:
-                m = samples[fr][n]
-                q = m.to_quaternion()
-                if prev is not None and q.dot(prev) < 0: q.negate()        # stay in one hemisphere so keys interpolate the short way
-                prev = q.copy()
-                rot.append((tick(fr), [q.w, -q.x, -q.y, -q.z]))        # .X rotation keys are conjugated relative to Blender's
-                trans.append((tick(fr), list(m.translation)))
-        body.append(f" Animation {{\n  {{ {n} }}\n{key_block('S', [(0, [1, 1, 1]), (end_tick, [1, 1, 1])])}\n{key_block('R', rot)}\n{key_block('T', trans)}\n }}")
-      return body
-
-    TEMPLATES = pogo_stick.X_TEMPLATES + """template Animation { <3d82ab4f-62da-11cf-ab39-0020af71e433> [...] }
-template AnimationSet { <3d82ab50-62da-11cf-ab39-0020af71e433> [Animation <3d82ab4f-62da-11cf-ab39-0020af71e433>] }
-template FloatKeys { <10dd46a9-775b-11cf-8f52-0040333594a3> DWORD nValues; array FLOAT values[nValues]; }
-template TimedFloatKeys { <f406b180-7b3b-11cf-8f52-0040333594a3> DWORD time; FloatKeys tfkeys; }
-template AnimationKey { <10dd46a8-775b-11cf-8f52-0040333594a3> DWORD keyType; DWORD nKeys; array TimedFloatKeys keys[nKeys]; }
-template AnimTicksPerSecond { <9e415a43-7ba6-4a73-8743-b73d47e88476> DWORD AnimTicksPerSecond; }
-template Frame { <3d82ab46-62da-11cf-ab39-0020af71e433> [...] }
+SKIN_TEMPLATES = """template Frame { <3d82ab46-62da-11cf-ab39-0020af71e433> [...] }
 template Matrix4x4 { <f6f23f45-7686-11cf-8f52-0040333594a3> array FLOAT matrix[16]; }
 template FrameTransformMatrix { <f6f23f41-7686-11cf-8f52-0040333594a3> Matrix4x4 frameMatrix; }
 template XSkinMeshHeader { <3cf169ce-ff7c-44ab-93c0-f78f62d172e2> WORD nMaxSkinWeightsPerVertex; WORD nMaxSkinWeightsPerFace; WORD nBones; }
 template SkinWeights { <6f0d123b-bad2-4167-a0d0-80224f25fabb> STRING transformNodeName; DWORD nWeights; array DWORD vertexIndices[nWeights]; array FLOAT weights[nWeights]; Matrix4x4 matrixOffset; }
 """
+CLIP_TEMPLATES = """template Animation { <3d82ab4f-62da-11cf-ab39-0020af71e433> [...] }
+template AnimationSet { <3d82ab50-62da-11cf-ab39-0020af71e433> [Animation <3d82ab4f-62da-11cf-ab39-0020af71e433>] }
+template FloatKeys { <10dd46a9-775b-11cf-8f52-0040333594a3> DWORD nValues; array FLOAT values[nValues]; }
+template TimedFloatKeys { <f406b180-7b3b-11cf-8f52-0040333594a3> DWORD time; FloatKeys tfkeys; }
+template AnimationKey { <10dd46a8-775b-11cf-8f52-0040333594a3> DWORD keyType; DWORD nKeys; array TimedFloatKeys keys[nKeys]; }
+template AnimTicksPerSecond { <9e415a43-7ba6-4a73-8743-b73d47e88476> DWORD AnimTicksPerSecond; }
+"""
 
-    # The game loads clips with Assimp, which needs the skeleton (a Frame tree) in the file: the animation channels bind to frames by name.
-    src_frames, _ = zx.collect_frames(zx.parse_x(GAME / "models_X/Skinned/MaleBody.x"))
-    kids = {}
-    for fname, fparent, flocal in src_frames: kids.setdefault(fparent, []).append((fname, flocal))
 
-    # Assimp wants a mesh with a material, and the game builds the clip's skeleton from the mesh's SkinWeights blocks (without them
-    # ProcessedAiScene.applyToAnimation hits a null skeleton and the server aborts). Vanilla clips carry the whole body; this one carries
-    # a single triangle that names every skinned bone with the same bind offsets as the body, so no vertex data is copied.
-    MATERIAL = "Material Pogo {\n1.0;1.0;1.0;1.0;;\n0.0;\n0.0;0.0;0.0;;\n0.0;0.0;0.0;;\n}\n"
-    skin_blocks = []
-    for _name, _mesh in [(n, m) for n, m in zx.collect_frames(zx.parse_x(GAME / "models_X/Skinned/MaleBody.x"))[1]]:
-        for _sw in _mesh.find("SkinWeights"):
-            _n = int(_sw.nums[0])
-            if _n > 0:
-                _offset = ",".join(f"{v:.6f}" for v in _sw.nums[1 + 2 * _n:1 + 2 * _n + 16])
-                skin_blocks.append((_sw.strs[0], _offset))
-    SKIN = ("XSkinMeshHeader {\n4;\n12;\n" + str(len(skin_blocks)) + ";\n}\n" + "".join(
-        f'SkinWeights {{\n"{b}";\n1;\n{i % 3};\n1.000000;\n{off};;\n}}\n' for i, (b, off) in enumerate(skin_blocks)))
-    BODY_MESH = ("Mesh Body {\n3;\n0.0;0.0;0.0;,\n0.01;0.0;0.0;,\n0.0;0.01;0.0;;\n1;\n3;0,1,2;;\n"
-                 "MeshMaterialList {\n1;\n1;\n0;;\n{ Pogo }\n}\n" + SKIN + "}\n")
+def numbers(values): return ",".join(f"{v:.6f}" for v in values)
 
-    def frame_text(name, local, depth=0):
+
+def skin_weights(bone, vertices, offset):
+    """A SkinWeights block: the vertices that follow `bone` completely; offset = the bone's 16 bind matrix numbers."""
+    return f'SkinWeights {{\n"{bone}";\n{len(vertices)};\n{",".join(map(str, vertices))};\n{",".join("1.000000" for _ in vertices)};\n{numbers(offset)};;\n}}\n'
+
+
+def frames_text(frames, meshes):
+    """frames: (name, parent, local matrix) as zomboid_x.collect_frames gives them."""
+    children = {}
+    for name, parent, local in frames: children.setdefault(parent, []).append((name, local))
+    def text(name, local, depth):
         pad = " " * depth
         m = local.transposed()                                   # .X is row-vector: translation in the last row
-        flat = ",".join(f"{m[r][c]:.6f}" for r in range(4) for c in range(4))
-        inner = "".join(frame_text(n, l, depth + 1) for n, l in kids.get(name, [])) + (BODY_MESH if name == "Body" else "")
-        return (f"{pad}Frame {name} {{\n{pad} FrameTransformMatrix {{\n{pad}  {flat};;\n{pad} }}\n"
-                f"{inner}{pad}}}\n")
+        inner = "".join(text(n, l, depth + 1) for n, l in children.get(name, [])) + meshes.get(name, "")
+        return f"{pad}Frame {name} {{\n{pad} FrameTransformMatrix {{\n{pad}  {numbers(m[r][c] for r in range(4) for c in range(4))};;\n{pad} }}\n{inner}{pad}}}\n"
+    return "".join(text(n, l, 0) for n, l in children[None])
 
-    SKELETON = "".join(frame_text(n, l) for n, l in kids.get(None, []))
-    TICKS = "AnimTicksPerSecond {\n 4800;\n}\n"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    def write_clip(name, samples, nframes, travel):
-        out = out_dir / f"{name}.X"
-        out.write_text(TEMPLATES + MATERIAL + SKELETON + TICKS + f"AnimationSet {name} {{\n" + "\n".join(clip_body(samples, nframes, travel)) + "\n}\n", encoding="latin-1", newline="\n")
-        print("wrote", out, "bones", len(order), "keys", len(samples))
 
-    def blend(a, b, w):
-        out = {}
-        for n in order:
-            q = a[n].to_quaternion().slerp(b[n].to_quaternion(), w)
-            out[n] = Matrix.Translation(a[n].translation.lerp(b[n].translation, w)) @ q.to_matrix().to_4x4()
-        return out
+@functools.lru_cache(maxsize=None)
+def clip_header():
+    """Everything in a clip before its keys: one triangle that names every skinned bone with the body's own bind offsets, so no vertex data of the game is copied."""
+    frames, meshes = zx.collect_frames(zx.parse_x(BODY))
+    weights = [sw for _, mesh in meshes for sw in mesh.find("SkinWeights") if int(sw.nums[0]) > 0]
+    skin = f"XSkinMeshHeader {{\n4;\n12;\n{len(weights)};\n}}\n"
+    for i, sw in enumerate(weights):
+        n = int(sw.nums[0]); skin += skin_weights(sw.strs[0], [i % 3], sw.nums[1 + 2 * n:1 + 2 * n + 16])
+    mesh = ("Mesh Body {\n3;\n0.0;0.0;0.0;,\n0.01;0.0;0.0;,\n0.0;0.01;0.0;;\n1;\n3;0,1,2;;\n"
+            "MeshMaterialList {\n1;\n1;\n0;;\n{ Pogo }\n}\n" + skin + "}\n")
+    material = "Material Pogo {\n1.0;1.0;1.0;1.0;;\n0.0;\n0.0;0.0;0.0;;\n0.0;0.0;0.0;;\n}\n"
+    return pogo_stick.X_TEMPLATES + CLIP_TEMPLATES + SKIN_TEMPLATES + material + frames_text(frames, {"Body": mesh}) + f"AnimTicksPerSecond {{\n {TICKS_PER_SECOND};\n}}\n"
 
-    return write_clip, blend
+
+def tick(frame): return int(frame / FPS * TICKS_PER_SECOND)
+
+
+def key_block(kind, rows):
+    """kind: 0 rotation, 1 scale, 2 translation; rows: (tick, values)."""
+    keys = "\n".join(f"   {t};{len(values)};{numbers(values)};;{',' if i < len(rows) - 1 else ';'}" for i, (t, values) in enumerate(rows))
+    return f"  AnimationKey {'RST'[kind]} {{\n   {kind};\n   {len(rows)};\n{keys}\n  }}"
+
+
+def bone_keys(samples, bone):
+    rotations, translations, previous = [], [], None
+    for frame in sorted(samples):
+        m = samples[frame][bone]; q = m.to_quaternion()
+        if previous is not None and q.dot(previous) < 0: q.negate()        # stay in one hemisphere so keys interpolate the short way
+        previous = q.copy()
+        rotations.append((tick(frame), [q.w, -q.x, -q.y, -q.z]))           # .X rotation keys are conjugated relative to Blender's
+        translations.append((tick(frame), list(m.translation)))
+    return rotations, translations
+
+
+def travel_keys(travel, nframes):
+    """The bone that moves the character: forward along its local axis, with the rotation the game's Bob_Walk clip has."""
+    keys = travel if isinstance(travel, list) else [(0, 0.0), (nframes, travel)]
+    return [(t, [-0.5, -0.5, 0.5, 0.5]) for t in (0, tick(nframes))], [(tick(frame), [0.0, 0.0, -d]) for frame, d in keys]
+
+
+def write_clip(name, samples, nframes, travel):
+    animations = []
+    for bone in next(iter(samples.values())):
+        rotations, translations = travel_keys(travel, nframes) if bone == "Translation_Data" else bone_keys(samples, bone)
+        scales = [(t, [1, 1, 1]) for t in (0, tick(nframes))]
+        animations.append(f" Animation {{\n  {{ {bone} }}\n{key_block(1, scales)}\n{key_block(0, rotations)}\n{key_block(2, translations)}\n }}")
+    CLIPS.mkdir(parents=True, exist_ok=True)
+    (CLIPS / f"{name}.X").write_text(clip_header() + f"AnimationSet {name} {{\n" + "\n".join(animations) + "\n}\n", encoding="latin-1", newline="\n")
+    print("wrote", name, "keys", len(samples))
+
+
+def blend(a, b, w):
+    return {bone: Matrix.Translation(a[bone].translation.lerp(b[bone].translation, w)) @ a[bone].to_quaternion().slerp(b[bone].to_quaternion(), w).to_matrix().to_4x4() for bone in a}
+
+
+def export_worn(obj, name, bone_of):
+    """Write a baked meshkit model as clothing: the survivor's frames plus one Mesh whose vertices each follow one bone completely, the layout of the game's own
+    clothing models. bone_of(position) names the bone of a vertex (mesh space: x sideways with the rider's left at +x, y up, toes towards -z)."""
+    path = pogo_stick.MEDIA / f"models_X/ImpracticalTransport/{name}.X"
+    frames, meshes = zx.collect_frames(zx.parse_x(BODY))
+    bind = {sw.strs[0]: sw.nums[1 + 2 * int(sw.nums[0]):][:16] for sw in meshes[0][1].find("SkinWeights")}
+    data = mk.arrays(obj, mk.WORN); followers = {}
+    for i, position in enumerate(data[0]): followers.setdefault(bone_of(position), []).append(i)
+    skin = f"XSkinMeshHeader {{\n1;\n3;\n{len(followers)};\n}}\n" + "".join(skin_weights(bone, followers[bone], bind[bone]) for bone in sorted(followers))
+    material = f'Material {name}Material {{\n1.0;1.0;1.0;1.0;;\n0.0;\n0.0;0.0;0.0;;\n0.0;0.0;0.0;;\nTextureFilename {{ "{name}_texture.png"; }}\n}}\n'
+    root = next(frame for frame, parent, _ in frames if parent is None)
+    path.write_text(pogo_stick.X_TEMPLATES + SKIN_TEMPLATES + material + frames_text(frames, {root: mk.mesh_text(name, data, f"{{ {name}Material }}\n", skin)}), encoding="latin-1", newline="\n")
+    print("exported", path, "triangles", len(data[3]), "vertices", len(data[0]))

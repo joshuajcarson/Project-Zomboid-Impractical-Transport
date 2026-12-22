@@ -14,12 +14,6 @@
     }
    }
   },
-  "mud": {
-   "speed": 0.35,
-   "stumble": 3.0,
-   "paved": false,
-   "families": {}
-  },
   "sand": {
    "speed": 0.5,
    "stumble": 2.5,
@@ -57,12 +51,6 @@
      ]
     }
    }
-  },
-  "gravel": {
-   "speed": 0.7,
-   "stumble": 2.0,
-   "paved": false,
-   "families": {}
   },
   "dirt": {
    "speed": 0.85,
@@ -152,24 +140,6 @@
      ]
     }
    }
-  },
-  "blends_street": {
-   "speed": 1.0,
-   "stumble": 1.0,
-   "paved": true,
-   "families": {}
-  },
-  "asphalt": {
-   "speed": 1.0,
-   "stumble": 1.0,
-   "paved": true,
-   "families": {}
-  },
-  "concrete": {
-   "speed": 1.0,
-   "stumble": 1.0,
-   "paved": true,
-   "families": {}
   },
   "floors_exterior_street": {
    "speed": 1.0,

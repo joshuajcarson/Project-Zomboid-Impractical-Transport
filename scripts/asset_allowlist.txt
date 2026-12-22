@@ -8,12 +8,12 @@ Contents/mods/ImpracticalTransport/42/media/models_X/ImpracticalTransport/*.X
 Contents/mods/ImpracticalTransport/42/media/textures/ImpracticalTransport/*_texture.png
 # item icons we drew
 Contents/mods/ImpracticalTransport/42/media/textures/Item_PogoStick.png
+Contents/mods/ImpracticalTransport/42/media/textures/Item_RollerSkates.png
 Contents/mods/ImpracticalTransport/42/media/textures/Item_Tricycle.png
 Contents/mods/ImpracticalTransport/42/media/textures/Item_Unicycle.png
 # our hand-written PZ scripts
 Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_items.txt
 Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_models.txt
-Contents/mods/ImpracticalTransport/42/media/scripts/vehicles/ImpracticalTransport_Tricycle.txt
 # tools/make_preview.py
 preview.png
 Contents/mods/ImpracticalTransport/42/poster.png

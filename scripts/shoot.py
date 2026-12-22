@@ -1,59 +1,83 @@
-"""Screenshots of the running game (left open by `smoke_test.py play --keep`), no human needed.
-The game window paints white while other windows cover it, so this raises it to the front (topmost), grabs its client area, and drops it back.
-  python scripts/shoot.py shot out.png              one picture
-  python scripts/shoot.py burst out_dir N [fps]     N pictures, numbered; fps defaults to 8 (a gif: python scripts/shoot.py gif out_dir out.gif)
-Needs Pillow. The window must be visible on a monitor (not minimised)."""
-import ctypes, sys, time, pathlib
+"""Pictures of the running game, no human needed (left open by `smoke_test.py play --keep`). Needs Pillow and a visible, unlocked desktop.
+  python scripts/shoot.py shot <out.png>
+  python scripts/shoot.py burst <out folder> <n> [fps]        numbered pictures (8 fps unless told otherwise; about 6 is what a busy PC manages)
+  python scripts/shoot.py sheet <folder> <out.png> [columns]  the middle of every picture of a burst, where the rider is, on one sheet
+  python scripts/shoot.py gif <folder> <out.gif> [fps]
+The game paints white while other windows cover it, so its window is raised to the front (topmost) and let go afterwards."""
+import contextlib, ctypes, pathlib, sys, time
 from ctypes import wintypes
-from PIL import ImageGrab, Image
+from PIL import Image, ImageGrab
 
 u = ctypes.windll.user32
 u.FindWindowW.restype = wintypes.HWND
 HWND_TOPMOST, HWND_NOTOPMOST, SWP_NOMOVE_NOSIZE = -1, -2, 3
+SW_MINIMIZE, SW_RESTORE, VK_ALT = 6, 9, 0x12
 
-def window():
-    h = u.FindWindowW(None, "Project Zomboid")
-    h or sys.exit("no 'Project Zomboid' window (is the game running?)")
+
+def window(): return u.FindWindowW(None, "Project Zomboid") or sys.exit("no 'Project Zomboid' window (is the game running?)")
+
+
+def to_front(h):
+    u.keybd_event(VK_ALT, 0, 0, 0); u.keybd_event(VK_ALT, 0, 2, 0)      # a tap of Alt lets SetForegroundWindow through
+    u.ShowWindow(h, SW_RESTORE); u.SetForegroundWindow(h)
+
+
+def raise_window():
+    h = window()
+    if u.GetForegroundWindow() != h: to_front(h); time.sleep(1.5)
     return h
 
-def raise_window(h):
-    if u.GetForegroundWindow() == h:      # already in front (an earlier call raised it): no need to wait for it to repaint
-        u.SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE_NOSIZE); return
-    u.keybd_event(0x12, 0, 0, 0); u.keybd_event(0x12, 0, 2, 0)    # a tap of Alt lets SetForegroundWindow through
-    u.ShowWindow(h, 9); u.SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE_NOSIZE); u.SetForegroundWindow(h)
-    time.sleep(1.5)
 
-def client_box(h):
-    r, pt = wintypes.RECT(), wintypes.POINT(0, 0)
-    u.GetClientRect(h, ctypes.byref(r)); u.ClientToScreen(h, ctypes.byref(pt))
-    return (pt.x, pt.y, pt.x + r.right, pt.y + r.bottom)
+@contextlib.contextmanager
+def on_top():
+    h = raise_window(); u.SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE_NOSIZE)
+    try: yield h
+    finally: u.SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE_NOSIZE)
 
-def wake(h):
-    """A window that is in front but still paints white has lost its repaint: minimise and restore it."""
-    u.ShowWindow(h, 6); time.sleep(1); u.ShowWindow(h, 9)
-    u.keybd_event(0x12, 0, 0, 0); u.keybd_event(0x12, 0, 2, 0); u.SetForegroundWindow(h); time.sleep(2.5)
 
 def grab(h):
-    img = ImageGrab.grab(bbox=client_box(h), all_screens=True)
-    if img.convert("L").resize((1, 1)).getpixel((0, 0)) > 250:      # solid white: not painted
-        wake(h); img = ImageGrab.grab(bbox=client_box(h), all_screens=True)
-    return img
+    r, corner = wintypes.RECT(), wintypes.POINT(0, 0)
+    u.GetClientRect(h, ctypes.byref(r)); u.ClientToScreen(h, ctypes.byref(corner))
+    picture = lambda: ImageGrab.grab(bbox=(corner.x, corner.y, corner.x + r.right, corner.y + r.bottom), all_screens=True)
+    image = picture()
+    if image.convert("L").resize((1, 1)).getpixel((0, 0)) > 250:      # solid white: the window lost its repaint, minimising and restoring it brings it back
+        u.ShowWindow(h, SW_MINIMIZE); time.sleep(1); to_front(h); time.sleep(2.5); image = picture()
+    return image
 
-def main():
-    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd == "gif":
-        files = sorted(pathlib.Path(sys.argv[2]).glob("*.png"))
-        frames = [Image.open(f).convert("P", palette=Image.ADAPTIVE) for f in files]
-        frames[0].save(sys.argv[3], save_all=True, append_images=frames[1:], duration=int(1000 / 8), loop=0); return
-    h = window(); raise_window(h)
-    try:
-        if cmd == "shot": grab(h).save(sys.argv[2])
-        elif cmd == "burst":
-            out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
-            n, fps = int(sys.argv[3]), float(sys.argv[4]) if len(sys.argv) > 4 else 8
-            for i in range(n):
-                t = time.time(); grab(h).save(out / f"{i:03d}.png"); time.sleep(max(0, 1 / fps - (time.time() - t)))
-        else: print(__doc__)
-    finally:
-        u.SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE_NOSIZE)    # leave the window as the user had it
-main()
+
+def shot(out):
+    out = pathlib.Path(out); out.parent.mkdir(parents=True, exist_ok=True)
+    with on_top() as h: grab(h).save(out)
+    return out
+
+
+def burst(folder, n, fps=8):
+    folder = pathlib.Path(folder); folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("[0-9][0-9][0-9].png"): old.unlink()
+    with on_top() as h:
+        for i in range(n):
+            t = time.time(); grab(h).save(folder / f"{i:03d}.png"); time.sleep(max(0, 1 / fps - (time.time() - t)))
+    return folder
+
+
+def sheet(pictures, out, columns=4, half=170):
+    """half: how many pixels left and right of the rider to keep."""
+    size = (240, 320); pictures = list(pictures); page = Image.new("RGB", (size[0] * columns, size[1] * -(-len(pictures) // columns)))
+    for i, f in enumerate(pictures):
+        image = Image.open(f); x, y, tall = image.width // 2, image.height // 2, half * size[1] // size[0]
+        page.paste(image.crop((x - half, y - tall, x + half, y + tall)).resize(size), (i % columns * size[0], i // columns * size[1]))
+    page.save(out); print("sheet", out)
+
+
+def gif(folder, out, fps=8):
+    frames = [Image.open(f).convert("P", palette=Image.ADAPTIVE) for f in sorted(pathlib.Path(folder).glob("*.png"))]
+    frames[0].save(out, save_all=True, append_images=frames[1:], duration=int(1000 / fps), loop=0)
+
+
+if __name__ == "__main__":
+    command, *args = sys.argv[1:] or [""]
+    if command == "shot": shot(*args)
+    elif command == "burst": burst(args[0], *map(int, args[1:]))
+    elif command == "sheet": sheet(sorted(pathlib.Path(args[0]).glob("*.png")), args[1], *map(int, args[2:]))
+    elif command == "gif": gif(args[0], args[1], *map(int, args[2:]))
+    else: print(__doc__)

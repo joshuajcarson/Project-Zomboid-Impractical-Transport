@@ -5,8 +5,8 @@
 	<m_Priority>20</m_Priority>
 	<m_ConditionPriority>20</m_ConditionPriority>
 	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
-	<m_BlendTime>0.20</m_BlendTime>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_BlendTime>0.20</m_BlendTime>
 	<m_Conditions>
 		<m_Name>TrikeActive</m_Name>
 		<m_Type>BOOL</m_Type>

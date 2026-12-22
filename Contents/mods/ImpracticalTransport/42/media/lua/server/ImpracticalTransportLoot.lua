@@ -1,4 +1,4 @@
--- Loot: adds our four items to vanilla procedural container lists. Numbers are the vanilla item weights (higher = more often; vanilla common junk is ~2-20, rare ~0.01-0.5).
+-- Loot: adds our items to vanilla procedural container lists. Numbers are the vanilla item weights (higher = more often; vanilla common junk is ~2-20, rare ~0.01-0.5).
 -- One line per list; scripts/check_repo.py checks each list name against scripts/loot_list_names.txt and each item against ImpracticalTransport_items.txt.
 require "Items/ProceduralDistributions"
 

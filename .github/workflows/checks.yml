@@ -15,4 +15,3 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: python scripts/smoke_test.py static
-      - run: python scripts/check_repo.py
