@@ -7,7 +7,7 @@ Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood dayca
 - **Cause:** the item is saved with its map chunk, the "placed" mark was in the global mod data, which is written only when the whole world is saved. The test server is killed, and its save has no `global_mod_data.bin` at all. The other order (mark saved, chunk lost) lost the item for good.
 - **Fix:** the mark is in the square's own mod data. `IsoGridSquare.save` writes it into the same buffer as the objects on the square, in single player and on a server. The old global marks are still read, so an item a player has taken from an old save does not come back.
 - **Left as it is:** a save whose old mark was already lost gets one more item, once. Nothing removes extra items: they could be a player's. When a player takes the item and the game dies after the player was saved but before the chunk was, it is there again, as with everything in the game.
-- **Check:** `check_placed` counts at the daycare, leaves until the chunk is unloaded, and counts again. The test save needs one cleaning first: with the server stopped, move its chunk file `map/1000/1439.bin` away; the game makes the chunk anew.
+- **Check:** `check_placed` counts at the daycare, leaves until the chunk is unloaded, and counts again. `stage_server` deletes that chunk of the test save (`map/1000/1439.bin`) before each boot and the game makes it anew, so nothing has to be cleaned by hand. Seeing a kill and a restart therefore needs a second boot without that line.
 
 ## Merging without the owner (2026-12-22)
 The owner wants pull requests to merge without them, with independent reviews, and to be asked rarely. They agreed to the merge rules now in `CONTRIBUTING.md`.

@@ -46,6 +46,7 @@ def stage_server():
             shutil.rmtree(dst / mod_id, ignore_errors=True); shutil.copytree(folder, dst / mod_id)
     from pzrl.launcher import kill_stale, _ps, LOGS
     kill_stale()
+    (RL / ".pzdata/Saves/Multiplayer/rl/map/1000/1439.bin").unlink(missing_ok=True)      # the daycare's chunk is made anew: check_placed must not see what an earlier run left or took there
     subprocess.run(["powershell", "-NoProfile", "-File", str(RL / "scripts" / "install-mods.ps1"), "-Enable", "RLBridge"], check=True)
     # install-mods.ps1 gets one string from -File, so it cannot take two mods: write the list (';'-separated) ourselves.
     ini = RL / ".pzdata" / "Server" / "rl.ini"
