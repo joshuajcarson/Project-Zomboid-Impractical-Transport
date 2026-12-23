@@ -12,7 +12,7 @@ A Project Zomboid **Build 42** mod of ridiculous ways to get around, all of them
 | Tricycle | hold it, ride it seated | under 30% of walking speed, the pedals slip, sometimes tips you over backwards |
 | Unicycle | hold it, ride it | a bit over 20% of walking speed, constant wobbling, falls |
 | Roller skates | wear them in the shoes slot | glides on after you stop, falls when stopping, on stairs and in fights, about walking speed on pavement, under half of it on dirt, and a desperate struggle on sand |
-| Stilts | wear them in the shoes slot | about 25% of walking speed, sinks into soft ground, falls |
+| Stilts | wear them in the shoes slot | under 20% of walking speed, sinks into soft ground, falls |
 | Inflatable ball with handles | planned for a later update | |
 
 Running and sprinting work for all of them (faster, but you trip more), tiredness slows you further, and whatever slows normal walking (brush, injuries) applies on top.
