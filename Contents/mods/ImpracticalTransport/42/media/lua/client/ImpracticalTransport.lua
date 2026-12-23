@@ -184,6 +184,7 @@ end
 
 -- While a timed action such as unequip, drop or place runs, step off the transport's nodes so the action's own animation can finish.
 -- Walking actions (click-to-move) don't count: they are plain movement. Nor does what a rider can do on the move, but it distracts.
+-- Somebody on the ground gets up first: stepping off in the middle of that would throw them back onto the belly.
 local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
 local MEANWHILE = { ISReadABook = true, ISEatFoodAction = true, ISDrinkFluidAction = true }
 local function currentAction(player)
@@ -422,7 +423,9 @@ local function updateFall(player, rider, ridden)
     if down and fall ~= "" then updateLostClips(player, rider, fall) end
     if not down then fall, getUp = ridden and ridden.name or "", "" end
     if rider.lost[fall .. "Fall"] then fall, getUp = "", "" end
-    if down and player:getActionStateName() == "bumped" then getUp = fall end
+    local state = player:getActionStateName()
+    -- after a drop the game's own get-up would leave a rider on stilts floating; clambering up starts on the belly
+    if down and (state == "bumped" or state == "knockeddown" and ridden and ridden.tall and player:getVariableBoolean("fallOnFront")) then getUp = fall end
     set(player, "RideFall", fall)
     set(player, "RideGetUp", getUp)
 end
@@ -472,7 +475,7 @@ local function updateRiding(player, rider, profile)
     end
     local isHeld = profile ~= nil and not profile.worn
     local thrown = isHeld and (isDown(player) or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
-    local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and not isBusy(player) and not rider.lost[profile.name]
+    local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player)) and not rider.lost[profile.name]
     if riding ~= rider.riding then
         clearTimed(player, rider)
         setRiding(player, rider, riding)

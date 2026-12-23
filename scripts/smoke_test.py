@@ -213,12 +213,16 @@ def check_hazards():
 
 def check_stilts(walking):
     """Up from the ground, walk, and down again to the ground, the way a player puts them on and takes them off."""
-    game.bot("smokenode", 4000); start = len(game.log())
+    game.bot("smokenode", 9000); start = len(game.log())
     with game.riding("Stilts"):
         expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
         ride_speed("Stilts", walking, 0.7)
         start = len(game.log()); game.bot("smokestumble"); time.sleep(8); expect_log(start, "fall_stilts/Bob_FallLanding_HeavyFall", "the stilts' fall clip never played")
         expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a fall the rider floats up to the height of the stilts instead of clambering")
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(6); fallen = game.log()[start:]
+        "SMOKEBUSY done" in fallen and fallen.count("clamber_stilts/") == 1 and "onfront/" not in fallen or fail("an action while the rider clambers up throws them back to the ground")
+        start = len(game.log()); at = game.pos(); game.bot("tp", at["x"], at["y"], 2); time.sleep(9)
+        expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a drop the rider floats up to the height of the stilts instead of clambering")
         start = len(game.log())
     began = {node: int(t) for t, node in reversed(re.findall(r"NODE \d+ t=(\d+) (\S+?)/", game.log()[start:]))}      # when each node first played
     down = (began.get("getup_stilts", 0) - began.get("dismount_stilts", 0)) / 1000; print(f"off the stilts in {down:.1f} s, then up from the ground")
