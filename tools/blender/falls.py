@@ -34,7 +34,7 @@ class Key:
     my: float = 0.0
     mz: float = 0.0
     mpitch: float = 0.0
-    level: float = 0.0      # 1 = the feet stay level, 0 = they pitch with the body
+    level: float = 0.0      # 1 = the feet stay level, 0 = they pitch with the body, below 0 = the toes lie back, as on the knees
     def but(self, hands=None, feet=None, **changes):
         if hands: changes |= dict(left_hand=hands, right_hand=hands)
         if feet: changes |= dict(left_foot=feet, right_foot=feet)
@@ -54,7 +54,7 @@ def show(k, model, lift=0.0):
     for lr, sgn, hand, foot in (("L", 1, k.left_hand, k.left_foot), ("R", -1, k.right_hand, k.right_foot)):
         hip = rig.to_world @ rig.bones[f"Bip01_{lr}_Thigh"].matrix.translation
         rig.leg(lr, hip + reach(foot, sgn), body @ (fwd + side * sgn * 0.25), rig.turn(lean(rig.pitch_axis, k.pitch * (1 - k.level))))
-        rig.arm(lr, rig.shoulder(lr) + reach(hand, sgn), body @ (-fwd * 0.6 + side * sgn * 0.6 - up * 0.3))
+        rig.arm(lr, rig.within(lr, rig.shoulder(lr) + reach(hand, sgn)), body @ (-fwd * 0.9 + side * sgn * 0.3 - up * 0.3))
     lowest = min((rig.to_world @ rig.bones[f"Bip01_{joint}"].matrix.translation).z for joint in ("L_Calf", "R_Calf", "L_Foot", "R_Foot", "L_Hand", "R_Hand", "Head"))
     if lift == 0 and lowest < CLEAR: return show(k, model, CLEAR - lowest)
     rig.props_in_hand()
@@ -103,7 +103,7 @@ def low(z, pitch, foot, **changes):
     return Key(z=z, pitch=pitch, level=1.0).but(**{"feet": (foot * math.cos(a) - down * math.sin(a), foot * math.sin(a) + down * math.cos(a), 0.05)} | changes)
 FROM = {      # the keys between lying there and standing up
     "Back": [(14, low(0.10, -35, 0.30, hands=(-0.16, -0.26, 0.10))), (25, low(0.12, 12, 0.24, hands=(0.22, -0.12, 0.05))), (38, low(0.21, 38, 0.05, hands=(0.18, -0.26, 0.04)))],
-    "Front": [(12, low(0.17, 74, -0.40, hands=(0.36, 0.04, 0.08))), (25, low(0.24, 72, -0.14, hands=(0.43, 0.0, 0.06))), (38, low(0.24, 38, 0.02, hands=(0.18, -0.26, 0.04)))],
+    "Front": [(12, low(0.17, 74, -0.40, level=-1.2, hands=(0.36, 0.04, 0.08))), (25, low(0.24, 72, -0.14, level=-1.2, hands=(0.43, 0.0, 0.06))), (38, low(0.24, 38, 0.02, hands=(0.18, -0.26, 0.04)))],
 }
 ELBOW = -side - up * 0.5 - fwd * 0.2
 def take_hold(pose, grip):
@@ -204,7 +204,8 @@ write_fall("Bob_SkatesFall", [
     (5, "soft", split(0.45, 0.14, 12, hands=(0.10, 0.02, 0.24))),
     (15, "drop", split(0.13, 0.42, 6, hands=(0.02, 0.24, 0.18))),
     (18, "rise", split(0.16, 0.41, 10, hands=(0.06, 0.16, 0.22))),
-    (21, "soft", split(0.13, 0.42, 8, hands=(0.20, -0.18, -0.02))),
+    (21, "soft", split(0.13, 0.42, 8, hands=(0.20, -0.02, 0.10))),
+    (25, "soft", split(0.13, 0.42, 11, hands=(0.20, -0.18, -0.02))),
     (29, "soft", split(0.13, 0.42, 14, hands=(0.20, -0.20, -0.02))),
     (36, "soft", split(0.12, 0.40, 52, y=0.04, back=0.10, level=0.5, hands=(0.24, 0.06, 0.04))),
     (43, "drop", split(0.08, 0.24, 86, y=0.10, back=0.32, level=0.0, hands=(0.08, 0.10, 0.14))),
