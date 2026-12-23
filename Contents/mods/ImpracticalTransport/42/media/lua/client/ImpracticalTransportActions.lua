@@ -1,4 +1,5 @@
--- Timed actions of the game that go differently for a rider: putting a transport away, reading and eating on the move, getting into a car.
+-- Timed actions of the game that go differently for a rider: putting a transport away, taking something else in hand, putting clothes on,
+-- reading and eating on the move, getting into a car.
 -- A replaced `new` must keep vanilla's parameter names: a client sends the server the fields of the action that are called like them.
 require "ImpracticalTransport"
 require "TimedActions/ISUnequipAction"
@@ -53,7 +54,7 @@ function ISEquipWeaponAction:new(character, item, maxTimeInit, primary, twoHands
     local held = character:getPrimaryHandItem()
     local profile = held and held ~= item and ImpracticalTransport.PROFILES[held:getFullType()]
     local o = vanillaEquipNew(self, character, item, maxTimeInit, primary, twoHands, alwaysTurnOn)
-    o.ipDismount = profile ~= nil and profile ~= false and not o.fromHotbar
+    o.ipDismount = profile and not profile.worn and not o.fromHotbar
     if o.ipDismount and o.maxTime > 1 then
         o.maxTime = math.max(o.maxTime, profile.mountSeconds * TIME_PER_SECOND)
         o.maxTimeInit = o.maxTime      -- by this field the server times the action
@@ -62,7 +63,7 @@ function ISEquipWeaponAction:new(character, item, maxTimeInit, primary, twoHands
 end
 local vanillaEquipStart = ISEquipWeaponAction.start
 function ISEquipWeaponAction:start()
-    if self.ipDismount and ImpracticalTransport.getRide(self.character) then
+    if self.ipDismount and not self:isAlreadyEquipped(self.item) and ImpracticalTransport.getRide(self.character) then
         self.item:setJobType(self.jobType)
         self.item:setJobDelta(0.0)
         return

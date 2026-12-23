@@ -170,10 +170,13 @@ def check_bounces():
 
 def check_swap():
     """Equipping one transport over another: nothing of the first may keep playing."""
-    game.give("PogoStick"); game.give("Tricycle"); game.ride("PogoStick"); game.bot("smokenode", 600); start = len(game.log()); game.ride("Tricycle"); time.sleep(2)
+    game.give("PogoStick"); game.give("Tricycle"); game.ride("PogoStick"); game.bot("smokenode", 600); start = len(game.log())
+    game.bot("smokeequipaction", "Tricycle"); game.ride("Tricycle"); time.sleep(2)      # twice, like an impatient player
     nodes = re.findall(r"NODE \d+ t=\d+ (\S+?)\.?\s", game.log()[start:]); print("swap:", " ".join(nodes))
     nodes and nodes[-1] == "idle_trike/Bob_TrikeIdle" or fail("the tricycle's own idle does not play after swapping it in for the pogo stick")
     any(node.startswith("dismount_pogo") for node in nodes) and not any("+EquipItem" in node for node in nodes) or fail("the rider does not step off the pogo stick first: the arms swing it over the head")
+    began = {node: int(t) for t, node in reversed(re.findall(r"NODE \d+ t=(\d+) (\S+?)/", game.log()[start:]))}; off = (began.get("mount_trike", 0) - began["dismount_pogo"]) / 1000
+    0.7 < off < 1.9 or fail(f"from stepping off the pogo stick to getting on the tricycle took {off:.1f} s instead of 1.2")
     game.put_away("Tricycle"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()
 
 def check_skates(walking):
