@@ -150,6 +150,12 @@ def check_streak():
     start = len(game.log()); game.bot("smokefall"); time.sleep(6)
     "ImpracticalTransport streak" in game.log()[start:] and fail("a fall on foot told the time of an earlier ride")
 
+def check_dropped():
+    """The ride is gone in the middle of a fall: the fall goes on, it does not start again as the game's own."""
+    game.give("Unicycle"); game.ride("Unicycle"); game.bot("smokenode", 900); start = len(game.log())
+    game.bot("smokestumble"); time.sleep(0.4); game.take("Unicycle"); time.sleep(5)
+    expect_log(start, "getup_uni/", "losing the ride in a fall broke the fall off"); game.nothing_left()
+
 def check_bounces():
     """The mod logs a landing per 0.8 s hop (the sound itself is an anim event and cannot be counted without ears)."""
     with game.riding("PogoStick"):
@@ -273,7 +279,7 @@ def stage_play():
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
+    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")

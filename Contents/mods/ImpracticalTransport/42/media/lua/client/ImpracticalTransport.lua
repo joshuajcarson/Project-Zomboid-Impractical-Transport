@@ -570,7 +570,8 @@ Events.OnPlayerUpdate.Add(function(player)
     if not ridden then rider.streak = nil end      -- a fall on foot ends no ride
     updateStreak(player, rider)
     if profile and isDown(player) then updateLostClips(player, rider, profile) end
-    if ridden or rider.sent.RideFall then set(player, "RideFall", ridden and not rider.lost[ridden.name .. "Fall"] and ridden.name or "") end      -- before the fall, whoever causes it: a held ride counts as over as soon as the rider is down
+    local fall = ridden and not rider.lost[ridden.name .. "Fall"] and ridden.name or ""
+    if fall ~= (rider.sent.RideFall or "") and (not isDown(player) or ridden and fall == "") then set(player, "RideFall", fall) end      -- before the fall, whoever causes it; one that has begun goes on even if the ride is gone
     if not updateRiding(player, rider, profile) then rider.square = nil; return end
     if rider.slipUntil and getTimestampMs() > rider.slipUntil then
         rider.slipUntil = nil
