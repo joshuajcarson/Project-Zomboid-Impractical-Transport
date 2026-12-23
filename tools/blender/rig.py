@@ -1,7 +1,7 @@
 """The game's survivor as a posable skeleton, for the scripts that make the clips (pogo_hop, tricycle_ride, unicycle_ride, skates_glide, stilts_gait, falls).
   rig = Rig()                             loads the body and the standing pose of Bob_Idle
   rig.start(pelvis, turn)                 every bone back to rest, then the pelvis at a world position, turned
-  rig.leg("L", target, knee, turn)        ankle to a world position; the knee bends towards `knee` (a world direction)
+  rig.leg("L", target, knee, turn)        ankle to a world position; the knee bends towards `knee` (a world direction); without `turn` the foot follows the shin
   rig.arm("L", target, elbow, turn)       the same for a hand, which keeps the orientation it has in Bob_Idle, or without `turn` follows the forearm
   rig.hold_props(...)                     the bones that held models hang off
   rig.place_model(model, where)           the held model exactly there (a world matrix), whatever the hands do
@@ -76,9 +76,9 @@ class Rig:
         self.bones["Bip01"].matrix = Matrix.Translation(self.to_armature @ pelvis) @ (turn @ self.rest["Bip01"].to_3x3()).to_4x4()
         bpy.context.view_layer.update()
 
-    def leg(self, lr, target, knee, turn):
+    def leg(self, lr, target, knee, turn=None):
         foot = f"Bip01_{lr}_Foot"
-        self._limb(f"Bip01_{lr}_Thigh", f"Bip01_{lr}_Calf", foot, target, knee, turn @ self.rest[foot].to_3x3())
+        self._limb(f"Bip01_{lr}_Thigh", f"Bip01_{lr}_Calf", foot, target, knee, turn and turn @ self.rest[foot].to_3x3())
 
     def arm(self, lr, target, elbow, turn=None):
         hand = f"Bip01_{lr}_Hand"
@@ -119,7 +119,7 @@ class Rig:
         bpy.context.view_layer.update()
 
     def look_up(self, degrees):
-        """Tips the head back, so a rider who leans forward still sees where they are going."""
+        """Tips the head back, so a rider who leans forward still sees where they are going. Before the arms: they hang off the neck."""
         self.bend("Bip01_Neck", lean(self.pitch_axis, -degrees))
 
     def local_pose(self):

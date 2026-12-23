@@ -6,6 +6,7 @@
 	<m_ConditionPriority>85</m_ConditionPriority>
 	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_maxTorsoTwist>0.00</m_maxTorsoTwist>
 	<m_BlendTime>0.10</m_BlendTime>
 	<m_Conditions>
 		<m_Name>TrikePushing</m_Name>

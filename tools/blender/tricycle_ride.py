@@ -31,7 +31,8 @@ def pose(phase, tip=0.0, torso=0.0, feet_out=None):
         pedal = (-sgn * (tricycle.PEDAL_X + 0.02), tricycle.HUB[1] + tricycle.CRANK * math.cos(ang), tricycle.HUB[2] + tricycle.CRANK * math.sin(ang) + 0.02)
         grip = T(at((-sgn * tricycle.GRIP[0], tricycle.GRIP[1], tricycle.GRIP[2])))
         if feet_out is not None: pedal = (-sgn * 0.30, 0.52, 0.30 + 0.05 * math.sin(2 * math.pi * (feet_out + (0.0 if lr == "R" else 0.5))))
-        rig.leg(lr, T(at(pedal)) + up * rig.ankle, body @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), turn)
+        rig.leg(lr, T(at(pedal)) + up * rig.ankle, body @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), turn if feet_out is None else None)
+        if feet_out is not None: rig.bend(f"Bip01_{lr}_Foot", lean(rig.pitch_axis, 10))      # off the pedals the ankles hang loose, toes up and a little forward
         rig.arm(lr, grip - rig.grip(lr, turn), body @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), turn)
     rig.hold_props(rig.turn(tipped))
     return rig.local_pose()
@@ -44,15 +45,16 @@ for gait, frames in CYCLE.items():
 # A friend pushes: the rider sits back with the feet in the air and lets it happen, much faster than the pedals ever go. Both clips of a gait travel alike.
 PUSH_SPEED, PUSH_CYCLE = {"": 1.9, "Run": 3.0}, {"": 24, "Run": 18}      # tiles/s; frames per stride cycle of the friend
 def pusher(phase, stride):
-    """Bent over the tricycle, arms out straight against the rider's back, long steps from the hips."""
-    a = 2 * math.pi * phase; body = lean(up, 5 * math.cos(a)) @ lean(rig.pitch_axis, 30); turn = rig.turn(body)
-    rig.start(rig.pelvis - fwd * 0.10 - up * (0.045 + 0.012 * math.cos(2 * a)), turn)
+    """Bent low over the tricycle, hands on the rider's shoulders (0.7 tiles ahead: PUSH_GAP in the Lua), long steps from the hips."""
+    a = 2 * math.pi * phase; body = lean(up, 5 * math.cos(a)) @ lean(rig.pitch_axis, 40); turn = rig.turn(body)
+    rig.start(rig.pelvis - fwd * 0.10 - up * (0.075 + 0.012 * math.cos(2 * a)), turn)
+    rig.look_up(34)      # first: the shoulders hang off the neck
     for lr, sgn, late in (("L", 1, 0.0), ("R", -1, 0.5)):
         own = 2 * math.pi * (phase + late)                                       # farthest back at 0, through the air until half a turn, then planted
         foot = fwd * (-0.12 - stride * math.cos(own)) + side * sgn * 0.07 + up * (rig.ankle + 0.10 * max(0.0, math.sin(own)))
         rig.leg(lr, foot, fwd + side * sgn * 0.1, rig.turn(lean(rig.pitch_axis, 30 * max(0.0, math.cos(own - 0.6)))))
-        rig.arm(lr, fwd * 0.42 + side * sgn * 0.11 + up * 0.60, side * sgn * 0.6 - up * 0.8)
-    rig.look_up(24); rig.props_in_hand()
+        rig.arm(lr, fwd * 0.30 + side * sgn * 0.10 + up * 0.555, side * sgn * 0.6 - up * 0.8)
+    rig.props_in_hand()
     return rig.local_pose()
 for gait, frames in PUSH_CYCLE.items():
     distance = travel(PUSH_SPEED[gait], frames)

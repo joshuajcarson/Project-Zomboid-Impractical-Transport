@@ -26,14 +26,15 @@ LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
 NOTHING = ("Bip01_DressBack",)      # a node limited to this bone leaves the pose below it as it is
 
 
-def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None):
+def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True):
     """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number)}; events: (name, "Start", "End" or a share of the clip, value);
-    spin: the clip turns the rider; bones: the only bones the clip moves."""
+    spin: the clip turns the rider; bones: the only bones the clip moves; twists=False: the chest does not turn towards where the character wants to go."""
     lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority}</m_ConditionPriority>"]
     if spin: lines += ["<m_DeferredBoneName>Bip01</m_DeferredBoneName>", "<m_deferredBoneAxis>Z</m_deferredBoneAxis>", "<m_useDeferedRotation>true</m_useDeferedRotation>"]
     elif not once: lines.append("<m_deferredBoneAxis>Y</m_deferredBoneAxis>")      # the axis along which the clip carries the rider
     if once: lines.append("<m_Looped>false</m_Looped>")
     if spin or not once: lines.append("<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>")
+    if not twists: lines.append("<m_maxTorsoTwist>0.00</m_maxTorsoTwist>")
     if speed: lines.append(f"<m_SpeedScale>{speed:.2f}</m_SpeedScale>")
     lines.append(f"<m_BlendTime>{blend:.2f}</m_BlendTime>")
     for variable, value in conditions.items():
@@ -77,12 +78,12 @@ for name, t in TRANSPORTS.items():
 for state in ("idle", *STATES):
     for gait in ("walk", "Run"):
         write(state, f"pushed_trike_{gait.lower()}", f"Bob_TrikePushed{gait.replace('walk', '')}", {"TrikeActive": True, "TrikePushed": gait}, SPECIAL, 0.25)
-        if state != "idle": write(state, f"push_trike_{gait.lower()}", f"Bob_TrikePush{gait.replace('walk', '')}", {"isMoving": True, "TrikePushing": gait}, SPECIAL, 0.25)
-    if state != "idle": write(state, "push_trike_heave", "Bob_TrikeHeave", {"isMoving": True, "TrikePushing": "heave"}, SPECIAL, 0.25)
-# On the rider's screen the friend is held in place, but the game wants to turn them back to where the network has them: no turning clip over the push.
+        if state != "idle": write(state, f"push_trike_{gait.lower()}", f"Bob_TrikePush{gait.replace('walk', '')}", {"isMoving": True, "TrikePushing": gait}, SPECIAL, 0.25, twists=False)
+    if state != "idle": write(state, "push_trike_heave", "Bob_TrikeHeave", {"isMoving": True, "TrikePushing": "heave"}, SPECIAL, 0.25, twists=False)
+# On the rider's screen the friend is held in place, but the game wants to turn them back to where the network has them: no turning clip over the push, no twisted back.
 for state in ("turning", "turningMovement180"):
     for push, clip in (("walk", "Bob_TrikePush"), ("Run", "Bob_TrikePushRun"), ("heave", "Bob_TrikeHeave")):
-        write(state, f"push_trike_{push.lower()}", clip, {"TrikePushing": push}, SPECIAL, 0.10, bones=NOTHING)
+        write(state, f"push_trike_{push.lower()}", clip, {"TrikePushing": push}, SPECIAL, 0.10, bones=NOTHING, twists=False)
 
 for name, (lands_on, hit) in FALLS.items():      # the events are the ones of the game's own fall nodes: the engine waits for them
     write("bumped", f"fall_{name.lower()}", f"Bob_{name}Fall", {"RideFall": name, "BumpDone": False, "BumpFall": True}, RIDE, 0.10, once=True,
