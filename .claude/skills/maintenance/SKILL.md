@@ -11,4 +11,5 @@ Check the weekly usage limit first (the owner's rule: nothing new from 90%). Sto
 3. **Tidiness.** The `principal-engineer` reads the whole repo, not a diff, and records nothing: what has no purpose, what is done twice, docs that are no longer true, steps done by hand that a script or skill should do.
 4. Fix the best one to three findings as small pull requests (`land-pr`); the rest become issues, unless there is one already.
 5. **The owner's queue.** Drop rows of `docs/human-testing-queue.md` that no longer apply, keep it in order of importance, at most about ten rows that matter now. Never fill in a result.
-6. Tell the owner in a few lines: works on build X or not, what merged, what waits for them.
+6. **The PC.** `python scripts/pc.py`: memory, disk, the biggest programs, test programs left running, worktrees whose work is merged. Compare with the numbers of the last round in the journal and write this round's there. Leftover test games: `cleanup.py`, unless another session's test is running. Everything else you only report: never stop a program this project did not start, never delete a worktree without the owner's yes.
+7. Tell the owner in a few lines: works on build X or not, what merged, what waits for them, what on the PC grows or was left behind.

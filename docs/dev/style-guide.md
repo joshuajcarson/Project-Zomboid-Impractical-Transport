@@ -23,6 +23,7 @@ For whoever makes or reviews a model, a clip, a sound or a text. The tone in one
 | Seen | Verdict |
 |---|---|
 | Stilts, walking and clambering up | "hilarious" |
+| Up again after a fall from the stilts | no: "a push up then magically levitates back up". Clambering up instead: "good enough for now", "still a bit physically impossible"; the extra wobble at the top is "a nice touch" |
 | Falls of the pogo stick (somersault) and the unicycle (like a tree) | "look great" |
 | Front-to-back splits on skates | no: "doesn't transition well to the push up"; side splits, then onto the belly |
 | Windmilling arms on skates in snow | "a bit too silly" |

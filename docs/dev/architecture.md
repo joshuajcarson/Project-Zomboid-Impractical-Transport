@@ -47,6 +47,7 @@ A pose offset given to `Bip01` is in the frame of its parent `Dummy01`, which is
 | `find_ground.py`, `find_rooms.py` | real map squares of a ground class, rooms by name; read the game's map files, no game running |
 | `terrain_classes.py` | which floor tiles the Lua's ground table matches; run it after editing the table |
 | `loot_vanilla_report.py` | vanilla loot weights next to ours |
+| `pc.py` | memory, disk, leftover test programs and merged worktrees; every game test also starts its watch, which closes the test games before memory runs out |
 | `gate.py` | records on GitHub what a commit has passed; `main` requires it |
 | `check_poses.py` | finds poses no body can take in the clips (feet, knees, elbows, wrists, joints that snap); part of the static checks. Faults that have an issue are listed in its `KNOWN`; the line goes when the clip is mended |
 | `check_repo.py`, `check_assets.py` | static checks, game-asset leak check |
@@ -61,7 +62,7 @@ Traps
 - Items must be added server-side (`/additem`) and hands changed only by real equip and unequip actions, or client and server disagree and nothing can be equipped.
 - Clear the zombies after every teleport (`game.teleport` does): one killed a tester in god mode, and a dead tester's name cannot be used again (`PZ_TESTER` sets another).
 - A bot argument with a double quote runs but is never acknowledged.
-- A tester's name can be in the game once: restart a client only after the old one is closed ("User is already connected"). Two clients with different names do run at once on a 32 GB PC (tight): give the second its own data folder with `PZ_RL_CLIENT_CACHE` and copy `.pzclient/mods` into it.
+- A tester's name can be in the game once: restart a client only after the old one is closed ("User is already connected"). Two clients with different names do run at once if about 26 GB of memory (RAM and page file, see `pc.py`) is free: give the second its own data folder with `PZ_RL_CLIENT_CACHE` and copy `.pzclient/mods` into it.
 - A timed action started from Lua ends at once for an admin; `smokeuse` switches that off. Items only the client knows are refused by the server, and the action with them.
 
 **The lost-animation bug** (the game now and then fails to load a clip, and a rider whose clip is gone is stuck): `smoke_test.py play --lose` makes it happen by removing a clip from the client's copy. `updateLostClips` in the Lua notices it, goes on with another tier's clips or lets the player walk, hands a fall over to the game's own fall, and logs `lost the animation of <node>`.

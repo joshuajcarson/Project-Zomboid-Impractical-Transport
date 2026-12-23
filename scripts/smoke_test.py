@@ -8,7 +8,7 @@ PZ_EXTRA_MODS=<mod folder>;<mod folder> (those with the 42.x folders in them) lo
 Any stage takes --no-static (load the game anyway, to see what it says about missing assets). Stages run in order and stop at the first failure. Exit 0 = pass.
 Stop everything afterwards: python <RL repo>/scripts/cleanup.py"""
 import os, pathlib, re, shutil, subprocess, sys, time
-import game
+import game, pc
 from game import ROOT, RL
 
 MOD_ID = "ImpracticalTransport"
@@ -30,7 +30,7 @@ def static():
         for tex in re.findall(rf"texture\s*=\s*(\S*{MOD_ID}\S*?)\s*,", text):
             (media / "textures" / f"{tex}.png").exists() or fail(f"{s.name}: missing textures/{tex}.png")
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_repo.py")]).returncode and fail("scripts/check_repo.py failed (see above)")      # the same checks CI runs
-    print("static ok")
+    pc.selftest(); print("static ok")
 
 def extra_mods():
     """{mod id: folder} of PZ_EXTRA_MODS."""
@@ -45,7 +45,7 @@ def stage_server():
         for mod_id, folder in {MOD_ID: MOD, **extra_mods()}.items():
             shutil.rmtree(dst / mod_id, ignore_errors=True); shutil.copytree(folder, dst / mod_id)
     from pzrl.launcher import kill_stale, _ps, LOGS
-    kill_stale()
+    kill_stale(); pc.start_watch()
     (RL / ".pzdata/Saves/Multiplayer/rl/map/1000/1439.bin").unlink(missing_ok=True)      # the daycare's chunk is made anew: check_placed must not see what an earlier run left or took there
     subprocess.run(["powershell", "-NoProfile", "-File", str(RL / "scripts" / "install-mods.ps1"), "-Enable", "RLBridge"], check=True)
     # install-mods.ps1 gets one string from -File, so it cannot take two mods: write the list (';'-separated) ourselves.
@@ -83,10 +83,11 @@ def join():
         stdout=open(LOGS / f"smoke-client-{time.strftime('%Y%m%d-%H%M%S')}.log", "wb"), stderr=subprocess.STDOUT, env=dict(os.environ, RL_AGENT_JAR=str(RL / "agent" / "rl-agent-client.jar")))
     deadline = time.time() + 600
     while time.time() < deadline:
-        try: game.pos(); break
+        try: at = game.pos(); break
         except (StopIteration, TimeoutError):
             client.poll() is None or fail("the game client exited before joining (out of memory? see the newest smoke-client log and hs_err_pid*.log in the game folder)")
     else: fail("client never appeared in the world")
+    game.server("zclear", round(at["x"]), round(at["y"]), 80)      # a new tester appears anywhere: one was killed before it had god mode
     time.sleep(20)      # let the world settle before touching the character
     game.load_bot()
     game.bot("god", 1); game.server("admin", game.USER)      # admin: for the chat commands
@@ -324,8 +325,11 @@ def stage_play():
 if __name__ == "__main__":
     stage = sys.argv[1] if len(sys.argv) > 1 else "static"
     "--no-static" in sys.argv or static()
-    if stage in ("server", "play"): stage_server()    # the server checksums scripts too, so any mod edit needs a full boot
-    if stage == "play":
-        stage_play()
-        if "--keep" not in sys.argv: game.channel().close()
+    begun = time.time()
+    try:
+        if stage in ("server", "play"): stage_server()    # the server checksums scripts too, so any mod edit needs a full boot
+        if stage == "play":
+            stage_play()
+            if "--keep" not in sys.argv: game.channel().close()
+    finally: print(pc.why_gone(begun), end="")      # a game that was closed for lack of memory looks like any other failure
     print("PASS", stage)

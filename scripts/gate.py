@@ -14,7 +14,7 @@ PAGE = ["workshop.txt", "preview.png"]
 MEDIA = "Contents/mods/ImpracticalTransport/42/media"
 LOOKS = [f"{MEDIA}/{folder}" for folder in ("AnimSets", "anims_X", "models_X", "textures", "clothing", "sound", "scripts", "fileGuidTable.xml")]
 CHECKS = {      # check: the files it is about. Its result stands for as long as they stay the same.
-    "game-test": ["Contents", "scripts/smoke_test.py", "scripts/game.py", "scripts/shoot.py", "scripts/smoke_bot.lua", "scripts/test_places.json"],
+    "game-test": ["Contents", "scripts/smoke_test.py", "scripts/game.py", "scripts/pc.py", "scripts/shoot.py", "scripts/smoke_bot.lua", "scripts/test_places.json"],
     "engineer-review": ["."],
     "ux-review": LOOKS,
     "exploration": ["Contents"],

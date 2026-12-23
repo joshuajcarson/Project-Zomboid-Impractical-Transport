@@ -2,6 +2,14 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## The PC runs out of memory (2026-12-23)
+Two clients and a server used up what Windows can promise (RAM and page file), and the owner had to restart. The owner asked who looks after that.
+- **Before a test:** `pc.start_watch` in `stage_server` refuses to start below 20 GB free. **While the games are open,** also for the reviewers after the test, a small process closes them below 3 GB and writes why into `previews/low-memory.txt`; it ends when they are gone, or when the next test starts a newer one.
+- **Measured** as the drop in what Windows has free (a program's own number leaves out the server's shared memory): server and client 14 GB, with a second client 23.
+- **Every week:** `scripts/pc.py` in the maintenance round. It only reports: other programs and worktrees are the owner's.
+- **First numbers** (server just started): 47 of 64 GB of memory free, RAM 6 of 16, disk 370 of 931; ten worktrees, 1.6 GB, eight of them merged. The page file is Windows' own to size, so the total can differ after a restart.
+- **The first review failed it,** rightly: every test would have left one more watch running, the very thing it is there to prevent.
+
 ## Placed items after a crash (2026-12-23)
 Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood daycare of the test save.
 - **Cause:** the item is saved with its map chunk, the "placed" mark was in the global mod data, which is written only when the whole world is saved. The test server is killed, and its save has no `global_mod_data.bin` at all. The other order (mark saved, chunk lost) lost the item for good.
@@ -19,7 +27,7 @@ Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood dayca
 - **After the engineering review:** a sprinting friend pushes at the running pace (the engine clears isRunning in a sprint); a pushed rider cannot slip off the pedals, and falls about once in 45 s of walking pushes and once in 12 s of running ones; empty variables are no longer sent at the start. Seen again with two players: walk, run, sprint, a slip forced during a push, and the three endings.
 - **Second engineering review of the rework:** who is pushed is the player itself, not a name, so a push cannot jump to the next tricycle; a second friend taking over frees the first; the friend is never moved into furniture or off a roof. Two friends at once and two tricycles in line are read from the code, not seen.
 - **Not checked:** a third player's view, a slow curve while pushed, two PCs, sound (row R24 in the human queue). The smoke test has one player: it plays the clips of both sides, not who pushes whom.
-- **Two clients and a server need about 20 GB of free commit memory** (RAM and page file). Without it Windows runs dry and the server dies. Check before starting a second client.
+- **Two clients and a server need about 23 GB of free commit memory** (RAM and page file; measured, see "The PC runs out of memory"). Without it Windows runs dry and the server dies. Check before starting a second client.
 
 ## The impossible poses are mended (2026-12-23, branch `claude/mend-poses`)
 Everything the pose check had listed, so `KNOWN` is empty. Timing, travel, events and how the falls end are as they were.
