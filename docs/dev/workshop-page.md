@@ -196,4 +196,3 @@ To settle before the page goes public:
 - **Beside other mods** was last run before later changes to the skater's arms, the falls and the push. Run it again with `PZ_EXTRA_MODS`.
 - **Sounds** have not been heard by anybody (queue R1, R2), so the text says who hears them, never what they sound like.
 - **Two PCs** have not been tried, only two players on one.
-- The daycare tricycle that lies there many times over (#35).
