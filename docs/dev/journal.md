@@ -7,7 +7,7 @@ The owner had several times found by eye what a machine can measure (toes the wr
 - **Limits come from the game's own 1641 player clips** (`check_poses.py limits <folder>` measures them again); only numbers are in the repo. A few blows and tumbles of the game fall outside them.
 - **An elbow that ticks is not faster than the game's blows,** so speed alone cannot find it. What gives it away: it leaves full stretch abruptly in a clip that loops, or is locked for most of the clip.
 - **Straight knees are not reported:** the game's characters stand on them for whole clips.
-- It found #40, #41, #43 and #45 to #50 in clips that were already shipped; they are listed in `KNOWN`, so only new faults fail. #44 (hands above the ground, `look_up` after `arm`) was found by reading: the check cannot see a hand that misses its place.
+- It found #40, #41, #43 and #45 to #50 in clips that were already shipped; they are listed in `KNOWN`, so they do not fail; one that gets worse is not noticed until its line is gone. #44 (hands above the ground, `look_up` after `arm`) was found by reading: the check cannot see a hand that misses its place.
 
 ## Merging without the owner (2026-12-22)
 The owner wants pull requests to merge without them, with independent reviews, and to be asked rarely. They agreed to the merge rules now in `CONTRIBUTING.md`.

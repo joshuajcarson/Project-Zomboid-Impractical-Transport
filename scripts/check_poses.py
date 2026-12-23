@@ -25,7 +25,8 @@ LIMITS = {
 }
 STRAIGHT = 13               # rig.py stops a limb at 99.5 % of its length, 11.5 degrees
 BENT = 25                   # from here on the bend of a knee or elbow has a direction worth judging
-# Faults that have an issue: (start of the clip's name, fault): issue. Delete the line when the clip is mended; the check asks for it.
+# Faults that have an issue: (start of the clip's name, fault): issue. Delete the line when the clips are mended; the check asks for it once none of them has the fault.
+# shortcut: a line silences its fault in every clip that starts so, also when it gets worse; store the worst angle per clip if these lines stay for long.
 KNOWN = {
     **dict.fromkeys([(clip, "knee hinge") for clip in ("Bob_PogoFall", "Bob_PogoGetUp", "Bob_TrikeFall", "Bob_TrikeGetUp", "Bob_StiltsMount", "Bob_StiltsDismount")], 40),
     **dict.fromkeys([(clip, "elbow hinge") for clip in ("Bob_PogoFall", "Bob_TrikeFall", "Bob_UniFall")], 40),
@@ -167,7 +168,9 @@ def spans(frames):
 def repo_problems():
     selftest(); problems, seen = [], set()
     for path in sorted(CLIPS.glob("*.X")):
-        for name, text in faults(read(path)).items():
+        try: found = faults(read(path))
+        except Exception as e: problems.append(f"{path.name}: cannot be read as a clip: {e!r}"); continue
+        for name, text in found.items():
             known = {key for key in KNOWN if path.stem.startswith(key[0]) and key[1] == name}
             if known: seen |= known
             else: problems.append(f"{path.name}: {name}: {text} (scripts/check_poses.py)")
@@ -186,8 +189,8 @@ def selftest():
         def wrong(pose): parent, rotation, position = pose[bone][:3]; return placed(pose | {bone: (parent, extra if instead else times(extra, rotation), position)})
         return set(faults([wrong(pose) if when(f) else pose for f, pose in enumerate(good)]))
     hinge = (0, 1, 0)
-    assert faults(good) == {}, faults(good)
-    assert "foot" in with_turn("Bip01_L_Foot", hinge, 120) and "foot" in with_turn("Bip01_L_Foot", hinge, -120)
+    assert faults(good) == {}, f"the self-test needs Bob_SkateIdle.X without faults: {faults(good)}"
+    assert "foot" in with_turn("Bip01_L_Foot", hinge, 70) and "foot" in with_turn("Bip01_L_Foot", hinge, -70)      # one past each end
     assert "foot sideways" in with_turn("Bip01_R_Foot", (1, 0, 0), 90)
     assert "wrist" in with_turn("Bip01_R_Hand", hinge, 130)
     assert "knee" in with_turn("Bip01_L_Calf", hinge, 172, instead=True) and "elbow" in with_turn("Bip01_L_Forearm", hinge, 172, instead=True)
