@@ -21,6 +21,13 @@ Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood dayca
 - **Not checked:** a third player's view, a slow curve while pushed, two PCs, sound (row R24 in the human queue). The smoke test has one player: it plays the clips of both sides, not who pushes whom.
 - **Two clients and a server need about 20 GB of free commit memory** (RAM and page file). Without it Windows runs dry and the server dies. Check before starting a second client.
 
+## A check for impossible poses (2026-12-23)
+The owner had several times found by eye what a machine can measure (toes the wrong way, an elbow that snaps), so `scripts/check_poses.py` now measures the joints of every clip in the static checks.
+- **Limits come from the game's own 1641 player clips** (`check_poses.py limits <folder>` measures them again); only numbers are in the repo. A few blows and tumbles of the game fall outside them.
+- **An elbow that ticks is not faster than the game's blows,** so speed alone cannot find it. What gives it away: it leaves full stretch abruptly in a clip that loops, or is locked for most of the clip.
+- **Straight knees are not reported:** the game's characters stand on them for whole clips.
+- It found #40, #41, #43 and #45 to #50 in clips that were already shipped; they are listed in `KNOWN`, so they do not fail; one that gets worse is not noticed until its line is gone. #44 (hands above the ground, `look_up` after `arm`) was found by reading: the check cannot see a hand that misses its place.
+
 ## Merging without the owner (2026-12-22)
 The owner wants pull requests to merge without them, with independent reviews, and to be asked rarely. They agreed to the merge rules now in `CONTRIBUTING.md`.
 - **Gate on the owner's PC** (`scripts/gate.py`) because the game cannot run on GitHub, and Claude's hosted review and approvals need a Team or Enterprise plan. The reviewers record commit statuses, `main` requires them. Later perhaps: the engineering review as a GitHub Action.
