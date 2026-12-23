@@ -217,6 +217,7 @@ def check_stilts(walking):
         expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
         ride_speed("Stilts", walking, 0.7)
         start = len(game.log()); game.bot("smokestumble"); time.sleep(8); expect_log(start, "fall_stilts/Bob_FallLanding_HeavyFall", "the stilts' fall clip never played")
+        expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a fall the rider floats up to the height of the stilts instead of clambering")
         start = len(game.log())
     began = {node: int(t) for t, node in reversed(re.findall(r"NODE \d+ t=(\d+) (\S+?)/", game.log()[start:]))}      # when each node first played
     down = (began.get("getup_stilts", 0) - began.get("dismount_stilts", 0)) / 1000; print(f"off the stilts in {down:.1f} s, then up from the ground")

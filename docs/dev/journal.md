@@ -29,12 +29,25 @@ Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood dayca
 - **Not checked:** a third player's view, a slow curve while pushed, two PCs, sound (row R24 in the human queue). The smoke test has one player: it plays the clips of both sides, not who pushes whom.
 - **Two clients and a server need about 23 GB of free commit memory** (RAM and page file; measured, see "The PC runs out of memory"). Without it Windows runs dry and the server dies. Check before starting a second client.
 
+## The impossible poses are mended (2026-12-23, branch `claude/mend-poses`)
+Everything the pose check had listed, so `KNOWN` is empty. Timing, travel, events and how the falls end are as they were.
+- **One cause behind most of it, in `rig.py`:** a limb was pointed along its line but not turned about it, so knees and elbows could bend sideways or backwards. The game's own knees and elbows bend about the y axis of their bones in all 1641 clips; `_limb` now does the same. That turned the loose hands by 40 to 70 degrees about the forearm, to where `Bob_Idle` and `Bob_Walk` have them.
+- **A foot or hand given an orientation stops where its joint stops** (`ANKLE`, `WRIST`). It is a safety net: a pose that needs it a lot asks for the wrong thing.
+- **Hands in the air go through `rig.within`,** which slows them down before the arm is straight: a locked elbow is what snaps.
+- **An elbow or knee direction that runs along the limb makes it spin.** Falls and the way up on stilts had that.
+- **`look_up` before `arm`,** except in the skates' glide: there the arms were tuned with the head last and the owner liked the result.
+- **Stilts over a fence:** each leg swings round the side from the hip, in one stiff piece with its pole (68 degrees), since the shin cannot fold with a pole strapped to it. The tip gets 0.54 units up; a low fence is about 0.5 (both estimated against where the engine stops a walker, not seen in the game). The first leg passes the fence at 0.43 to 0.52, about its top; the second is still on its way up there and goes through part of it, as before, only higher.
+- **Tricycle and standing by the pogo:** the hands are turned 45 degrees round the grips, which gives the arms slack; the toes follow the leg on the pedals.
+- **The pushed rider hops on the saddle and the legs swing** (UX review of the push: the rider hardly moved). The hop is at most 2 cm walking and 3.5 running, because the friend's hands lie on the shoulders and do not follow.
+- **Up again after a fall from the stilts** (the owner: "a push up then magically levitates back up to stilt height"): the game's own get-up ends with the feet on the ground, so the rider floated up from there. Now `Bob_StiltsMount` plays after a fall too (`getup/clamber_stilts`), about 3.4 s. The skates keep the game's get-up, which the owner finds fine. Filmed in the game.
+- **Checked** on renders before and after from two sides; the stilts' get-up also in the game (rows R25 to R27 in the human queue).
+
 ## A check for impossible poses (2026-12-23)
 The owner had several times found by eye what a machine can measure (toes the wrong way, an elbow that snaps), so `scripts/check_poses.py` now measures the joints of every clip in the static checks.
 - **Limits come from the game's own 1641 player clips** (`check_poses.py limits <folder>` measures them again); only numbers are in the repo. A few blows and tumbles of the game fall outside them.
 - **An elbow that ticks is not faster than the game's blows,** so speed alone cannot find it. What gives it away: it leaves full stretch abruptly in a clip that loops, or is locked for most of the clip.
 - **Straight knees are not reported:** the game's characters stand on them for whole clips.
-- It found #40, #41, #43 and #45 to #50 in clips that were already shipped; they are listed in `KNOWN`, so they do not fail; one that gets worse is not noticed until its line is gone. #44 (hands above the ground, `look_up` after `arm`) was found by reading: the check cannot see a hand that misses its place.
+- It found #40, #41, #43 and #45 to #50 in clips that were already shipped; they were listed in `KNOWN` until they were mended (above); while a line is there, a fault that gets worse is not noticed. #44 (hands above the ground, `look_up` after `arm`) was found by reading: the check cannot see a hand that misses its place.
 
 ## Merging without the owner (2026-12-22)
 The owner wants pull requests to merge without them, with independent reviews, and to be asked rarely. They agreed to the merge rules now in `CONTRIBUTING.md`.
