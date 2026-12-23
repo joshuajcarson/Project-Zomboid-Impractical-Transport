@@ -79,6 +79,10 @@ for state in ("idle", *STATES):
         write(state, f"pushed_trike_{gait.lower()}", f"Bob_TrikePushed{gait.replace('walk', '')}", {"TrikeActive": True, "TrikePushed": gait}, SPECIAL, 0.25)
         if state != "idle": write(state, f"push_trike_{gait.lower()}", f"Bob_TrikePush{gait.replace('walk', '')}", {"isMoving": True, "TrikePushing": gait}, SPECIAL, 0.25)
     if state != "idle": write(state, "push_trike_heave", "Bob_TrikeHeave", {"isMoving": True, "TrikePushing": "heave"}, SPECIAL, 0.25)
+# On the rider's screen the friend is held in place, but the game wants to turn them back to where the network has them: no turning clip over the push.
+for state in ("turning", "turningMovement180"):
+    for push, clip in (("walk", "Bob_TrikePush"), ("Run", "Bob_TrikePushRun"), ("heave", "Bob_TrikeHeave")):
+        write(state, f"push_trike_{push.lower()}", clip, {"TrikePushing": push}, SPECIAL, 0.10, bones=NOTHING)
 
 for name, (lands_on, hit) in FALLS.items():      # the events are the ones of the game's own fall nodes: the engine waits for them
     write("bumped", f"fall_{name.lower()}", f"Bob_{name}Fall", {"RideFall": name, "BumpDone": False, "BumpFall": True}, RIDE, 0.10, once=True,

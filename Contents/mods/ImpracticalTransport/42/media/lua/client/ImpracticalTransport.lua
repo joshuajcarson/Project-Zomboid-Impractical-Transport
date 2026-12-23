@@ -591,8 +591,10 @@ local function updatePushed(player, rider, canBe)
     local friend = canBe and findOther(player, function(other) return other:getVariableString("TrikePushes") == player:getUsername() end)
     local pushing = friend and friend:getVariableString("TrikePushing")
     local gait = friend and (pushing == "heave" and rider.pushed or pushing == "Run" and "Run" or "walk") or nil      -- it rolls on while the friend holds back
-    if rider.pushed and friend then      -- the rider's game gets the friend's place too late: show them where they are on their own screen
-        friend:setX(player:getX() - player:getForwardDirectionX() * PUSH_GAP.shown); friend:setY(player:getY() - player:getForwardDirectionY() * PUSH_GAP.shown)
+    if rider.pushed and friend then      -- the rider's game gets the friend's place too late: show them as they are on their own screen
+        local x, y = player:getForwardDirectionX(), player:getForwardDirectionY()
+        friend:setForceX(player:getX() - x * PUSH_GAP.shown); friend:setForceY(player:getY() - y * PUSH_GAP.shown)      -- setX alone is undone by the game's next update
+        friend:setTargetAndCurrentDirection(x, y)      -- or they turn round, to the place the network knows
     end
     if gait ~= rider.pushed then log("pushed %s", tostring(gait)) end
     rider.pushed = gait

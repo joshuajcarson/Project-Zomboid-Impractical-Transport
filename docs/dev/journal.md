@@ -2,12 +2,13 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
-## A friend pushes the tricycle (branch `claude/trike-push`, not finished)
+## A friend pushes the tricycle (branch `claude/trike-push`)
 
 - **How it works:** walk or run at the back of somebody's tricycle. The friend's game decides who is behind whom, because positions of others arrive about half a second late: the first version let the rider's game judge, and the friend walked through the tricycle before it noticed. The friend heaves on the spot until the tricycle rolls.
 - **Seen in the game with two players:** heaving, rolling, about 20 tiles at three times the pedalling speed, and the end. It looks right on the friend's screen.
-- **Not seen yet:** the rider's screen. There the friend trailed several tiles behind, so the rider's game now draws them at 0.7 tiles; that change has not run.
-- **Next:** run two clients again, film the rider's screen, then a third player's view, risk of falling at a run, sound, a row in the human queue, the land-pr round.
+- **The rider's screen, seen with two players:** the friend stays 0.7 tiles behind, hands on the rider's back, walking (about 2.2 tiles a second) and running (3.3). The rider's game has to place the friend with `setForceX`/`setForceY`, because the next update undoes `setX` and the friend froze where they started; and to turn them with `setTargetAndCurrentDirection`, or they face the place the network still has them at and push backwards. The game then keeps starting its turn-round clip over the push, so the friend has nodes in `turning` and `turningMovement180` that leave the pose alone.
+- **How it ends, seen with two players:** the rider falls and gets back on, turns the tricycle away, or the friend stops: the push is over within a second on both screens. The rider's screen then lets the friend walk back 1 to 3 tiles, to where they really let go.
+- **Not checked:** a third player's view, a slow curve while pushed, two PCs, sound (row R24 in the human queue). The smoke test has one player and never pushes.
 - **Two clients and a server need about 20 GB of free commit memory** (RAM and page file). Without it Windows runs dry and the server dies. Check before starting a second client.
 
 ## Merging without the owner (2026-12-22)
