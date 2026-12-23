@@ -14,7 +14,7 @@ ImpracticalTransport = ImpracticalTransport or {}
 -- stumble: chance per second of falling while fresh; up to 5x as likely when winded
 -- slip: chance per second of losing the pedals for slipSeconds; slipFall: share of slips that end in a fall
 -- mountSeconds: length of the mount clip; dismountSeconds: of the dismount clip, if it differs. Unequipping takes that long
--- worn: on the feet, not in the hands: aiming stays possible, and mount clips (stilts) play only when it is put on or taken off, not after every fall
+-- worn: on the feet, not in the hands: aiming stays possible, and nothing has to be mounted again after a fall: the get-up ends on the stilts
 -- getupSeconds: length of the clip that follows the dismount once the item is off
 -- climbFall: chance of falling after each of the engine's climbing states; carFall: chance of falling instead of getting into a car
 -- bogged: ground slower than this (sand, snow, water) plays the struggling clips

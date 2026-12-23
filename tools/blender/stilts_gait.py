@@ -3,14 +3,14 @@ Bob_StiltsDismount (between lying on the belly and standing).
   blender -b -P tools/blender/stilts_gait.py        (then look at them: tools/blender/pose_preview.py)
 Stiff straight legs, high slow steps, arms out like a tightrope walker and a wobbling sway."""
 import math, pathlib, sys
-from mathutils import Vector
+from mathutils import Matrix, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from clipio import write_clip
 from rig import METRE, TIERS, Rig, lean, smooth, travel
 from stilts_model import RAISE    # the pole tips hang this far below the sole: the whole rider is lifted by it
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
-LEAN = lean(rig.pitch_axis, 3); LEAN_TURN = rig.turn(LEAN)
+LEAN = lean(rig.pitch_axis, 3)
 STRIDE = 0.10 * METRE         # short steps
 CROUCH = 0.02 * METRE         # the small drop keeps the stretched leg able to reach its foot target
 LIFT = 0.05 * METRE           # how high the swinging foot is carried
@@ -20,19 +20,27 @@ CYCLE = {"": 48, "Run": 30}                       # frames per stride cycle (bot
 SPEED = {"": 0.55, "Run": 0.8}                    # tiles/s aimed for
 
 
-def pose(phase, stride=1.0, roll=1.0, lift=LIFT):
-    """phase: stride angle in turns; the left foot is farthest back at 0 and swings forward through the air until 0.5, the right foot half a turn behind it. stride 0 = standing still; roll: scale of the rocking."""
+def pose(phase, stride=1.0, roll=1.0, lift=LIFT, out=0.0):
+    """phase: stride angle in turns; the left foot is farthest back at 0 and swings forward through the air until 0.5, the right foot half a turn behind it. stride 0 = standing still; roll: scale of the rocking;
+    out: degrees each leg swings round the side in the air; both legs then move from the hip in one stiff piece with their poles."""
     wobble = math.sin(2 * math.pi * phase)
     body = lean(fwd, ROLL * roll * wobble) @ LEAN; turn = rig.turn(body)
-    rig.start(rig.pelvis + up * (RAISE - CROUCH) + side * (0.03 * METRE * roll * wobble), turn)
+    tall = rig.hip_z + RAISE; spread = math.asin(STRIDE * stride / tall) * math.cos(2 * math.pi * phase) if out else 0      # the angle of the legs, fore and aft
+    sink = tall * (1 - math.cos(spread))
+    rig.start(rig.pelvis + up * (RAISE - CROUCH - sink) + side * (0.03 * METRE * roll * wobble), turn)
     for lr, sgn in (("L", 1), ("R", -1)):
         ph = 2 * math.pi * (phase + (0.0 if lr == "L" else 0.5))
         c = -math.cos(ph)                            # -1 .. 1: back to forward
-        foot = fwd * (STRIDE * stride * c) + side * sgn * 0.11 * METRE + up * (rig.ankle + RAISE + lift * max(0.0, math.sin(ph)) * stride)
-        rig.leg(lr, foot, fwd * 1.0 + up * 0.2 + side * sgn * 0.1, LEAN_TURN)       # the feet stay level on their rests
+        air = max(0.0, math.sin(ph))
+        foot = fwd * (0 if out else STRIDE * stride * c) + side * sgn * 0.11 * METRE + up * (rig.ankle + RAISE + lift * air * stride); swing = Matrix.Identity(3)
+        if out:
+            hip = rig.to_world @ rig.bones[f"Bip01_{lr}_Thigh"].matrix.translation
+            swing = lean(fwd, -sgn * out * air ** 0.6) @ lean(rig.pitch_axis, math.degrees(spread) * sgn); foot = hip + swing @ (foot - up * sink - hip)
+        rig.leg(lr, foot, swing @ (fwd * 1.0 + up * 0.2 + side * sgn * 0.1), rig.turn(swing @ LEAN))       # the soles stay on their rests
         flap = ARM * math.sin(2 * math.pi * (2 * phase + (0.0 if lr == "L" else 0.25))) * roll
         hand = rig.shoulder(lr) + side * sgn * 0.30 * METRE + fwd * (0.02 * METRE) + up * (-0.05 * METRE + flap)
-        rig.arm(lr, hand, body @ (-fwd * 0.3 + side * sgn * 0.2 - up * 0.8), turn)
+        rig.arm(lr, hand, body @ (-fwd * 0.3 + side * sgn * 0.2 - up * 0.8))
+    rig.props_in_hand()
     return rig.local_pose()
 
 
@@ -43,7 +51,7 @@ write_clip("Bob_StiltsIdle", {f: pose(f / 90, stride=0.0, roll=0.5) for f in ran
 
 # over a low fence: one tall step with each foot, as far as the game's own vault carries (OVER, the Translation_Data of Bob_VaultOver_End)
 OVER, OVER_FRAMES = 0.75, 40
-step = lambda phase: pose(phase, stride=2.2, lift=0.26 * METRE)
+step = lambda phase: pose(phase, stride=OVER / 4 / STRIDE, lift=0.02, out=68)      # at this stride the planted pole ends the step where it began it (it slides a little in between)
 write_clip("Bob_StiltsOverStart", {0: pose(0.0), 8: step(0.0)}, 8, 0)
 write_clip("Bob_StiltsOver", {f: step(f / OVER_FRAMES) for f in range(OVER_FRAMES + 1)}, OVER_FRAMES, OVER)
 
@@ -54,24 +62,32 @@ def ground_pose(t, hip_y, hip_z, pitch, tip_y, tip_z, spread, hold, hand_y, flai
     """hip, tip: where the pelvis and the pole tips are; pitch: 0 upright, 90 lying; hold: 1 = hands on the ground at hand_y, 0 = out for balance; flail: how wildly."""
     body = lean(rig.pitch_axis, pitch); turn = rig.turn(body)
     rig.start(Vector((rig.pelvis.x, hip_y, hip_z)), turn)
+    rig.look_up(pitch * 0.5)      # first: the shoulders hang off the neck, and the hands have to stay on the ground
     for lr, sgn, late in (("L", 1, 0.0), ("R", -1, 0.5)):
         totter = max(0.0, math.sin(2 * math.pi * (t / 9 + late))) * min(1.0, 4 * abs(tip_y) * abs(tip_y + 0.86))      # quick little steps, only while the poles are under way
         tip = Vector((sgn * spread, tip_y, tip_z + 0.05 * totter))
         hip = rig.to_world @ rig.bones[f"Bip01_{lr}_Thigh"].matrix.translation
         # the shin, foot and pole are one stiff piece, so solve the knee for thigh and that piece, then put the ankle on it
         d = min((tip - hip).length, (THIGH + SHIN + POLE) * 0.995); u = (tip - hip).normalized()
-        a = (THIGH ** 2 - (SHIN + POLE) ** 2 + d * d) / (2 * d); knees = fwd * math.cos(math.radians(pitch)) - up * math.sin(math.radians(pitch))
+        a = (THIGH ** 2 - (SHIN + POLE) ** 2 + d * d) / (2 * d); knees = u.cross(rig.pitch_axis)      # the front of the leg, wherever it points
         knee = hip + u * a + (knees - knees.dot(u) * u).normalized() * math.sqrt(max(THIGH ** 2 - a * a, 0))
         down = (hip + u * d - knee).normalized()
         rig.leg(lr, knee + down * SHIN, knees, rig.turn((-up).rotation_difference(down).to_matrix()))
         spin = 2 * math.pi * (t / 16 + late * 0.7)
         air = rig.shoulder(lr) + side * sgn * 0.21 + up * (-0.04 + 0.13 * flail * math.cos(spin)) + fwd * (0.02 + 0.13 * flail * math.sin(spin))
-        rig.arm(lr, air.lerp(Vector((sgn * 0.17, hand_y, 0.03)), hold), side * sgn * 0.8 - fwd * 0.4 + up * 0.2 * hold, turn)
-    rig.look_up(pitch * 0.5); rig.hold_props()
+        at, elbow = rig.within(lr, air).lerp(Vector((sgn * 0.17, hand_y, 0.03)), hold), (side * sgn * 0.2 - fwd * 0.5 - up * 0.6).lerp(side * sgn * 0.8 - fwd * 0.4 + up * 0.2, hold)      # never along the arm, or it spins
+        rig.arm(lr, at, elbow)
+        if hold:      # the palm goes flat on the ground
+            hand = f"Bip01_{lr}_Hand"; free = rig.bones[hand].matrix.to_quaternion()
+            rig.arm(lr, at, elbow, free.slerp(PALM[hand], hold).to_matrix() @ rig.idle_hand[hand].inverted())
+            height = (rig.to_world @ rig.bones[hand].matrix.translation).z
+            if hold == 1 and abs(height - 0.03) > 0.01: sys.exit(f"{hand} is {height:.3f} above the ground it pushes off from")
+    rig.props_in_hand()
     return rig.local_pose()
 
 
 length = lambda a, b: (rig.rest[a].translation - rig.rest[b].translation).length * rig.to_world.to_scale().x
+rig.take(rig.lying("Front")); PALM = {hand: rig.bones[hand].matrix.to_quaternion() for hand in rig.idle_hand}
 THIGH, SHIN, POLE = length("Bip01_L_Thigh", "Bip01_L_Calf"), length("Bip01_L_Calf", "Bip01_L_Foot"), rig.ankle + RAISE
 STAND = (rig.pelvis.y, rig.pelvis.z + RAISE - CROUCH, 3, 0.0, 0.0, 0.11 * METRE, 0, 0.2, 0)
 #         hip y, hip z, pitch, tip y, tip z, spread, hold, hand y, flail
