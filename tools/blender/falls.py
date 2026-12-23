@@ -11,7 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from clipio import blend, write_clip
 from pose_preview import MEDIA, attachment, load_x
 from rig import METRE, Rig, lean, smooth
-import skates_model, tricycle, unicycle
+import pogo_stick, skates_model, tricycle, unicycle
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
 CLEAR = 0.035       # how far joints stay above the floor
@@ -105,10 +105,13 @@ FROM = {      # the keys between lying there and standing up
     "Back": [(14, low(0.10, -35, 0.30, hands=(-0.16, -0.26, 0.10))), (25, low(0.12, 12, 0.24, hands=(0.22, -0.12, 0.05))), (38, low(0.21, 38, 0.05, hands=(0.18, -0.26, 0.04)))],
     "Front": [(12, low(0.17, 74, -0.40, hands=(0.36, 0.04, 0.08))), (25, low(0.24, 72, -0.14, hands=(0.43, 0.0, 0.06))), (38, low(0.24, 38, 0.02, hands=(0.18, -0.26, 0.04)))],
 }
+ELBOW = -side - up * 0.5 - fwd * 0.2
 def take_hold(pose, grip):
     """The pose with the right hand around `grip`, a point in the world, and how far the palm is off it: an arm is only so long."""
     rig.take(pose); hand = rig.bones["Bip01_R_Hand"]; palm = lambda: rig.to_world @ hand.matrix @ rig.prop_offset["Bip01_R_Hand"].translation
-    for _ in range(12): rig.arm("R", rig.to_world @ hand.matrix.translation + grip - palm(), -fwd * 0.6 - side * 0.6 - up * 0.3)      # the palm turns with the forearm, so it takes a few goes
+    for _ in range(24):      # the palm turns with the forearm, so it takes a few goes; half the way each time, or it swings to and fro
+        before = palm(); rig.arm("R", rig.to_world @ hand.matrix.translation + (grip - before) * 0.5, ELBOW)
+    if (palm() - before).length > 0.005: sys.exit("the hand does not come to rest at the grip")
     return rig.local_pose(), palm() - grip
 def write_get_up(name, lies_on, vehicle, take=32, stands=54, last=62):
     """From lying there to the first pose of getting on. The right hand holds the vehicle from frame `take` until it `stands`."""
@@ -140,7 +143,7 @@ write_fall("Bob_PogoFall", [
     (37, "rise", Key(y=1.00, z=0.17, pitch=272, my=0.40, mz=0.10, mpitch=84).but(hands=(0.12, 0.08, 0.24), feet=(0.30, -0.25, 0.12))),
     (42, "drop", Key(y=1.02, z=0.09, pitch=270, my=0.45, mz=0.03, mpitch=90).but(hands=(0.02, 0.05, 0.24), feet=(0.05, -0.42, 0.06))),
     (50, "soft", Key(y=1.02, z=0.08, pitch=270, my=0.50, mz=0.03, mpitch=90).but(hands=(0.02, 0.05, 0.24), feet=(0.0, -0.42, 0.06))),
-], "Back", POGO := Vehicle("PogoStick", 0.42, -0.50, lean(up, -25) @ lean(rig.pitch_axis, 90), (0.14, 0, 0.92)), bounce=32)
+], "Back", POGO := Vehicle("PogoStick", 0.40, -0.50, lean(up, -25) @ lean(rig.pitch_axis, 90), pogo_stick.GRIP), bounce=32)
 write_get_up("Pogo", "Back", POGO)
 
 

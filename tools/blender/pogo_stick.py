@@ -14,7 +14,8 @@ XFILE = MEDIA / "models_X/ImpracticalTransport/PogoStick.X"
 PREVIEW = ROOT / "previews"
 GAME_UNITS_PER_METRE = 0.75  # the survivor is ~0.9 units tall and its arms are short, so the stick is larger than life: hands at the grips, feet on the pads
 
-# what the hop clip and the attachment depend on: feet at x = +-0.17 on pads whose top is at 0.30, hands at x = +-0.14 on grips whose top is at 0.92
+# what the hop clip and the attachment depend on: feet at x = +-0.17 on pads whose top is at 0.30, hands at the grips
+GRIP = (0.14, 0.0, 0.92)      # the right one, its top; the left one mirrors it
 PAD_X, PAD_TOP, BAR_Z = 0.17, 0.30, 0.90
 
 
