@@ -53,3 +53,4 @@ if "fall" in scenes: off(); time.sleep(9); game.stop(); game.bot("smokeface", 5,
 if "dismount" in scenes: film("dismount", *GETTING_ON, lambda: game.bot(*(("smokeunwear", item) if item in game.WORN else ("smokeunequipaction",)))); time.sleep(3)
 else: game.put_away(item)
 game.take(item); game.bot("smokeview", 0)
+if place: game.teleport("dirt_field")

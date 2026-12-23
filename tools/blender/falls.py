@@ -15,7 +15,7 @@ import pogo_stick, skates_model, tricycle, unicycle
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
 CLEAR = 0.035       # how far joints stay above the floor
-FACING = Matrix.Rotation(math.pi, 4, "Z")      # the exported vehicles look towards -y
+def facing(model): return Matrix.Rotation(0.0 if model == "PogoStick" else math.pi, 4, "Z")      # the exported vehicles look towards -y, but the clips of the pogo stick hold it as it is
 SETTLE = 7          # the last frames go over into the game's lying pose
 EASE = {"soft": smooth, "even": lambda w: w, "drop": lambda w: w * w, "rise": lambda w: 1 - (1 - w) ** 2}
 
@@ -58,7 +58,7 @@ def show(k, model, lift=0.0):
     lowest = min((rig.to_world @ rig.bones[f"Bip01_{joint}"].matrix.translation).z for joint in ("L_Calf", "R_Calf", "L_Foot", "R_Foot", "L_Hand", "R_Hand", "Head"))
     if lift == 0 and lowest < CLEAR: return show(k, model, CLEAR - lowest)
     rig.props_in_hand()
-    if model: rig.place_model(model, Matrix.Translation(fwd * (k.my - k.y) + up * k.mz) @ lean(rig.pitch_axis, k.mpitch).to_4x4() @ FACING)
+    if model: rig.place_model(model, Matrix.Translation(fwd * (k.my - k.y) + up * k.mz) @ lean(rig.pitch_axis, k.mpitch).to_4x4() @ facing(model))
     return rig.local_pose()
 
 
@@ -69,7 +69,7 @@ class Vehicle:
         self.model = model
         mesh = load_x(MEDIA / f"models_X/ImpracticalTransport/{model}.X", MEDIA / f"textures/ImpracticalTransport/{model}_texture.png")[0]
         self.points = [v.co.copy() for v in mesh.data.vertices]; bpy.data.objects.remove(mesh)
-        where = Matrix.Translation(fwd * ahead - side * right) @ turn.to_4x4(); rig.place_model(model, where @ FACING)
+        where = Matrix.Translation(fwd * ahead - side * right) @ turn.to_4x4(); rig.place_model(model, where @ facing(model))
         prop = rig.bones["Bip01_Prop1"].matrix.copy(); self.grip = prop.inverted() @ rig.to_armature @ where @ (Vector((-grip[0], *grip[1:])) * METRE)      # x is the rider's left
         self.lying = self.on_ground(prop, settle=True)
     def on_ground(self, prop, settle=False):
@@ -121,7 +121,7 @@ def write_get_up(name, lies_on, vehicle, take=32, stands=54, last=62):
         for f in range(f0, f1 + 1): poses[f] = blend(a, b, smooth((f - f0) / (f1 - f0)))
     for f in range(last + 1):
         w = smooth(max(0.0, min(1.0, (f - take) / (stands - take)))); prop = vehicle.between(vehicle.lying, held, w, (fwd - side * 0.6) * 0.28 * math.sin(math.pi * w))      # round the knees, not through them
-        reach = smooth(max(0.0, min(1.0, (f - take + 10) / 10, (last - f) / (last - stands))))
+        reach = smooth(max(0.0, min(1.0, (f - take + 10) / 10, (last - f) / 8)))
         if reach:
             holding, off = take_hold(poses[f], rig.to_world @ prop @ vehicle.grip); poses[f] = blend(poses[f], holding, reach)
             if f == take and off.length > 0.06: sys.exit(f"{name}: the vehicle lies {off.length:.2f} out of reach")
@@ -143,8 +143,8 @@ write_fall("Bob_PogoFall", [
     (37, "rise", Key(y=1.00, z=0.17, pitch=272, my=0.40, mz=0.10, mpitch=84).but(hands=(0.12, 0.08, 0.24), feet=(0.30, -0.25, 0.12))),
     (42, "drop", Key(y=1.02, z=0.09, pitch=270, my=0.45, mz=0.03, mpitch=90).but(hands=(0.02, 0.05, 0.24), feet=(0.05, -0.42, 0.06))),
     (50, "soft", Key(y=1.02, z=0.08, pitch=270, my=0.50, mz=0.03, mpitch=90).but(hands=(0.02, 0.05, 0.24), feet=(0.0, -0.42, 0.06))),
-], "Back", POGO := Vehicle("PogoStick", 0.40, -0.50, lean(up, -25) @ lean(rig.pitch_axis, 90), pogo_stick.GRIP), bounce=32)
-write_get_up("Pogo", "Back", POGO)
+], "Back", POGO := Vehicle("PogoStick", 0.58, -0.50, lean(up, -40) @ lean(rig.pitch_axis, 90), pogo_stick.GRIP), bounce=32)
+write_get_up("Pogo", "Back", POGO, stands=61)      # the hand stays on the stick, so it comes up along with the rider
 
 
 # The front wheel comes up, hangs there while the rider paddles with the arms, and over it goes: on the back, still seated, feet in the air.
