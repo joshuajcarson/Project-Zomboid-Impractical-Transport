@@ -2,6 +2,13 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## Merging without the owner (2026-12-22)
+The owner wants pull requests to merge without them, with independent reviews, and to be asked rarely. They agreed to the merge rules now in `CONTRIBUTING.md`.
+- **Gate on the owner's PC** (`scripts/gate.py`) because the game cannot run on GitHub, and Claude's hosted review and approvals need a Team or Enterprise plan. The reviewers record commit statuses, `main` requires them. Later perhaps: the engineering review as a GitHub Action.
+- **A required approval on GitHub was no use:** the pull requests come from the owner's account, which cannot approve its own.
+- **The UX director compares with the base game** (owner's idea): `film_vanilla.py` records a bat swing, a fence, falling over it.
+- Tests take the keyboard and the screen, so they run in agreed hours; the weekly round (`.claude/skills/maintenance`) is a scheduled task of the desktop app.
+
 ## Snow, a looser skater and getting on stilts (2026-12-22)
 Branch `claude/snow-torso-stilts`, started while the owner was away: checks that need no human, then the owner's two notes (the skater's torso is rigid; getting off the stilts looks like taking off shoes).
 - **Snow never did anything.** Winter snow is drawn over the floor and the floor keeps its name, so the "snow" row of `SURFACES` never matched. The mod now asks `getCell():gridSquareIsSnow`, as the game's footsteps do. Snow on a road counts as snow.

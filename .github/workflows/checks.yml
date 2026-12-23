@@ -1,6 +1,6 @@
 name: checks
 # Cheap checks that need no game: file references, XML, Lua syntax, no merge leftovers. The real test (booting the game and a server and riding every
-# transport) cannot run on a GitHub runner; it is run locally before pushing and its output is pasted in the pull request.
+# transport) cannot run on a GitHub runner: scripts/gate.py runs it on a PC and records the result, and those of the reviewers, on the commit.
 on:
   pull_request:
   push:
@@ -15,3 +15,4 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: python scripts/smoke_test.py static
+      - run: python scripts/gate.py selftest
