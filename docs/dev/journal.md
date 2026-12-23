@@ -2,6 +2,12 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## Up on the stilts, whatever knocked the rider down (2026-12-23, branch `claude/stilts-getup`, #69, #73)
+- **After a drop from two floors** the game's own get-up played and the rider floated up. Such a landing goes through the state `knockeddown`, face down; there the stilts' clamber follows now. A knockdown that ends on the back or sitting keeps the game's get-up, since the clamber starts on the belly. Which knockdowns zombies and cars cause is still not seen.
+- **An action during the get-up,** such as taking off a shirt, ended the ride for that moment, and the rider began again on the belly. Now somebody on the ground gets up first and steps off afterwards.
+- **Taking a ride off waits** (`waitToStart` of the unequip action) until its rider is up. Without the item the get-up would begin again on the belly: the action lasts 2.2 s, the clamber 3.4. This holds for all five.
+- **Traced in the game:** an action and a drop from two floors: one clamber each. Stilts taken off half a second and a second and a half after a stumble: one clamber, the whole way down (2.3 s), then up from the ground. A drop from one floor lands on the feet, and sitting down keeps the game's get-up. A pogo stick put away during its fall goes after the get-up, without its dismount clip.
+
 ## The unicycle's free hands follow the arm (2026-12-23, branch `claude/unicycle-hands`, #71)
 - **Fault:** the hands hung straight down from a level forearm (wrists at 74 to 105 degrees), because they got the fixed hand direction meant for a grip. The owner had turned the same thing down on the skates. Now only the hand on the saddle handle has it, while getting on and off; free wrists are at 14 to 17 degrees.
 - **Trap:** the turning clips are made from the idle pose (`turns.py`), so they kept the old hands. `check_poses.py` now names turning clips that do not start in the present idle pose.

@@ -62,6 +62,17 @@ commands.smokefall = function(p, a)
     return true, "falling"
 end
 
+-- smokebusy|seconds: a timed action that does nothing else, so any that the menus offer
+commands.smokebusy = function(p, a)
+    local Busy = ISBaseTimedAction:derive("SmokeBusy")
+    function Busy:isValid() return true end
+    function Busy:perform() print("SMOKEBUSY done"); ISBaseTimedAction.perform(self) end
+    local action = ISBaseTimedAction.new(Busy, p)
+    action.maxTime = tonumber(a.a) * 50
+    ISTimedActionQueue.add(action)
+    return true, "busy"
+end
+
 -- smoketrip: the next fence is one to fall over (the game leaves that to chance)
 commands.smoketrip = function(p, a)
     local giveUp = getTimestampMs() + 10000
