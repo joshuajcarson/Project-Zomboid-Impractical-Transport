@@ -16,8 +16,7 @@ MOD = ROOT / "Contents/mods" / MOD_ID
 ITEMS = ["PogoStick", "Tricycle", "Unicycle", "RollerSkates", "Stilts"]
 ERR = re.compile(r"ERROR|Exception|WARN.*(script|model|texture)", re.I)
 
-def fail(msg):
-    print("FAIL", msg); pc.NOTE.exists() and print("Probably because of this:", pc.NOTE.read_text(encoding="utf-8")); sys.exit(1)
+def fail(msg): print("FAIL", msg); sys.exit(1)
 
 def static():
     ver = MOD / "42"
@@ -31,7 +30,7 @@ def static():
         for tex in re.findall(rf"texture\s*=\s*(\S*{MOD_ID}\S*?)\s*,", text):
             (media / "textures" / f"{tex}.png").exists() or fail(f"{s.name}: missing textures/{tex}.png")
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_repo.py")]).returncode and fail("scripts/check_repo.py failed (see above)")      # the same checks CI runs
-    print("static ok")
+    pc.selftest(); print("static ok")
 
 def extra_mods():
     """{mod id: folder} of PZ_EXTRA_MODS."""
@@ -324,8 +323,11 @@ def stage_play():
 if __name__ == "__main__":
     stage = sys.argv[1] if len(sys.argv) > 1 else "static"
     "--no-static" in sys.argv or static()
-    if stage in ("server", "play"): stage_server()    # the server checksums scripts too, so any mod edit needs a full boot
-    if stage == "play":
-        stage_play()
-        if "--keep" not in sys.argv: game.channel().close()
+    begun = time.time()
+    try:
+        if stage in ("server", "play"): stage_server()    # the server checksums scripts too, so any mod edit needs a full boot
+        if stage == "play":
+            stage_play()
+            if "--keep" not in sys.argv: game.channel().close()
+    finally: print(pc.why_gone(begun), end="")      # a game that was closed for lack of memory looks like any other failure
     print("PASS", stage)

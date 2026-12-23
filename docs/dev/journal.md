@@ -4,9 +4,11 @@ Working notes moved out of the README (milestone history, resume notes, human te
 
 ## The PC runs out of memory (2026-12-23)
 Two clients and a server used up what Windows can promise (RAM and page file), and the owner had to restart. The owner asked who looks after that.
-- **Before a test:** `pc.start_watch` in `stage_server` refuses to start below 14 GB free. **While the games are open,** also for the reviewers after the test, a small process closes them below 3 GB and writes why into `previews/low-memory.txt`; it ends when they are gone.
+- **Before a test:** `pc.start_watch` in `stage_server` refuses to start below 20 GB free. **While the games are open,** also for the reviewers after the test, a small process closes them below 3 GB and writes why into `previews/low-memory.txt`; it ends when they are gone, or when the next test starts a newer one.
+- **Measured** as the drop in what Windows has free (a program's own number leaves out the server's shared memory): server and client 14 GB, with a second client 23.
 - **Every week:** `scripts/pc.py` in the maintenance round. It only reports: other programs and worktrees are the owner's.
-- **First numbers** (server just started): 47 of 64 GB of memory free, RAM 6 of 16, disk 370 of 931; ten worktrees, 1.6 GB, eight of them merged.
+- **First numbers** (server just started): 47 of 64 GB of memory free, RAM 6 of 16, disk 370 of 931; ten worktrees, 1.6 GB, eight of them merged. The page file is Windows' own to size, so the total can differ after a restart.
+- **The first review failed it,** rightly: every test would have left one more watch running, the very thing it is there to prevent.
 
 ## Placed items after a crash (2026-12-23)
 Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood daycare of the test save.
