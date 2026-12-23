@@ -50,6 +50,12 @@ commands.smokestumble = function(p, a)
     return true, "stumbled"
 end
 
+-- smokesit|1 or 0: sit down on the ground, as the player's menu does, or get up again
+commands.smokesit = function(p, a)
+    if a and a.a == "0" then p:setVariable("forceGetUp", true) else p:reportEvent("EventSitOnGround") end
+    return true, "sitting " .. tostring(a and a.a)
+end
+
 -- smokefall: the game's own stagger and fall, without a ride
 commands.smokefall = function(p, a)
     p:setBumpType("stagger"); p:setVariable("BumpDone", false); p:setVariable("BumpFall", true); p:setVariable("BumpFallType", "pushedFront")

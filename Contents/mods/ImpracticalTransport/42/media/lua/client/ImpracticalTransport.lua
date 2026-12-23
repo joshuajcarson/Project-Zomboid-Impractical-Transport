@@ -252,6 +252,7 @@ Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new cha
 -- when they change, and repeat them now and then for players who came near later.
 local RESEND_SECONDS = 5
 addVariableToSyncList("RideFall")
+addVariableToSyncList("RideGetUp")
 for _, profile in pairs(PROFILES) do
     for _, variable in ipairs({ "Active", "Tier", "Transition", "Stall", "Coast", "CoastGait" }) do addVariableToSyncList(profile.name .. variable) end
 end
@@ -388,7 +389,7 @@ end
 -- Now and then the game fails to load a clip (docs/research/engine-notes.md, area 6). Its node then plays nothing: the rider is stuck in it until the game is
 -- restarted. Seen for two checks in a row, the ride goes on with the clips of another tier, or, when those cannot help, the rider walks.
 local CHECK_SECONDS = 1
-local function updateLostClips(player, rider, profile, tier)
+local function updateLostClips(player, rider, name, tier)
     if getTimestampMs() < rider.checkAt then return end
     rider.checkAt = getTimestampMs() + CHECK_SECONDS * 1000
     local place, stuckIn = player:getX() .. " " .. player:getY(), nil
@@ -400,15 +401,27 @@ local function updateLostClips(player, rider, profile, tier)
     if not stuckIn or stuckIn ~= rider.stuckIn then rider.stuckIn = stuckIn; return end
     rider.stuckIn = nil
     if isDown(player) then      -- without its clip a fall never ends: from now on the game's own takes over
-        if rider.lost[profile.name .. "Fall"] then return end
-        rider.lost[profile.name .. "Fall"] = true
+        if rider.lost[name .. "Fall"] then return end
+        rider.lost[name .. "Fall"] = true
     elseif player:isPlayerMoving() and not rider.climb then
-        rider.lost[profile.name .. tier] = true
+        rider.lost[name .. tier] = true
     else
-        rider.lost[profile.name] = true
+        rider.lost[name] = true
     end
     print("ImpracticalTransport lost the animation of " .. stuckIn .. "; restarting the game brings it back")
     say(player, "LostAnimation")
+end
+
+-- RideFall: whose fall the next one would be, set before it begins, whoever causes it; one that has begun goes on even if the ride is gone.
+-- RideGetUp: whose get-up follows such a fall. The engine also gets up from chairs, beds and fences: those are not ours.
+local function updateFall(player, rider, ridden)
+    local down, fall, getUp = isDown(player), rider.sent.RideFall or "", rider.sent.RideGetUp or ""
+    if down and fall ~= "" then updateLostClips(player, rider, fall) end
+    if not down then fall, getUp = ridden and ridden.name or "", "" end
+    if rider.lost[fall .. "Fall"] then fall, getUp = "", "" end
+    if down and player:getActionStateName() == "bumped" then getUp = fall end
+    if fall ~= (rider.sent.RideFall or "") then set(player, "RideFall", fall) end
+    if getUp ~= (rider.sent.RideGetUp or "") then set(player, "RideGetUp", getUp) end
 end
 
 -- Tells a fallen rider how long they had kept going, and whether that is their best on this ride (kept with the character).
@@ -569,9 +582,7 @@ Events.OnPlayerUpdate.Add(function(player)
     local ridden = ImpracticalTransport.getRide(player)
     if not ridden then rider.streak = nil end      -- a fall on foot ends no ride
     updateStreak(player, rider)
-    if profile and isDown(player) then updateLostClips(player, rider, profile) end
-    local fall = ridden and not rider.lost[ridden.name .. "Fall"] and ridden.name or ""
-    if fall ~= (rider.sent.RideFall or "") and (not isDown(player) or ridden and fall == "") then set(player, "RideFall", fall) end      -- before the fall, whoever causes it; one that has begun goes on even if the ride is gone
+    updateFall(player, rider, ridden)
     if not updateRiding(player, rider, profile) then rider.square = nil; return end
     if rider.slipUntil and getTimestampMs() > rider.slipUntil then
         rider.slipUntil = nil
@@ -579,7 +590,7 @@ Events.OnPlayerUpdate.Add(function(player)
     end
     updateStep(player, rider, profile)
     if profile.fightFall then updateFight(player, rider, profile) end
-    updateLostClips(player, rider, profile, player:getVariableString(profile.name .. "Tier"))
+    updateLostClips(player, rider, profile.name, player:getVariableString(profile.name .. "Tier"))
     if rider.climb then return end
     if profile.coast then updateCoast(player, rider, profile) end
 

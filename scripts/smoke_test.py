@@ -112,7 +112,7 @@ def ride_speed(item, walking, most):
 def check_held(item, name, walking):
     """On, ride, slip, fall, on again, off. name: the Lua's name of the profile."""
     low = name.lower(); mount = f"mount_{low}/Bob_{name}Mount"
-    game.give(item); game.bot("smokenode", 4000)
+    game.give(item); game.bot("smokenode", 6000)
     start = len(game.log()); game.ride(item)
     expect_log(start, mount, f"the {item} mount clip never played")
     ride_speed(item, walking, 0.97)
@@ -124,6 +124,9 @@ def check_held(item, name, walking):
     expect_log(start, f"fall_{low}/Bob_{name}Fall", f"the {item} fall clip never played")
     expect_log(start, f"getup_{low}/Bob_{name}GetUp", f"the {item} get-up clip never played, so the ride sinks into the floor")
     expect_log(start, mount, f"the rider did not mount the {item} again after a fall")
+    start = len(game.log()); game.bot("smokesit", 1); time.sleep(4); sat = game.bot("smokewhere"); game.bot("smokesit", 0); time.sleep(5)
+    "state=sitonground" in sat or fail(f"the test could not make the rider sit down: {sat}")
+    f"getup_{low}/" in game.log()[start:] and fail(f"getting up from sitting plays the {item}'s get-up after a fall")
     start = len(game.log()); game.put_away(item)      # like a player: a real unequip action has to finish while the transport's nodes are active
     expect_log(start, f"dismount_{low}/Bob_{name}Dismount", f"the {item} dismount clip never played")
     game.bot("smokehands") == "hands empty" or fail("unequip action never finished: hands still full")

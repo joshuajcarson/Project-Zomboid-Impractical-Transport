@@ -63,7 +63,7 @@ def show(k, model, lift=0.0):
 
 
 class Vehicle:
-    """A held model that comes to lie on the ground. at: its foot, sideways (to the right) and forward of the lying rider; turn: how it lies."""
+    """A held model that comes to lie on the ground. right, ahead: where its foot is, seen from the lying rider; turn: how it lies."""
     def __init__(self, model, right, ahead, turn):
         self.model = model
         mesh = load_x(MEDIA / f"models_X/ImpracticalTransport/{model}.X", MEDIA / f"textures/ImpracticalTransport/{model}_texture.png")[0]

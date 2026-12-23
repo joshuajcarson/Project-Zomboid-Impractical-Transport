@@ -7,13 +7,8 @@
 	<m_Looped>false</m_Looped>
 	<m_BlendTime>0.10</m_BlendTime>
 	<m_Conditions>
-		<m_Name>RideFall</m_Name>
+		<m_Name>RideGetUp</m_Name>
 		<m_Type>STRING</m_Type>
 		<m_StringValue>Uni</m_StringValue>
-	</m_Conditions>
-	<m_Conditions>
-		<m_Name>FallOnFront</m_Name>
-		<m_Type>BOOL</m_Type>
-		<m_Value>true</m_Value>
 	</m_Conditions>
 </animNode>
