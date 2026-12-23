@@ -9,6 +9,11 @@ The owner wants pull requests to merge without them, with independent reviews, a
 - **The UX director compares with the base game** (owner's idea): `film_vanilla.py` records a bat swing, a fence, falling over it.
 - Tests take the keyboard and the screen, so they run in agreed hours; the weekly round (`.claude/skills/maintenance`) is a scheduled task of the desktop app.
 
+## First tidiness round (2026-12-23)
+The `principal-engineer` read the whole repo (weekly round, steps 3 and 4). Fixed: `check_repo.py` looks the vanilla names up in the installed game (#38); an unread file, the typed-in game paths and the dev setup (#39); docs that described an old state (#42). The rest are issues labelled `tooling`.
+- **Speeds in the README** are now those of the last game test, on dirt (walking 2.02 tiles/s). The old shares were taken against an earlier, slower reading of the same walk (about 1.45).
+- **A heavy pack does not slow a ride** (measured 2026-11-04, below); the README said it did. Whether it should is open in #51.
+
 ## Falls, a personal best and a push for the tricycle (2026-12-22)
 Branch `claude/funny-falls`.
 - **Every ride throws its rider its own way** (`tools/blender/falls.py`, nodes `bumped/fall_*`): the pogo catapults into a somersault, the tricycle goes over backwards, the unicyclist teeters and falls like a tree, the skater does the splits. The synced variable `RideFall` picks the clip, so a fall that a zombie causes looks the same. A fall clip has to end in the game's lying pose (`Rig.lying`), because the engine goes on from there.

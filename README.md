@@ -2,20 +2,20 @@
 
 A Project Zomboid **Build 42** mod of ridiculous ways to get around, all of them worse than walking (skates on good pavement come close). They look silly, move slowly, tire you out, trip you, and punish you on rough ground.
 
-> Work in progress. Not on the Steam Workshop yet.
+> Work in progress. Not public on the Steam Workshop yet.
 
 ## Transports
 
 | Transport | How you use it | The catch |
 |-----------|----------------|-----------|
-| Pogo stick | hold it (two hands) | about 60% of walking speed, trips every minute or so, terrible on sand |
-| Tricycle | hold it, ride it seated | about 35% of walking speed, the pedals slip, sometimes tips you over backwards |
-| Unicycle | hold it, ride it | about 25% of walking speed, constant wobbling, falls |
-| Roller skates | wear them in the shoes slot | glides on after you stop, falls when stopping, on stairs and in fights, about walking speed on pavement, half of it on dirt, and a desperate struggle on sand |
-| Stilts | wear them in the shoes slot | about 25% of walking speed, sinks into soft ground, falls |
+| Pogo stick | hold it (two hands) | a bit over 40% of walking speed, trips every minute or so, terrible on sand |
+| Tricycle | hold it, ride it seated | under 30% of walking speed, the pedals slip, sometimes tips you over backwards |
+| Unicycle | hold it, ride it | a bit over 20% of walking speed, constant wobbling, falls |
+| Roller skates | wear them in the shoes slot | glides on after you stop, falls when stopping, on stairs and in fights, about walking speed on pavement, under half of it on dirt, and a desperate struggle on sand |
+| Stilts | wear them in the shoes slot | under 20% of walking speed, sinks into soft ground, falls |
 | Inflatable ball with handles | planned for a later update | |
 
-Running and sprinting work for all of them (faster, but you trip more), tiredness and heavy loads slow you further, and whatever slows normal walking (brush, injuries) applies on top.
+Running and sprinting work for all of them (faster, but you trip more), tiredness slows you further, and whatever slows normal walking (brush, injuries) applies on top.
 
 Find them in toy stores, sports stores, kids' bedrooms and wardrobes, and now and then in garages and storage. A few toy stores and daycares always have one lying on the floor.
 
