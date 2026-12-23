@@ -2,7 +2,7 @@
   blender -b -P tools/blender/unicycle_ride.py       (then look at them: tools/blender/pose_preview.py)
 The rider sits on the saddle of tools/blender/unicycle.py, which stands at the world origin; the feet go round a circle about the hub (the model has no pedals:
 they would not turn with the feet), the arms are out for balance."""
-import math, pathlib, sys
+import bpy, math, pathlib, sys
 from mathutils import Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import unicycle
@@ -30,8 +30,10 @@ def pose(phase, hold=0.0, drift=None, sway=SWAY, wave=WAVE, flail=False):
         if flail: hand = rig.within(lr, hand)
         if lr == "R": hand = (1 - hold) * hand + hold * (at((-sgn * unicycle.GRIP[0], unicycle.GRIP[1], unicycle.GRIP[2])) - rig.grip(lr, TURN))
         rig.leg(lr, at(pedal) + up * rig.ankle, LEAN @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), TURN)
-        rig.arm(lr, hand, LEAN @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), TURN)
+        rig.arm(lr, hand, LEAN @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), TURN if lr == "R" and hold else None)      # a free hand follows the forearm
     rig.hold_props(right_at=at(unicycle.GRIP))      # the unicycle hangs off the right prop bone: it stays under the rider however far the arm goes out
+    rig.bones["Bip01_Prop2"].matrix = rig.bones["Bip01_L_Hand"].matrix @ rig.prop_offset["Bip01_L_Hand"]      # the left hand is always free
+    bpy.context.view_layer.update()
     return rig.local_pose()
 
 
