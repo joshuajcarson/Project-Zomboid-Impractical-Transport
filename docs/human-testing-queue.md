@@ -36,7 +36,7 @@ The harness has no sound, so nobody has heard any of these yet. Everything below
 | R22 | Unicycle | Ride at full speed on a road | No tick in the right elbow any more | |
 | R23 | All | The thud and the groan of a fall | Heard when the body hits the ground, not before or after | |
 | R24 | Tricycle, two players | A friend walks, then runs at your back; steer, stop, fall | Both see the hands on your back; it starts and stops when you expect it; the falls are funny, not annoying | |
-| R25 | Stilts | Step over a low fence; get up and down | The leg swings stiffly round the side, still funny; the palms are on the ground while pushing up | |
+| R25 | Stilts | Step over a low fence; get up and down | Each leg swings stiffly round the side and over the fence, still funny; tell me if a pole goes through the fence so that you notice; the palms are on the ground while pushing up | |
 | R26 | Tricycle | Pedal, and let a friend push | Elbows bent, toes in line with the leg | |
 | R27 | All | Fall and get up again | The somersault, the falling tree and the splits are as good as before | |
 
