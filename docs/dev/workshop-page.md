@@ -1,9 +1,9 @@
 # Workshop page: draft for the public release (#27)
 
-Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner wrote the opening line and wants the deadpan delivery kept up, and reviews the copy before anything is published. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
+Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). Publishing it still needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
 
 ## Title
-**`[B42/MP] Impractical Transport`**: the name stays, and players look for the build and "MP" in the title. At most 128 bytes. Not decided yet.
+**`[B42/MP] Impractical Transport`**: the name stays, and players look for the build and "MP" in the title. At most 128 bytes. It was on the draft the owner approved.
 
 ## Description
 Opening and ending together stay well under Steam's 8000 bytes. `(GIF n)` marks where a picture goes: replace it with `[img]address[/img]`, or delete the line.
@@ -108,15 +108,15 @@ For all: noon, dry, no panels on screen, a clean and colourful outfit (the teste
 | Gallery | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, from the side, 4 s | `python scripts/check_visuals.py Stilts fence` films it from behind. Missing: a fence to cross sideways |
 | Gallery | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both from the side, 4 s | Missing: a scene for two players (issue 62) |
 
-**Filmed on 2026-12-23: 1 to 6,** waiting for the owner's look. The rider wears a business suit, which suits the tone, has no name overhead, and rides straight towards the camera (`goto` with the same step in x and y). The GIFs and the two film scripts are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB.
+**Filmed on 2026-12-23: 1 to 6,** approved by the owner. The rider wears a business suit, which suits the tone, has no name overhead, and rides straight towards the camera (`goto` with the same step in x and y). The GIFs and the two film scripts are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB.
 
 Not tried: whether Steam shows `[img]` inside `[table]`. If it does not, the five falls follow each other with the ride's name above each.
 
 **Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still of the same scene (256 x 256), because the game's uploader and `package.py` want a PNG. It should replace today's drawing, which shows a two-wheeled bicycle, a ride we do not have. That drawing comes from `tools/make_preview.py`, which `release.md` says to run when the art changes: the script has to make the new still, or it will overwrite it.
 
 ### Still to build
-1. An export for Steam in `scripts/shoot.py`: cut, 268 px, shared palette, and an error at 1 MB.
-2. The missing scenes above: riding into a fall, the horn with zombies, reading into a fall, the push with two players.
+1. Done for these six by `handoffs/workshop-gifs/cut.py` (268 px, 60 colours chosen per GIF, all under 1 MB). Move it into `scripts/shoot.py` if more GIFs are cut.
+2. For the gallery only: the horn with zombies, reading into a fall, the push with two players.
 3. Sending the preview: SteamCMD takes a GIF as `previewfile` ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)), but `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page. Send the GIF last: the game's uploader sends `preview.png` and would probably replace it (not tried).
 
 ## What works for similar mods
@@ -146,7 +146,7 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 | Beside the three RedChili mods | journal, "First release work" and "Snow, a looser skater"; `OTHER_RIDES` |
 
 To settle before the page goes public:
-- **Paces** come from single readings of walking. Measure every ride with `scripts/real_keys_speed.py` and correct the table.
+- **Paces:** measured again on 2026-12-23 with the real W key in the parking lot, every reading within 0.01: on foot 2.19 tiles a second, skates 2.00, with a full but not overweight pack. So the skates just about keep up; an overweight walker does 1.82. The other rides' paces are no longer on the page.
 - **Single player** has never been checked, by the journal. The page does not promise it, but most readers will assume it.
 - **Beside other mods** was last run before later changes to the skater's arms, the falls and the push. Run it again with `PZ_EXTRA_MODS`.
 - **Sounds** have not been heard by anybody (queue R1, R2), so the text says who hears them, never what they sound like.
