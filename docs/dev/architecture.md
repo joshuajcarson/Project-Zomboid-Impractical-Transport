@@ -4,7 +4,7 @@
 It follows the pattern of the Bicycle and Kick Scooter workshop mods: an **item** plus **animation nodes** plus a little **client Lua**. The pogo stick, tricycle and unicycle are held in both hands; the roller skates and stilts are worn in the shoes slot.
 - `media/scripts/ImpracticalTransport_items.txt`: the items. Their names and tooltips are in `media/lua/shared/Translate/EN/`.
 - `media/scripts/ImpracticalTransport_models.txt`: the models and where the held ones attach to the hand (`Bip01_Prop1`). Placement formula: a model point `p` ends up at `offset + rotate(p)` in the hand's frame (X right, Y forward, Z up in the idle pose). Worn models are skinned to the skeleton instead (`media/clothing`, `media/fileGuidTable.xml`).
-- `media/AnimSets/player/*/*.xml` (idle, movement, run, sprint, the turning folders, actions, climbfence, bumped for the falls): nodes that play only while the Lua's variables say so (`PogoActive`, `PogoTier`, ...). `tools/make_gait_nodes.py` writes all of them; its header explains the variables. The one hand-made node is `bumped/fall_stilts.xml`. Their priorities (80 to 90) stay just below those of the Bicycle mod (100 and up).
+- `media/AnimSets/player/*/*.xml` (idle, movement, run, sprint, the turning folders, actions, climbfence, bumped for the falls, getup): nodes that play only while the Lua's variables say so (`PogoActive`, `PogoTier`, ...). `tools/make_gait_nodes.py` writes all of them; its header explains the variables. The one hand-made node is `bumped/fall_stilts.xml`. Their priorities (80 to 90) stay just below those of the Bicycle mod (100 and up).
 - `media/lua/client/ImpracticalTransport.lua`: sets those variables every tick from the item in hand or on the feet. It also does the endurance drain, the ground table, rain, slips, falls, fences, door frames, stairs, the glide of the skates and their falls in a fight, the noise zombies hear, and blocks aiming while a transport is held. The only thing saved is the best time without falling per ride, in the character's mod data (`ImpracticalTransportBest`): keep its shape, or players lose their records.
 - `media/lua/client/ImpracticalTransportActions.lua`: the game's timed actions that go differently for a rider: putting a transport away, reading, eating and drinking on the move, getting into a car.
 - `media/lua/client/ImpracticalTransportSounds.lua`: what every ride sounds like, and the horn. `ImpracticalTransportOptions.lua`: the sliders on the Mods page of the game's options.
@@ -16,7 +16,7 @@ It follows the pattern of the Bicycle and Kick Scooter workshop mods: an **item*
 
 **Multiplayer**: every client works out its own rider. Others see the ride because the anim variables are on the engine's sync list (`addVariableToSyncList`): they are sent when they change and repeated every 5 seconds for players who come near later. Endurance belongs to the server, so its cost is sent there once a second. A replaced `new` of a timed action must keep vanilla's parameter names, or the server cannot rebuild the action.
 
-**Getting on and off**: a held transport plays its mount clip when it is equipped and again after every fall, and its dismount clip while the unequip action runs. During a fall the rider is off it. The stilts are worn and still have such clips (`mountSeconds` in the profile), but only for putting them on and taking them off: from the belly up, and back down, after which `getup_stilts` plays the game's own get-up.
+**Getting on and off**: a held transport plays its mount clip when it is equipped and again after every fall, and its dismount clip while the unequip action runs. During a fall the rider is off it; the vehicle lies beside them until the get-up clip (`Bob_<Name>GetUp`) takes it up. The stilts are worn and still have such clips (`mountSeconds` in the profile), but only for putting them on and taking them off: from the belly up, and back down, after which `getup_stilts` plays the game's own get-up.
 
 **Adding a transport**: model script and clip script in `tools/blender/`, item, model entry, a profile in the Lua, a row in `TRANSPORTS` of `make_gait_nodes.py`, a loot row, a check in `smoke_test.py`. `tricycle.py` + `tricycle_ride.py` are the example for a held one, `skates_model.py` + `skates_glide.py` for a worn one.
 
@@ -40,12 +40,14 @@ A pose offset given to `Bip01` is in the frame of its parent `Dummy01`, which is
 | `live.py` | one bot, server or chat command, or a teleport to a test place |
 | `shoot.py` | screenshots, bursts, contact sheets, gifs |
 | `check_visuals.py` | films mounting, riding, slips, falls and dismounting, as contact sheets and as GIFs to send to the owner; anywhere, also in snow |
+| `film_vanilla.py` | films the base game's own swing, fence and falls, to compare ours with |
 | `ground_speed.py` | every transport on every ground class, measured against expected |
 | `real_keys_speed.py` | walk, run and sprint with real keys, with extra weight if wanted |
 | `attach_tune.py` | tries attachment values live (below) |
 | `find_ground.py`, `find_rooms.py` | real map squares of a ground class, rooms by name; read the game's map files, no game running |
 | `terrain_classes.py` | which floor tiles the Lua's ground table matches; run it after editing the table |
 | `loot_vanilla_report.py` | vanilla loot weights next to ours |
+| `gate.py` | records on GitHub what a commit has passed; `main` requires it |
 | `check_repo.py`, `check_assets.py`, `package.py` | static checks, game-asset leak check, release folder |
 
 The bot's own commands are in `scripts/smoke_bot.lua`, each with a comment.
@@ -60,7 +62,7 @@ Traps
 - A tester's name can be in the game once: restart a client only after the old one is closed ("User is already connected"). Two clients with different names do run at once on a 32 GB PC (tight): give the second its own data folder with `PZ_RL_CLIENT_CACHE` and copy `.pzclient/mods` into it.
 - A timed action started from Lua ends at once for an admin; `smokeuse` switches that off. Items only the client knows are refused by the server, and the action with them.
 
-**The lost-animation bug** (the game now and then fails to load a clip, and a rider whose clip is gone is stuck): `smoke_test.py play --lose` makes it happen by removing a clip from the client's copy. `updateLostClips` in the Lua notices it, goes on with another tier's clips or lets the player walk, and logs `lost the animation of <node>`.
+**The lost-animation bug** (the game now and then fails to load a clip, and a rider whose clip is gone is stuck): `smoke_test.py play --lose` makes it happen by removing a clip from the client's copy. `updateLostClips` in the Lua notices it, goes on with another tier's clips or lets the player walk, hands a fall over to the game's own fall, and logs `lost the animation of <node>`.
 
 **Other mods**: `PZ_EXTRA_MODS` (see `smoke_test.py`) loads them next to ours.
 

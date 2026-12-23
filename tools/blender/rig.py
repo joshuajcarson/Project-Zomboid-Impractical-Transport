@@ -50,7 +50,7 @@ class Rig:
         self.pelvis, self.hip_z, self.ankle = world("Bip01"), world("Bip01_L_Thigh").z, world("Bip01_L_Foot").z
 
     def _show(self, clip):
-        """The first frame of one of the game's clips."""
+        """The first frame of one of the game's clips, or of any clip by its full path."""
         zx.import_animation(BODY.parents[2] / "anims_X" / clip, self.obj, self.bind, "shown", fps=FPS)
         bpy.context.scene.frame_set(0); bpy.context.view_layer.update()
 
@@ -60,8 +60,11 @@ class Rig:
 
     def lying(self, side):
         """How a fallen character lies, side = "Back" or "Front": where fall clips end, because the engine goes on from there."""
-        self._show(next((BODY.parents[2] / "anims_X/Zombie").glob(f"Zombie_Idle_FloorOn{side}.[xX]")).relative_to(BODY.parents[2] / "anims_X"))
-        pose = self.local_pose(); self._hide(); return pose
+        return self.first_pose(next((BODY.parents[2] / "anims_X/Zombie").glob(f"Zombie_Idle_FloorOn{side}.[xX]")))
+
+    def first_pose(self, clip):
+        """The pose a clip file starts with, the held model included."""
+        self._show(clip); pose = self.local_pose(); self._hide(); return pose
 
     def turn(self, rotation):
         """A world rotation in the armature's axes."""

@@ -1,4 +1,5 @@
--- Makes a held or worn transport ride. Everything follows from the item in hand (or on the feet) each tick, so nothing is saved and nothing has to be migrated.
+-- Makes a held or worn transport ride. Everything follows from the item in hand (or on the feet) each tick.
+-- Only the best times without a fall are saved (ImpracticalTransportBest in the character's mod data, by profile name): keep both names, or players lose their records.
 -- The anim nodes (AnimSets/player, written by tools/make_gait_nodes.py) do the moving: they play while <Name>Active is true and pick their clip by <Name>Tier.
 -- How fast a clip carries the rider is baked into it (tools/blender/pogo_hop.py and the other clip scripts); playback speed does nothing (docs/research/engine-notes.md).
 require "ImpracticalTransportOptions"
@@ -235,7 +236,7 @@ end
 -- What each local player's ride is doing. Times ending in Until or At are getTimestampMs() values, nil while the thing is not going on.
 --   kind: the Name of the last transport, so its anim variables can be cleared after the item is gone
 --   last: the profile of the tick before, false for none; putOn: a worn ride was put on and its mount clip is still to come
---   lost: names of profiles, or profile and tier, whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
+--   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   owed: endurance the ride has cost since the server was last told
 --   streak: seconds of riding since the last fall
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
@@ -251,7 +252,7 @@ Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new cha
 -- Our anim variables reach the other players through the engine: it sends those on its sync list whenever they are set, to whoever is near. So set them only
 -- when they change, and repeat them now and then for players who came near later.
 local RESEND_SECONDS = 5
-for _, variable in ipairs({ "RideFall", "TrikePushed", "TrikePushing" }) do addVariableToSyncList(variable) end
+for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing" }) do addVariableToSyncList(variable) end
 for _, profile in pairs(PROFILES) do
     for _, variable in ipairs({ "Active", "Tier", "Transition", "Stall", "Coast", "CoastGait" }) do addVariableToSyncList(profile.name .. variable) end
 end
@@ -388,7 +389,7 @@ end
 -- Now and then the game fails to load a clip (docs/research/engine-notes.md, area 6). Its node then plays nothing: the rider is stuck in it until the game is
 -- restarted. Seen for two checks in a row, the ride goes on with the clips of another tier, or, when those cannot help, the rider walks.
 local CHECK_SECONDS = 1
-local function updateLostClips(player, rider, profile, tier)
+local function updateLostClips(player, rider, name, tier)
     if getTimestampMs() < rider.checkAt then return end
     rider.checkAt = getTimestampMs() + CHECK_SECONDS * 1000
     local place, stuckIn = player:getX() .. " " .. player:getY(), nil
@@ -399,9 +400,28 @@ local function updateLostClips(player, rider, profile, tier)
     rider.place = place
     if not stuckIn or stuckIn ~= rider.stuckIn then rider.stuckIn = stuckIn; return end
     rider.stuckIn = nil
-    if player:isPlayerMoving() and not rider.climb and not isDown(player) then rider.lost[profile.name .. tier] = true else rider.lost[profile.name] = true end
+    if isDown(player) then      -- without its clip a fall never ends: from now on the game's own takes over
+        if rider.lost[name .. "Fall"] then return end
+        rider.lost[name .. "Fall"] = true
+    elseif player:isPlayerMoving() and not rider.climb then
+        rider.lost[name .. tier] = true
+    else
+        rider.lost[name] = true
+    end
     print("ImpracticalTransport lost the animation of " .. stuckIn .. "; restarting the game brings it back")
     say(player, "LostAnimation")
+end
+
+-- RideFall: whose fall the next one would be, set before it begins, whoever causes it; one that has begun goes on even if the ride is gone.
+-- RideGetUp: whose get-up follows such a fall. The engine also gets up from chairs, beds and fences: those are not ours.
+local function updateFall(player, rider, ridden)
+    local down, fall, getUp = isDown(player), rider.sent.RideFall or "", rider.sent.RideGetUp or ""
+    if down and fall ~= "" then updateLostClips(player, rider, fall) end
+    if not down then fall, getUp = ridden and ridden.name or "", "" end
+    if rider.lost[fall .. "Fall"] then fall, getUp = "", "" end
+    if down and player:getActionStateName() == "bumped" then getUp = fall end
+    if fall ~= (rider.sent.RideFall or "") then set(player, "RideFall", fall) end
+    if getUp ~= (rider.sent.RideGetUp or "") then set(player, "RideGetUp", getUp) end
 end
 
 -- Tells a fallen rider how long they had kept going, and whether that is their best on this ride (kept with the character).
@@ -411,7 +431,7 @@ local function updateStreak(player, rider)
     local seconds = math.floor(rider.streak)
     rider.streak = nil
     if seconds < STREAK_SECONDS then return end
-    local text = seconds < 120 and getText("IGUI_ImpracticalTransport_StreakSeconds", seconds) or getText("IGUI_ImpracticalTransport_StreakMinutes", math.floor(seconds / 60), seconds % 60)
+    local text = seconds < 120 and getText("IGUI_ImpracticalTransport_StreakSeconds", tostring(seconds)) or getText("IGUI_ImpracticalTransport_StreakMinutes", tostring(math.floor(seconds / 60)), tostring(seconds % 60))
     local saved = player:getModData()
     saved.ImpracticalTransportBest = saved.ImpracticalTransportBest or {}
     local best = saved.ImpracticalTransportBest[rider.kind]
@@ -421,7 +441,7 @@ local function updateStreak(player, rider)
         if best then text = text .. " " .. getText("IGUI_ImpracticalTransport_PersonalBest") end
     end
     HaloTextHelper.addGoodText(player, text)
-    log("streak %d best %s", seconds, tostring(best))
+    log("streak %d best %s: %s", seconds, tostring(best), text)
 end
 
 -- Notices a worn ride being put on, and the item of a dismount being gone: that ends the clip, and from the stilts the rider still has to get up from the ground.
@@ -565,12 +585,12 @@ local function updatePushing(player, rider, isRiding)
     rider.pushing = gait ~= "" and findOther(player, function(other) return other:getVariableBoolean("TrikeActive") and behind(other, player, reach) end) ~= nil
     set(player, "TrikePushing", rider.pushing and gait or "")
 end
-local function updatePushed(player, rider)
+local function updatePushed(player, rider, canBe)
     local reach, gait = rider.pushed and PUSH_LOST or PUSH_REACH, nil
-    findOther(player, function(other)
+    if canBe then findOther(player, function(other)
         local pushes = other:getVariableString("TrikePushing")
         if (pushes == "walk" or pushes == "Run") and behind(player, other, reach) then gait = pushes; return true end
-    end)
+    end) end
     if gait ~= rider.pushed then log("pushed %s", tostring(gait)) end
     rider.pushed = gait
     set(player, "TrikePushed", gait or "")
@@ -594,12 +614,13 @@ Events.OnPlayerUpdate.Add(function(player)
     resend(player, rider)
     payEndurance(player, rider)
     if profile then updateClimb(player, rider, profile) end
-    updateStreak(player, rider)
     local ridden = ImpracticalTransport.getRide(player)
-    set(player, "RideFall", ridden and ridden.name or "")      -- before the fall, whoever causes it: a held ride counts as over as soon as the rider is down
+    if not ridden then rider.streak = nil end      -- a fall on foot ends no ride
+    updateStreak(player, rider)
+    updateFall(player, rider, ridden)
     local isRiding = updateRiding(player, rider, profile)
     updatePushing(player, rider, isRiding)
-    if isRiding and profile.name == "Trike" and not rider.mountUntil then updatePushed(player, rider) else rider.pushed = nil; set(player, "TrikePushed", "") end
+    updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil)
     if not isRiding then rider.square = nil; return end
     if rider.slipUntil and getTimestampMs() > rider.slipUntil then
         rider.slipUntil = nil
@@ -607,7 +628,7 @@ Events.OnPlayerUpdate.Add(function(player)
     end
     updateStep(player, rider, profile)
     if profile.fightFall then updateFight(player, rider, profile) end
-    updateLostClips(player, rider, profile, player:getVariableString(profile.name .. "Tier"))
+    updateLostClips(player, rider, profile.name, player:getVariableString(profile.name .. "Tier"))
     if rider.climb then return end
     if profile.coast then updateCoast(player, rider, profile) end
 

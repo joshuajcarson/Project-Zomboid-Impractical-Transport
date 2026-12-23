@@ -19,8 +19,7 @@ side = 1
 
 def film(scene, pictures, fps, start=lambda: None, half=290):
     shoot.raise_window(); start()      # the window first: a mount lasts under a second
-    name = f"{item}_{scene}{suffix}"; folder = shoot.burst(OUT / name, pictures, fps)
-    shoot.sheet(sorted(folder.glob("*.png")), OUT / f"{name}.png", columns=6); shoot.gif(folder, OUT / f"{name}.gif", fps, half=half)
+    shoot.film(OUT / f"{item}_{scene}{suffix}", pictures, fps, half=half)
 
 
 def off():
@@ -50,7 +49,8 @@ if "fence" in scenes:
         with game.keys(game.W, game.A): time.sleep(2)      # west, at the fence; stilts need no more
         with game.keys(game.CLIMB): time.sleep(1.2)
     game.teleport("low_fence"); film("fence", 30, 6, lambda: threading.Thread(target=climb).start()); game.teleport("dirt_field")
-if "fall" in scenes: off(); time.sleep(9); film("fall", 50, 12, lambda: game.bot("smokestumble"), half=460); game.stop()      # after ten seconds of riding the fall also tells the time
+if "fall" in scenes: off(); time.sleep(9); game.stop(); game.bot("smokeface", 5, 0); time.sleep(2); film("fall", 72, 12, lambda: game.bot("smokestumble"), half=460); game.stop()      # facing the camera, or the back hides the hands; after ten seconds of riding the fall also tells the time
 if "dismount" in scenes: film("dismount", *GETTING_ON, lambda: game.bot(*(("smokeunwear", item) if item in game.WORN else ("smokeunequipaction",)))); time.sleep(3)
 else: game.put_away(item)
 game.take(item); game.bot("smokeview", 0)
+if place: game.teleport("dirt_field")
