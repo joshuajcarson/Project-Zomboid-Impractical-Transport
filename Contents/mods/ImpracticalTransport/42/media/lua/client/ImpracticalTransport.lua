@@ -1,4 +1,5 @@
--- Makes a held or worn transport ride. Everything follows from the item in hand (or on the feet) each tick, so nothing is saved and nothing has to be migrated.
+-- Makes a held or worn transport ride. Everything follows from the item in hand (or on the feet) each tick.
+-- Only the best times without a fall are saved (ImpracticalTransportBest in the character's mod data, by profile name): keep both names, or players lose their records.
 -- The anim nodes (AnimSets/player, written by tools/make_gait_nodes.py) do the moving: they play while <Name>Active is true and pick their clip by <Name>Tier.
 -- How fast a clip carries the rider is baked into it (tools/blender/pogo_hop.py and the other clip scripts); playback speed does nothing (docs/research/engine-notes.md).
 require "ImpracticalTransportOptions"
