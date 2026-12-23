@@ -5,6 +5,7 @@ require "ImpracticalTransport"
 require "TimedActions/ISUnequipAction"
 require "TimedActions/ISWearClothing"
 require "TimedActions/ISEquipWeaponAction"
+require "TimedActions/ISInventoryTransferAction"
 require "TimedActions/ISReadABook"
 require "TimedActions/ISEatFoodAction"
 require "TimedActions/ISDrinkFluidAction"
@@ -47,8 +48,19 @@ function ISWearClothing:waitToStart()
     return vanillaWearWait(self)
 end
 
--- Taking something else in hand while on a held transport: the rider steps off it like when putting it away. Vanilla's rummaging arms, which hold the
--- transport, would swing it over the head. From the belt it stays a quick draw.
+-- Rummaging arms would swing a held transport round the rider, so it is out of sight meanwhile, like everything in the hands when looting a container.
+local function hideRide(action)
+    local held = action.character:getPrimaryHandItem()
+    if held and ImpracticalTransport.PROFILES[held:getFullType()] then action:setOverrideHandModels(nil, nil) end
+end
+local vanillaTransferAnim = ISInventoryTransferAction.startActionAnim
+function ISInventoryTransferAction:startActionAnim()
+    vanillaTransferAnim(self)
+    hideRide(self)
+end
+
+-- Taking something else in hand while on a held transport: the rider steps off it like when putting it away. From the belt it stays a quick draw, and
+-- whoever just took the new item out of a bag has stepped off already.
 local vanillaEquipNew = ISEquipWeaponAction.new
 function ISEquipWeaponAction:new(character, item, maxTimeInit, primary, twoHands, alwaysTurnOn)
     local held = character:getPrimaryHandItem()
@@ -63,12 +75,14 @@ function ISEquipWeaponAction:new(character, item, maxTimeInit, primary, twoHands
 end
 local vanillaEquipStart = ISEquipWeaponAction.start
 function ISEquipWeaponAction:start()
-    if self.ipDismount and not self:isAlreadyEquipped(self.item) and ImpracticalTransport.getRide(self.character) then
+    if self:isAlreadyEquipped(self.item) then return vanillaEquipStart(self) end
+    if self.ipDismount and ImpracticalTransport.isMounted(self.character) then
         self.item:setJobType(self.jobType)
         self.item:setJobDelta(0.0)
         return
     end
     vanillaEquipStart(self)
+    hideRide(self)
 end
 
 -- Reading, eating and drinking go on while riding (ImpracticalTransport.isDistracted raises the fall rate). On a held transport the right hand and the

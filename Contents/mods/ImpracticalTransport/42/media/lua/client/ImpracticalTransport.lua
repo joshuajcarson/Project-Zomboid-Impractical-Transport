@@ -466,6 +466,12 @@ local function updateItem(player, rider, profile)
     end
 end
 
+-- On the ride, or on the way on or off it; not while an action keeps the rider busy beside it.
+function ImpracticalTransport.isMounted(player)
+    local rider = riderOf(player)
+    return rider.riding == true or rider.mountUntil ~= nil
+end
+
 -- Gets the rider on or off, playing the mount or dismount clip; true while riding.
 local function updateRiding(player, rider, profile)
     updateItem(player, rider, profile)
@@ -481,7 +487,7 @@ local function updateRiding(player, rider, profile)
         clearTimed(player, rider)
         setRiding(player, rider, riding)
         local stepsOff = not riding and profile and currentAction(player).ipDismount
-        if isHeld and not thrown or riding and rider.putOn or stepsOff then
+        if riding and (isHeld or rider.putOn) or stepsOff then      -- any other action has arms of its own and hides a held ride: no clip for that
             rider.putOn = nil
             rider.mountUntil = getTimestampMs() + (stepsOff and DISMOUNT_LIMIT_SECONDS or profile.mountSeconds) * 1000
             set(player, rider.kind .. "Transition", riding and "mount" or "dismount")
