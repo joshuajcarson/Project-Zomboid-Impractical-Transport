@@ -23,7 +23,7 @@ def pose(phase, tip=0.0, torso=0.0, feet_out=None):
     """phase: pedal angle in turns, the right pedal is ahead at 0. tip: degrees the tricycle and rider pitch back about the rear axle (front wheel up);
     torso: extra degrees the rider's upper body tilts back; feet_out: the feet are off the pedals and stuck out, swinging at this phase."""
     tipped = lean(rig.pitch_axis, -tip); body = tipped @ lean(rig.pitch_axis, LEAN - torso)
-    turn = rig.turn(body)
+    turn, hand = rig.turn(body), rig.turn(body @ lean(rig.pitch_axis, -45))      # the hands lie over the grips instead of hanging from them, which also leaves the arms some slack
     T = lambda v: REAR_AXLE + tipped @ (v - REAR_AXLE)                          # a point of the tricycle or rider after the tip
     rig.start(T(rig.pelvis + up * SEAT_LIFT + fwd * (-0.02 * METRE)), turn)
     for lr, sgn in (("L", 1), ("R", -1)):
@@ -31,9 +31,9 @@ def pose(phase, tip=0.0, torso=0.0, feet_out=None):
         pedal = (-sgn * (tricycle.PEDAL_X + 0.02), tricycle.HUB[1] + tricycle.CRANK * math.cos(ang), tricycle.HUB[2] + tricycle.CRANK * math.sin(ang) + 0.02)
         grip = T(at((-sgn * tricycle.GRIP[0], tricycle.GRIP[1], tricycle.GRIP[2])))
         if feet_out is not None: pedal = (-sgn * 0.30, 0.52, 0.30 + 0.05 * math.sin(2 * math.pi * (feet_out + (0.0 if lr == "R" else 0.5))))
-        rig.leg(lr, T(at(pedal)) + up * rig.ankle, body @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), turn if feet_out is None else None)
+        rig.leg(lr, T(at(pedal)) + up * rig.ankle, body @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), rig.turn(body @ lean(rig.pitch_axis, -22)) if feet_out is None else None)      # the toes up, as the leg points forward
         if feet_out is not None: rig.bend(f"Bip01_{lr}_Foot", lean(rig.pitch_axis, 10))      # off the pedals the ankles hang loose, toes up and a little forward
-        rig.arm(lr, grip - rig.grip(lr, turn), body @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), turn)
+        rig.arm(lr, grip - rig.grip(lr, hand), body @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), hand)
     rig.hold_props(rig.turn(tipped))
     return rig.local_pose()
 
