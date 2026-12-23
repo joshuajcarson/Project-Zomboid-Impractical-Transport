@@ -2,6 +2,11 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## The unicycle's free hands follow the arm (2026-12-23, branch `claude/unicycle-hands`, #71)
+- **Fault:** the hands hung straight down from a level forearm (wrists at 74 to 105 degrees), because they got the fixed hand direction meant for a grip. The owner had turned the same thing down on the skates. Now only the hand on the saddle handle has it, while getting on and off; free wrists are at 14 to 17 degrees.
+- **Trap:** the turning clips are made from the idle pose (`turns.py`), so they kept the old hands. `check_poses.py` now names turning clips that do not start in the present idle pose.
+- **The wrist limit stays at 110:** the pogo's hands hold their grips at 105, so a lower one for clips that loop would call those wrong. A free hand that droops has to be seen in a film.
+
 ## The PC runs out of memory (2026-12-23)
 Two clients and a server used up what Windows can promise (RAM and page file), and the owner had to restart. The owner asked who looks after that.
 - **Before a test:** `pc.start_watch` in `stage_server` refuses to start below 20 GB free. **While the games are open,** also for the reviewers after the test, a small process closes them below 3 GB and writes why into `previews/low-memory.txt`; it ends when they are gone, or when the next test starts a newer one.

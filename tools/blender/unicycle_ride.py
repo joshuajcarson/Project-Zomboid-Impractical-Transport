@@ -30,7 +30,7 @@ def pose(phase, hold=0.0, drift=None, sway=SWAY, wave=WAVE, flail=False):
         if flail: hand = rig.within(lr, hand)
         if lr == "R": hand = (1 - hold) * hand + hold * (at((-sgn * unicycle.GRIP[0], unicycle.GRIP[1], unicycle.GRIP[2])) - rig.grip(lr, TURN))
         rig.leg(lr, at(pedal) + up * rig.ankle, LEAN @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), TURN)
-        rig.arm(lr, hand, LEAN @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), TURN)
+        rig.arm(lr, hand, LEAN @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), TURN if lr == "R" and hold else None)      # a free hand follows the forearm
     rig.hold_props(right_at=at(unicycle.GRIP))      # the unicycle hangs off the right prop bone: it stays under the rider however far the arm goes out
     return rig.local_pose()
 

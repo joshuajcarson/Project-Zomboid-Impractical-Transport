@@ -154,7 +154,10 @@ def spans(frames):
 def repo_problems():
     selftest(); problems, seen = [], set()
     for path in sorted(CLIPS.glob("*.X")):
-        try: found = faults(read(path))
+        try:
+            clip = read(path); found = faults(clip); idle = path.stem.partition("Turn")
+            if idle[1] and max(turn_between(clip[0][bone][1], still[1]) for bone, still in read(CLIPS / f"{idle[0]}Idle.X")[0].items() if bone.endswith(("Hand", "Forearm", "Calf", "Foot"))) > 2:
+                problems.append(f"{path.name}: not made from the present {idle[0]}Idle: run tools/blender/turns.py")
         except Exception as e: problems.append(f"{path.name}: cannot be read as a clip: {e!r}"); continue
         for name, text in found.items():
             known = {key for key in KNOWN if path.stem.startswith(key[0]) and key[1] == name}
