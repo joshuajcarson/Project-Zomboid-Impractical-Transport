@@ -1,5 +1,5 @@
 """The tricycle's clips: Bob_TrikeRide{,Run}{,T1,T2}, Bob_TrikeIdle, Bob_TrikeMount, Bob_TrikeDismount, Bob_TrikeSlip,
-Bob_TrikePushed{,Run} (a friend pushes) and Bob_TrikePush{,Run} (that friend).
+Bob_TrikePushed{,Run} (a friend pushes) and Bob_TrikePush{,Run} (that friend), Bob_TrikeHeave (before it rolls).
   blender -b -P tools/blender/tricycle_ride.py       (then look at them: tools/blender/pose_preview.py)
 The rider sits on the saddle of tools/blender/tricycle.py, which stands at the world origin; the feet go round a circle about the front hub (the model has no
 pedals: they would not turn with the feet)."""
@@ -59,6 +59,9 @@ for gait, frames in PUSH_CYCLE.items():
     shake = lambda f: math.sin(2 * math.pi * 3 * f / frames)
     write_clip(f"Bob_TrikePushed{gait}", {f: pose(0.0, tip=1.5 + 1.2 * shake(f), torso=8, feet_out=f / frames) for f in range(frames + 1)}, frames, distance)
     write_clip(f"Bob_TrikePush{gait}", {f: pusher(f / frames, 0.22 if gait == "" else 0.27) for f in range(frames + 1)}, frames, distance)
+
+# before it rolls: quick short steps that get nowhere
+write_clip("Bob_TrikeHeave", {f: pusher(f / 14, 0.16) for f in range(15)}, 14, 0)
 
 # slip: the feet spin, rider and tricycle tip back and settle; no travel
 bump = lambda f: math.sin(math.pi * f / 24) ** 2

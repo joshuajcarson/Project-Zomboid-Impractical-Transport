@@ -252,7 +252,7 @@ Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new cha
 -- Our anim variables reach the other players through the engine: it sends those on its sync list whenever they are set, to whoever is near. So set them only
 -- when they change, and repeat them now and then for players who came near later.
 local RESEND_SECONDS = 5
-for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing" }) do addVariableToSyncList(variable) end
+for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing", "TrikePushes" }) do addVariableToSyncList(variable) end
 for _, profile in pairs(PROFILES) do
     for _, variable in ipairs({ "Active", "Tier", "Transition", "Stall", "Coast", "CoastGait" }) do addVariableToSyncList(profile.name .. variable) end
 end
@@ -561,17 +561,12 @@ local function rollAccidents(player, rider, profile, ride)
     if accident(chance) then ImpracticalTransport.stumble(player, profile) end
 end
 
--- A friend can push a tricycle: walk or run at its back. Everyone works out their own part from what they see: the friend that they push, which others learn
--- through TrikePushing, and the rider that somebody who pushes is right behind.
+-- A friend can push a tricycle: walk or run at its back. Each player sees the other up to half a second late, so only the friend's game judges who is behind whom.
+-- It names the rider in TrikePushes, and heaves on the spot (TrikePushing) until the rider's game has answered with TrikePushed and the tricycle rolls.
 local PUSH_REACH = { from = 0.1, to = 1.1, aside = 0.5 }      -- where the friend is, in tiles behind the rider
-local PUSH_LOST = { from = -0.3, to = 1.8, aside = 0.8 }      -- and how far off they may get before it is over: positions of others arrive late
-local function behind(rider, friend, reach)
-    local dx, dy = rider:getForwardDirectionX(), rider:getForwardDirectionY()
-    local x, y = rider:getX() - friend:getX(), rider:getY() - friend:getY()
-    local ahead, aside = x * dx + y * dy, math.abs(x * dy - y * dx)
-    return rider:getZ() == friend:getZ() and ahead > reach.from and ahead < reach.to and aside < reach.aside
-        and dx * friend:getForwardDirectionX() + dy * friend:getForwardDirectionY() > 0.7
-end
+local PUSH_LOST = { from = -0.4, to = 2.0, aside = 0.8 }      -- and how far off they may get before it is over
+local PUSH_GAP = { wait = 0.5, go = 0.75, shown = 0.7 }       -- tiles: the friend holds back when closer than wait, until there is room again; shown: on the rider's screen
+local function isBehind(ahead, aside, reach) return ahead > reach.from and ahead < reach.to and aside < reach.aside end
 local function findOther(player, matches)
     local others = isClient() and getOnlinePlayers()
     for i = 0, others and others:size() - 1 or -1 do
@@ -580,17 +575,25 @@ local function findOther(player, matches)
     end
 end
 local function updatePushing(player, rider, isRiding)
-    local gait = not isRiding and player:isPlayerMoving() and not isDown(player) and (player:isRunning() and "Run" or "walk") or ""
-    local reach = rider.pushing and PUSH_LOST or PUSH_REACH
-    rider.pushing = gait ~= "" and findOther(player, function(other) return other:getVariableBoolean("TrikeActive") and behind(other, player, reach) end) ~= nil
-    set(player, "TrikePushing", rider.pushing and gait or "")
+    local ahead
+    local pushed = not isRiding and player:isPlayerMoving() and not isDown(player) and findOther(player, function(other)
+        if not other:getVariableBoolean("TrikeActive") or other:getZ() ~= player:getZ() then return false end
+        local dx, dy, x, y = other:getForwardDirectionX(), other:getForwardDirectionY(), other:getX() - player:getX(), other:getY() - player:getY()
+        ahead = x * dx + y * dy
+        return isBehind(ahead, math.abs(x * dy - y * dx), rider.pushing and PUSH_LOST or PUSH_REACH) and dx * player:getForwardDirectionX() + dy * player:getForwardDirectionY() > 0.7
+    end)
+    rider.pushing = pushed and pushed:getUsername() or nil
+    rider.pushes = pushed and pushed:getVariableString("TrikePushed") ~= "" and ahead > (rider.pushes and PUSH_GAP.wait or PUSH_GAP.go)
+    set(player, "TrikePushes", rider.pushing or "")
+    set(player, "TrikePushing", not pushed and "" or not rider.pushes and "heave" or player:isRunning() and "Run" or "walk")
 end
 local function updatePushed(player, rider, canBe)
-    local reach, gait = rider.pushed and PUSH_LOST or PUSH_REACH, nil
-    if canBe then findOther(player, function(other)
-        local pushes = other:getVariableString("TrikePushing")
-        if (pushes == "walk" or pushes == "Run") and behind(player, other, reach) then gait = pushes; return true end
-    end) end
+    local friend = canBe and findOther(player, function(other) return other:getVariableString("TrikePushes") == player:getUsername() end)
+    local pushing = friend and friend:getVariableString("TrikePushing")
+    local gait = friend and (pushing == "heave" and rider.pushed or pushing == "Run" and "Run" or "walk") or nil      -- it rolls on while the friend holds back
+    if rider.pushed and friend then      -- the rider's game gets the friend's place too late: show them where they are on their own screen
+        friend:setX(player:getX() - player:getForwardDirectionX() * PUSH_GAP.shown); friend:setY(player:getY() - player:getForwardDirectionY() * PUSH_GAP.shown)
+    end
     if gait ~= rider.pushed then log("pushed %s", tostring(gait)) end
     rider.pushed = gait
     set(player, "TrikePushed", gait or "")

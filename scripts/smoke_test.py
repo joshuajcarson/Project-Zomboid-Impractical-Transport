@@ -3,7 +3,7 @@
   python scripts/smoke_test.py server          + boot a dev server with the mod, scan its log for errors
   python scripts/smoke_test.py play [--keep]   + a rendered client logs in and rides every transport; --keep leaves the game open for the other helpers and for you
                                                --keys also presses REAL keys: run, sprint, riding on while reading, stilts at a fence, skates on stairs, in a fight and in the rain (needs the game window in front, do not touch the keyboard)
-                                               --lose instead removes a riding and a fall clip from the client's copy, as the game's lost-animation bug does, and checks that the rider recovers
+                                               --lose instead removes a riding, a fall and a get-up clip from the client's copy, as the game's lost-animation bug does, and checks that the rider recovers
 PZ_EXTRA_MODS=<mod folder>;<mod folder> (those with the 42.x folders in them) loads other mods next to ours, to see whether they get along.
 Any stage takes --no-static (load the game anyway, to see what it says about missing assets). Stages run in order and stop at the first failure. Exit 0 = pass.
 Stop everything afterwards: python <RL repo>/scripts/cleanup.py"""
@@ -261,6 +261,9 @@ def check_lost_clip():
         start, x = len(game.log()), game.pos()["x"]; game.walk(8); time.sleep(8); game.stop()
         expect_log(start, "lost the animation of walk_pogo", "the lost clip went unnoticed")
         game.pos()["x"] > x + 1 or fail("the rider is still stuck after losing the clip")
+    with game.riding("Unicycle"):
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(10); expect_log(start, "lost the animation of getup_uni", "the lost get-up clip went unnoticed")
+        "state=idle" in game.bot("smokewhere") or fail("the rider still lies there after losing the get-up clip")
 
 def check_sprint_keys():
     """The bot cannot press keys and a gait it forces hides sprint problems, so only this shows that a person's sprint key reaches the sprint clip."""
@@ -277,7 +280,7 @@ def check_sprint_keys():
 
 def stage_play():
     if "--lose" in sys.argv:
-        for clip in ("PogoHop", "PogoFall"): (RL / ".pzclient/mods" / MOD_ID / f"42/media/anims_X/Bob/Bob_{clip}.X").unlink()
+        for clip in ("PogoHop", "PogoFall", "UniGetUp"): (RL / ".pzclient/mods" / MOD_ID / f"42/media/anims_X/Bob/Bob_{clip}.X").unlink()
         join(); check_lost_clip(); return
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
