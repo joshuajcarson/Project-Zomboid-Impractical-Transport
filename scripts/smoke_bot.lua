@@ -58,9 +58,12 @@ end
 
 -- smoketrip: the next fence is one to fall over (the game leaves that to chance)
 commands.smoketrip = function(p, a)
+    local giveUp = getTimestampMs() + 10000
     local function trip(player)
-        if player ~= p or p:getActionStateName() ~= "climbfence" then return end
-        p:setVariable("ClimbFenceOutcome", "fall"); Events.OnPlayerUpdate.Remove(trip)
+        local climbing = p:getActionStateName() == "climbfence"
+        if player ~= p or not climbing and getTimestampMs() < giveUp then return end
+        if climbing then p:setVariable("ClimbFenceOutcome", "fall") end
+        Events.OnPlayerUpdate.Remove(trip)
     end
     Events.OnPlayerUpdate.Add(trip)
     return true, "will trip"

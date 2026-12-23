@@ -20,7 +20,7 @@ CHECKS = {      # check: the files it is about. Its result stands for as long as
     "exploration": ["Contents"],
     "owner": RULES + PAGE,
 }
-COPIED = "Same files as "
+COPIED, UNNEEDED = "Same files as ", "Not needed: "
 HELD = "owner-decides"      # a label of the pull request, not a status: an amended or rebased commit has no statuses
 
 
@@ -41,11 +41,11 @@ def decide(check, changed, earlier, held=False):
     if held and check == "owner": return "pending", "On hold: a question for the owner is on the pull request"
     for commit, same, status in earlier:
         if not status: continue
-        if same and status["state"] != "pending":
+        if same and status["state"] != "pending" and UNNEEDED not in status["description"]:
             text = status["description"]
             return status["state"], text if text.startswith(COPIED) else f"{COPIED}{commit[:7]}: {text}"
         break
-    if not is_about(check, changed): return "success", "Not needed: no such files changed"
+    if not is_about(check, changed): return "success", UNNEEDED + "no such files changed"
     if check == "owner": return "pending", "Changes the rules, the reviewers or the Workshop page: the owner decides"
 
 
@@ -73,7 +73,7 @@ def is_held(): return HELD in pr("view", "--json", "labels", "--jq", ".labels[].
 
 def sync():
     commit, known = head(), {}
-    changed = git("diff", "--name-only", "--no-renames", "origin/main...HEAD").splitlines()
+    changed = git("-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", "origin/main...HEAD").splitlines()
     commits, held = branch_commits(), is_held()
     for c in commits: known[c] = statuses(c)
     for check in CHECKS:
@@ -92,6 +92,8 @@ def record(check, reviewed, verdict, summary, review=""):
     if check not in CHECKS or verdict not in ("pass", "fail"): sys.exit(__doc__)
     commit = head()
     if len(reviewed) < 7 or not commit.startswith(reviewed): sys.exit(f"not recorded: the branch is at {commit[:7]} now, and the review was of {reviewed}")
+    if check in ("ux-review", "exploration") and statuses(commit).get("game-test", {}).get("state") != "success":
+        sys.exit("not recorded: this commit has not passed the game test, so the open game may be an older version")
     title = f"**{check}: {verdict}**"
     if review.strip() or verdict == "fail": comment(f"{title} for {commit[:7]}, recorded by Claude\n\n{review or summary}")      # before the status: a verdict without its reasons is no use
     if check == "owner" and verdict == "pass" and is_held(): pr("edit", "--remove-label", HELD)
@@ -127,6 +129,7 @@ def selftest():
     assert decide("ux-review", [clip], [("a" * 40, True, bad)])[0] == "failure"                         # a failure cannot be pushed away
     assert decide("owner", ["README.md"], [], held=True)[0] == "pending"                                # nor can a question
     assert decide("owner", ["CLAUDE.md"], [("a" * 40, True, ok)])[0] == "success"                       # the owner answered
+    assert decide("owner", ["CLAUDE.md"], [("a" * 40, True, {"state": "success", "description": UNNEEDED + "x"})])[0] == "pending"      # it is needed now
     assert all((ROOT / path).exists() for paths in CHECKS.values() for path in paths)                   # a moved file would no longer be guarded
     print("gate selftest ok")
 

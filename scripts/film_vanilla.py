@@ -10,8 +10,7 @@ FPS, HALF = 12, 460
 
 def film(scene, seconds, act):
     shoot.raise_window(); threading.Thread(target=act).start()
-    folder = shoot.burst(OUT / f"vanilla_{scene}", int(seconds * FPS), FPS)
-    shoot.sheet(sorted(folder.glob("*.png")), OUT / f"vanilla_{scene}.png", columns=8); shoot.gif(folder, OUT / f"vanilla_{scene}.gif", FPS, half=HALF)
+    shoot.film(OUT / f"vanilla_{scene}", int(seconds * FPS), FPS, columns=8, half=HALF)
 
 
 def west(seconds, *more):

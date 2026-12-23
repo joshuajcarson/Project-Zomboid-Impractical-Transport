@@ -11,7 +11,7 @@ The rules of who decides what are in `CONTRIBUTING.md` ("Merging without the own
 3. `engineer-review`: start the `principal-engineer` agent with the pull request number and nothing about why you think the change is good. Do it before the game test, since a fix means testing again.
 4. `game-test`: `python scripts/gate.py game`, in the background. It takes the keyboard, mouse and screen: outside the agreed hours, ask first or leave it for the night.
 5. With that game still open: start `ux-director` (it films what changed), then `exploratory-tester`. One after the other: they share one game. Then the harness's `cleanup.py`.
-6. A reviewer said no: fix it, push, sync, and ask the same kind of reviewer again. No force pushes. Never record a verdict for a reviewer, and never argue one into a pass. After the second no the gate holds the pull request for the owner.
+6. A reviewer said no: fix it, push, sync, run `gate.py game` again if that left `game-test` open (the open game is the old version), and ask the same kind of reviewer again. No force pushes. Never record a verdict for a reviewer, and never argue one into a pass. After the second no the gate holds the pull request for the owner.
 7. All green: `gh pr merge --auto --merge`. If `Contents/` changed, update a clean main and upload it (`scripts/upload.py`).
 8. Send the owner the GIFs of changed animations. Put what only a person can judge in `docs/human-testing-queue.md` before the merge, not after.
 
