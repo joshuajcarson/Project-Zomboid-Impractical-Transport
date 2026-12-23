@@ -5,11 +5,11 @@ It follows the pattern of the Bicycle and Kick Scooter workshop mods: an **item*
 - `media/scripts/ImpracticalTransport_items.txt`: the items. Their names and tooltips are in `media/lua/shared/Translate/EN/`.
 - `media/scripts/ImpracticalTransport_models.txt`: the models and where the held ones attach to the hand (`Bip01_Prop1`). Placement formula: a model point `p` ends up at `offset + rotate(p)` in the hand's frame (X right, Y forward, Z up in the idle pose). Worn models are skinned to the skeleton instead (`media/clothing`, `media/fileGuidTable.xml`).
 - `media/AnimSets/player/*/*.xml` (idle, movement, run, sprint, the turning folders, actions, climbfence, bumped for the falls, getup): nodes that play only while the Lua's variables say so (`PogoActive`, `PogoTier`, ...). `tools/make_gait_nodes.py` writes all of them; its header explains the variables. The one hand-made node is `bumped/fall_stilts.xml`. Their priorities (80 to 90) stay just below those of the Bicycle mod (100 and up).
-- `media/lua/client/ImpracticalTransport.lua`: sets those variables every tick from the item in hand or on the feet. It also does the endurance drain, the ground table, rain, slips, falls, fences, door frames, stairs, the glide of the skates and their falls in a fight, the noise zombies hear, and blocks aiming while a transport is held. The only thing saved is the best time without falling per ride, in the character's mod data (`ImpracticalTransportBest`): keep its shape, or players lose their records.
+- `media/lua/client/ImpracticalTransport.lua`: sets those variables every tick from the item in hand or on the feet. It also does the endurance drain, the ground table, rain, slips, falls, fences, door frames, stairs, the glide of the skates and their falls in a fight, the noise zombies hear, and blocks aiming while a transport is held. The only thing saved with the character is the best time without falling per ride, in the character's mod data (`ImpracticalTransportBest`): keep its shape, or players lose their records.
 - `media/lua/client/ImpracticalTransportActions.lua`: the game's timed actions that go differently for a rider: putting a transport away, reading, eating and drinking on the move, getting into a car.
 - `media/lua/client/ImpracticalTransportSounds.lua`: what every ride sounds like, and the horn. `ImpracticalTransportOptions.lua`: the sliders on the Mods page of the game's options.
 - `media/lua/server/ImpracticalTransportEndurance.lua`: takes the endurance a ride costs.
-- `media/lua/server/ImpracticalTransportLoot.lua` and `ImpracticalTransportPlaced.lua`: where the items are found ([docs/design/acquisition.md](../design/acquisition.md)).
+- `media/lua/server/ImpracticalTransportLoot.lua` and `ImpracticalTransportPlaced.lua`: where the items are found ([docs/design/acquisition.md](../design/acquisition.md)). The second one saves which places are done in the world's mod data (`ImpracticalTransportPlaced`): with another name every place would get its item again.
 - `media/scripts/ImpracticalTransport_sounds.txt`: the sounds, made by `tools/make_sounds.py`. An event in the nodes sets `RideStep` at the right moment of each clip and the client Lua plays the sound.
 
 **Speed** comes only from which clip plays: the travel is baked into the clip's `Translation_Data` track. Each gait has slower clips (tiers), and the Lua picks the tier from tiredness, ground and whatever slows vanilla walking. Playback speed variables do nothing ([docs/research/engine-notes.md](../research/engine-notes.md)).
@@ -48,7 +48,8 @@ A pose offset given to `Bip01` is in the frame of its parent `Dummy01`, which is
 | `terrain_classes.py` | which floor tiles the Lua's ground table matches; run it after editing the table |
 | `loot_vanilla_report.py` | vanilla loot weights next to ours |
 | `gate.py` | records on GitHub what a commit has passed; `main` requires it |
-| `check_repo.py`, `check_assets.py`, `package.py` | static checks, game-asset leak check, release folder |
+| `check_repo.py`, `check_assets.py` | static checks, game-asset leak check |
+| `package.py`, `upload.py` | release folder, upload to the Workshop ([release.md](release.md)) |
 
 The bot's own commands are in `scripts/smoke_bot.lua`, each with a comment.
 
