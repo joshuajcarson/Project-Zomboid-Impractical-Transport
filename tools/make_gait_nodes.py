@@ -3,7 +3,7 @@
 A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); actions (laid
 over the others while the rider reads or eats). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
-"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from); the rest are the engine's own.
+"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), TrikePushed and TrikePushing ("walk" or "Run"); the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib
 PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets/player"
@@ -72,6 +72,12 @@ for name, t in TRANSPORTS.items():
             for level, tier in tiers:
                 stem = f"coast_{low}{'_run' if gait else ''}"
                 write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20)
+
+# A friend pushes a tricycle. The rider needs no key: a clip carries whoever plays it, also in the idle state.
+for state in ("idle", *STATES):
+    for gait in ("walk", "Run"):
+        write(state, f"pushed_trike_{gait.lower()}", f"Bob_TrikePushed{gait.replace('walk', '')}", {"TrikeActive": True, "TrikePushed": gait}, SPECIAL, 0.25)
+        if state != "idle": write(state, f"push_trike_{gait.lower()}", f"Bob_TrikePush{gait.replace('walk', '')}", {"isMoving": True, "TrikePushing": gait}, SPECIAL, 0.25)
 
 for name, (lands_on, hit) in FALLS.items():      # the events are the ones of the game's own fall nodes: the engine waits for them
     write("bumped", f"fall_{name.lower()}", f"Bob_{name}Fall", {"RideFall": name, "BumpDone": False, "BumpFall": True}, RIDE, 0.10, once=True,

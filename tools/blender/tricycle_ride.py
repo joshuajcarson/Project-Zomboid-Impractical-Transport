@@ -1,4 +1,5 @@
-"""The tricycle's clips: Bob_TrikeRide{,Run}{,T1,T2}, Bob_TrikeIdle, Bob_TrikeMount, Bob_TrikeDismount, Bob_TrikeSlip.
+"""The tricycle's clips: Bob_TrikeRide{,Run}{,T1,T2}, Bob_TrikeIdle, Bob_TrikeMount, Bob_TrikeDismount, Bob_TrikeSlip,
+Bob_TrikePushed{,Run} (a friend pushes) and Bob_TrikePush{,Run} (that friend).
   blender -b -P tools/blender/tricycle_ride.py       (then look at them: tools/blender/pose_preview.py)
 The rider sits on the saddle of tools/blender/tricycle.py, which stands at the world origin; the feet go round a circle about the front hub (the model has no
 pedals: they would not turn with the feet)."""
@@ -18,9 +19,9 @@ SEAT_LIFT = (at(Vector(tricycle.SEAT)).z + 0.05 * METRE) - rig.hip_z            
 REAR_AXLE = at((0.0, -0.22, 0.11))
 
 
-def pose(phase, tip=0.0, torso=0.0):
+def pose(phase, tip=0.0, torso=0.0, feet_out=None):
     """phase: pedal angle in turns, the right pedal is ahead at 0. tip: degrees the tricycle and rider pitch back about the rear axle (front wheel up);
-    torso: extra degrees the rider's upper body tilts back."""
+    torso: extra degrees the rider's upper body tilts back; feet_out: the feet are off the pedals and stuck out, swinging at this phase."""
     tipped = lean(rig.pitch_axis, -tip); body = tipped @ lean(rig.pitch_axis, LEAN - torso)
     turn = rig.turn(body)
     T = lambda v: REAR_AXLE + tipped @ (v - REAR_AXLE)                          # a point of the tricycle or rider after the tip
@@ -29,6 +30,7 @@ def pose(phase, tip=0.0, torso=0.0):
         ang = -2 * math.pi * (phase + (0.0 if lr == "R" else 0.5))              # clockwise seen from the rider's right: the top of the circle moves forward
         pedal = (-sgn * (tricycle.PEDAL_X + 0.02), tricycle.HUB[1] + tricycle.CRANK * math.cos(ang), tricycle.HUB[2] + tricycle.CRANK * math.sin(ang) + 0.02)
         grip = T(at((-sgn * tricycle.GRIP[0], tricycle.GRIP[1], tricycle.GRIP[2])))
+        if feet_out is not None: pedal = (-sgn * 0.30, 0.52, 0.30 + 0.05 * math.sin(2 * math.pi * (feet_out + (0.0 if lr == "R" else 0.5))))
         rig.leg(lr, T(at(pedal)) + up * rig.ankle, body @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), turn)
         rig.arm(lr, grip - rig.grip(lr, turn), body @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), turn)
     rig.hold_props(rig.turn(tipped))
@@ -38,6 +40,25 @@ def pose(phase, tip=0.0, torso=0.0):
 for gait, frames in CYCLE.items():
     ride = {f: pose(f / frames) for f in range(frames + 1)}
     for tier, factor in TIERS.items(): write_clip(f"Bob_TrikeRide{gait}{tier}", ride, frames, travel(SPEED[gait], frames) * factor)
+
+# A friend pushes: the rider sits back with the feet in the air and lets it happen, much faster than the pedals ever go. Both clips of a gait travel alike.
+PUSH_SPEED, PUSH_CYCLE = {"": 1.9, "Run": 3.0}, {"": 24, "Run": 18}      # tiles/s; frames per stride cycle of the friend
+def pusher(phase, stride):
+    """Bent over the tricycle, arms out straight against the rider's back, long steps from the hips."""
+    a = 2 * math.pi * phase; body = lean(up, 5 * math.cos(a)) @ lean(rig.pitch_axis, 30); turn = rig.turn(body)
+    rig.start(rig.pelvis - fwd * 0.10 - up * (0.045 + 0.012 * math.cos(2 * a)), turn)
+    for lr, sgn, late in (("L", 1, 0.0), ("R", -1, 0.5)):
+        own = 2 * math.pi * (phase + late)                                       # farthest back at 0, through the air until half a turn, then planted
+        foot = fwd * (-0.12 - stride * math.cos(own)) + side * sgn * 0.07 + up * (rig.ankle + 0.10 * max(0.0, math.sin(own)))
+        rig.leg(lr, foot, fwd + side * sgn * 0.1, rig.turn(lean(rig.pitch_axis, 30 * max(0.0, math.cos(own - 0.6)))))
+        rig.arm(lr, fwd * 0.42 + side * sgn * 0.11 + up * 0.60, side * sgn * 0.6 - up * 0.8)
+    rig.look_up(24); rig.props_in_hand()
+    return rig.local_pose()
+for gait, frames in PUSH_CYCLE.items():
+    distance = travel(PUSH_SPEED[gait], frames)
+    shake = lambda f: math.sin(2 * math.pi * 3 * f / frames)
+    write_clip(f"Bob_TrikePushed{gait}", {f: pose(0.0, tip=1.5 + 1.2 * shake(f), torso=8, feet_out=f / frames) for f in range(frames + 1)}, frames, distance)
+    write_clip(f"Bob_TrikePush{gait}", {f: pusher(f / frames, 0.22 if gait == "" else 0.27) for f in range(frames + 1)}, frames, distance)
 
 # slip: the feet spin, rider and tricycle tip back and settle; no travel
 bump = lambda f: math.sin(math.pi * f / 24) ** 2

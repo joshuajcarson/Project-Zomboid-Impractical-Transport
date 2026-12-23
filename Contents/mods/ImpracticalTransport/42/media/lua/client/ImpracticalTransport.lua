@@ -97,6 +97,7 @@ local TIER_SPEED = { ["0"] = 1.0, ["1"] = 0.6, ["2"] = 0.3, ["3"] = 2.6, ["4"] =
 local STUMBLE_COOLDOWN_SECONDS = 20
 local DISTRACTED_RISK = 3       -- slips and falls while reading, eating or drinking, against the plain chance
 local BONK_ENDURANCE = 0.1      -- what a door frame costs a rider on stilts; a real fall costs fallEndurance
+local PUSHED_RISK = { walk = 6, Run = 25 }      -- a tricycle is not made for the speed a friend gives it
 local WINDED_RISK = 4           -- an exhausted rider slips and falls this many times more often on top of the plain chance
 
 local function say(player, text) HaloTextHelper.addBadText(player, getText("IGUI_ImpracticalTransport_" .. text)) end
@@ -250,7 +251,7 @@ Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new cha
 -- Our anim variables reach the other players through the engine: it sends those on its sync list whenever they are set, to whoever is near. So set them only
 -- when they change, and repeat them now and then for players who came near later.
 local RESEND_SECONDS = 5
-addVariableToSyncList("RideFall")
+for _, variable in ipairs({ "RideFall", "TrikePushed", "TrikePushing" }) do addVariableToSyncList(variable) end
 for _, profile in pairs(PROFILES) do
     for _, variable in ipairs({ "Active", "Tier", "Transition", "Stall", "Coast", "CoastGait" }) do addVariableToSyncList(profile.name .. variable) end
 end
@@ -531,13 +532,48 @@ end
 -- Random slips and falls: rarer for fit riders, much likelier once winded; never while mounting, and no second fall within the cooldown.
 local function rollAccidents(player, rider, profile, ride)
     if ImpracticalTransport.calm or rider.mountUntil then return end
-    local risk = (1 + (1 - ride.endurance) * WINDED_RISK) * ride.ground.stumble * (isDistracted(player) and DISTRACTED_RISK or 1) * ride.seconds
+    local risk = (rider.pushed and PUSHED_RISK[rider.pushed] or 1) * (1 + (1 - ride.endurance) * WINDED_RISK) * ride.ground.stumble * (isDistracted(player) and DISTRACTED_RISK or 1) * ride.seconds
     if profile.slip and not rider.slipUntil and accident(rate(profile, "slip", ride.gait) * risk) then
         ImpracticalTransport.slip(player, profile)
     end
     if getTimestampMs() < rider.stumbleAfter then return end
     local chance = rate(profile, "stumble", ride.gait) * risk * (1.5 - ride.fitness * 0.1) * (bushNear(player) and BUSH_STUMBLE or 1)
     if accident(chance) then ImpracticalTransport.stumble(player, profile) end
+end
+
+-- A friend can push a tricycle: walk or run at its back. Everyone works out their own part from what they see: the friend that they push, which others learn
+-- through TrikePushing, and the rider that somebody who pushes is right behind.
+local PUSH_REACH = { from = 0.1, to = 1.1, aside = 0.5 }      -- where the friend is, in tiles behind the rider
+local PUSH_LOST = { from = -0.3, to = 1.8, aside = 0.8 }      -- and how far off they may get before it is over: positions of others arrive late
+local function behind(rider, friend, reach)
+    local dx, dy = rider:getForwardDirectionX(), rider:getForwardDirectionY()
+    local x, y = rider:getX() - friend:getX(), rider:getY() - friend:getY()
+    local ahead, aside = x * dx + y * dy, math.abs(x * dy - y * dx)
+    return rider:getZ() == friend:getZ() and ahead > reach.from and ahead < reach.to and aside < reach.aside
+        and dx * friend:getForwardDirectionX() + dy * friend:getForwardDirectionY() > 0.7
+end
+local function findOther(player, matches)
+    local others = isClient() and getOnlinePlayers()
+    for i = 0, others and others:size() - 1 or -1 do
+        local other = others:get(i)
+        if other ~= player and matches(other) then return other end
+    end
+end
+local function updatePushing(player, rider, isRiding)
+    local gait = not isRiding and player:isPlayerMoving() and not isDown(player) and (player:isRunning() and "Run" or "walk") or ""
+    local reach = rider.pushing and PUSH_LOST or PUSH_REACH
+    rider.pushing = gait ~= "" and findOther(player, function(other) return other:getVariableBoolean("TrikeActive") and behind(other, player, reach) end) ~= nil
+    set(player, "TrikePushing", rider.pushing and gait or "")
+end
+local function updatePushed(player, rider)
+    local reach, gait = rider.pushed and PUSH_LOST or PUSH_REACH, nil
+    findOther(player, function(other)
+        local pushes = other:getVariableString("TrikePushing")
+        if (pushes == "walk" or pushes == "Run") and behind(player, other, reach) then gait = pushes; return true end
+    end)
+    if gait ~= rider.pushed then log("pushed %s", tostring(gait)) end
+    rider.pushed = gait
+    set(player, "TrikePushed", gait or "")
 end
 
 -- Everything this tick's pace, drain and risks depend on.
@@ -561,7 +597,10 @@ Events.OnPlayerUpdate.Add(function(player)
     updateStreak(player, rider)
     local ridden = ImpracticalTransport.getRide(player)
     set(player, "RideFall", ridden and ridden.name or "")      -- before the fall, whoever causes it: a held ride counts as over as soon as the rider is down
-    if not updateRiding(player, rider, profile) then rider.square = nil; return end
+    local isRiding = updateRiding(player, rider, profile)
+    updatePushing(player, rider, isRiding)
+    if isRiding and profile.name == "Trike" and not rider.mountUntil then updatePushed(player, rider) else rider.pushed = nil; set(player, "TrikePushed", "") end
+    if not isRiding then rider.square = nil; return end
     if rider.slipUntil and getTimestampMs() > rider.slipUntil then
         rider.slipUntil = nil
         set(player, profile.name .. "Stall", false)
@@ -574,11 +613,11 @@ Events.OnPlayerUpdate.Add(function(player)
 
     local ride = readRide(player, rider, profile)
     set(player, profile.name .. "Tier", ride.tier)
-    if not player:isPlayerMoving() then rider.noiseAt = nil; return end
+    if not player:isPlayerMoving() and not rider.pushed then rider.noiseAt = nil; return end
     rider.streak = (rider.streak or 0) + ride.seconds
     if profile.strides and not rider.mountUntil then strideOver(player) end
     logPace(player, rider, profile, ride)
     if profile.noise then updateNoise(player, rider, profile.noise, ride.ground.paved) end
-    drainEndurance(player, profile, ride)
+    if not rider.pushed then drainEndurance(player, profile, ride) end
     rollAccidents(player, rider, profile, ride)
 end)
