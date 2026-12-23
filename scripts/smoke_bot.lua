@@ -214,6 +214,12 @@ commands.smokeslip = function(p, a)
     return true, "slip"
 end
 
+-- smokeset|variable|value: set an anim variable, to play what needs a second player (TrikePushed, TrikePushing); no value = ""
+commands.smokeset = function(p, a)
+    p:setVariable(a.a, a.b or "")
+    return true, a.a .. "=" .. p:getVariableString(a.a)
+end
+
 -- smokescan|radius: count the ground types (as the mod classifies them) and bushes or trees around the player and log the first square of each as "SCAN <type> n=<count> first=<x>,<y>"
 commands.smokescan = function(p, a)
     local r = tonumber(a and a.a) or 40

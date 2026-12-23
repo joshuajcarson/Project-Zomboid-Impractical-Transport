@@ -3,7 +3,7 @@
 A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it); actions (laid
 over the others while the rider reads or eats). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
-"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall); the rest are the engine's own.
+"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall), TrikePushed and TrikePushing ("walk" or "Run"; the friend also "heave"), TrikeLetGo (the friend has let go); the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib
 PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets/player"
@@ -26,14 +26,15 @@ LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
 NOTHING = ("Bip01_DressBack",)      # a node limited to this bone leaves the pose below it as it is
 
 
-def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None):
+def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True):
     """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number)}; events: (name, "Start", "End" or a share of the clip, value);
-    spin: the clip turns the rider; bones: the only bones the clip moves."""
+    spin: the clip turns the rider; bones: the only bones the clip moves; twists=False: the chest does not turn towards where the character wants to go."""
     lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority}</m_ConditionPriority>"]
     if spin: lines += ["<m_DeferredBoneName>Bip01</m_DeferredBoneName>", "<m_deferredBoneAxis>Z</m_deferredBoneAxis>", "<m_useDeferedRotation>true</m_useDeferedRotation>"]
     elif not once: lines.append("<m_deferredBoneAxis>Y</m_deferredBoneAxis>")      # the axis along which the clip carries the rider
     if once: lines.append("<m_Looped>false</m_Looped>")
     if spin or not once: lines.append("<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>")
+    if not twists: lines.append("<m_maxTorsoTwist>0.00</m_maxTorsoTwist>")
     if speed: lines.append(f"<m_SpeedScale>{speed:.2f}</m_SpeedScale>")
     lines.append(f"<m_BlendTime>{blend:.2f}</m_BlendTime>")
     for variable, value in conditions.items():
@@ -72,6 +73,20 @@ for name, t in TRANSPORTS.items():
             for level, tier in tiers:
                 stem = f"coast_{low}{'_run' if gait else ''}"
                 write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20)
+
+# A friend pushes a tricycle. The rider needs no key: a clip carries whoever plays it, also in the idle state.
+for state in ("idle", *STATES):
+    for gait in ("walk", "Run"):
+        write(state, f"pushed_trike_{gait.lower()}", f"Bob_TrikePushed{gait.replace('walk', '')}", {"TrikeActive": True, "TrikePushed": gait}, SPECIAL, 0.25)
+        write(state, f"push_trike_{gait.lower()}", f"Bob_TrikePush{gait.replace('walk', '')}", {"TrikePushing": gait}, SPECIAL, 0.25, twists=False)      # in idle: the keys are released, the tricycle still rolls
+    if state != "idle": write(state, "push_trike_heave", "Bob_TrikeHeave", {"isMoving": True, "TrikePushing": "heave"}, SPECIAL, 0.25, twists=False)
+# On the rider's screen the friend is held in place, but the game wants to turn them back to where the network has them: no turning clip over the push, no twisted back.
+for state in ("turning", "turningMovement180"):
+    for push, clip in (("walk", "Bob_TrikePush"), ("Run", "Bob_TrikePushRun"), ("heave", "Bob_TrikeHeave")):
+        write(state, f"push_trike_{push.lower()}", clip, {"TrikePushing": push}, SPECIAL, 0.10, bones=NOTHING, twists=False)
+# A friend who lets go stands there until their true place has arrived.
+for state in ("idle", *STATES): write(state, "let_go_trike", "Bob_Idle", {"TrikeLetGo": True}, TRANSITION, 0.25, twists=False)
+for state in ("turning", "turningIdle180", "turningMovement180"): write(state, "let_go_trike", "Bob_Idle", {"TrikeLetGo": True}, TRANSITION, 0.10, bones=NOTHING, twists=False)
 
 for name, (lands_on, hit) in FALLS.items():      # the events are the ones of the game's own fall nodes: the engine waits for them
     write("bumped", f"fall_{name.lower()}", f"Bob_{name}Fall", {"RideFall": name, "BumpDone": False, "BumpFall": True}, RIDE, 0.10, once=True,

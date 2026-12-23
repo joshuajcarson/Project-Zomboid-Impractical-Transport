@@ -9,12 +9,29 @@ Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood dayca
 - **Left as it is:** a save whose old mark was already lost gets one more item, once. Nothing removes extra items: they could be a player's. When a player takes the item and the game dies after the player was saved but before the chunk was, it is there again, as with everything in the game.
 - **Check:** `check_placed` counts at the daycare, leaves until the chunk is unloaded, and counts again. `stage_server` deletes that chunk of the test save (`map/1000/1439.bin`) before each boot and the game makes it anew, so nothing has to be cleaned by hand. Seeing a kill and a restart therefore needs a second boot without that line.
 
+## A friend pushes the tricycle (branch `claude/trike-push`)
+
+- **How it works:** walk or run at the back of somebody's tricycle. The friend's game decides who is behind whom, because positions of others arrive about half a second late: the first version let the rider's game judge, and the friend walked through the tricycle before it noticed. The friend heaves on the spot until the tricycle rolls.
+- **The rider's screen, seen with two players:** the friend stays 0.7 tiles behind, hands on the rider's shoulders, walking (about 2.2 tiles a second) and running (3.3). The rider's game has to place the friend with `setForceX`/`setForceY`, because the next update undoes `setX` and the friend froze where they started; and to turn them with `setTargetAndCurrentDirection`, or they face the place the network still has them at and push backwards. The game then keeps starting its turn-round clip over the push, so the friend has nodes in `turning` and `turningMovement180` that leave the pose alone. The push nodes also set `m_maxTorsoTwist` to 0, or the chest turns towards that old place.
+- **The owner's look at the first GIFs:** the friend's raised arms were a zombie's, and the rider's toes stood at an impossible angle. The hands are on the shoulders now, and feet off the pedals follow the shin. The arms had been too high because `look_up` came after `arm`: the shoulders hang off the neck, so the head goes first.
+- **After the UX review, which filmed the friend's own screen as well:** there the hands had pushed air, the friend sank into the rider at the start, and on the rider's screen the arms flew up when a push ended. Now the friend is held at arm's length on their own screen too. "Stopped" arrives long before the last positions do, so the rider's game sends the place where it stopped, and the friend rolls along to it. The rider's game keeps the friend standing (`TrikeLetGo`) until their true place has arrived.
+- **How it ends, filmed in both windows:** the friend lets go (walking and running), walks off to the side, the rider falls, the rider turns away and rolls on for a second. No raised arms in any. A friend who keeps walking after a fall walks through the fallen rider.
+- **After the engineering review:** a sprinting friend pushes at the running pace (the engine clears isRunning in a sprint); a pushed rider cannot slip off the pedals, and falls about once in 45 s of walking pushes and once in 12 s of running ones; empty variables are no longer sent at the start. Seen again with two players: walk, run, sprint, a slip forced during a push, and the three endings.
+- **Second engineering review of the rework:** who is pushed is the player itself, not a name, so a push cannot jump to the next tricycle; a second friend taking over frees the first; the friend is never moved into furniture or off a roof. Two friends at once and two tricycles in line are read from the code, not seen.
+- **Not checked:** a third player's view, a slow curve while pushed, two PCs, sound (row R24 in the human queue). The smoke test has one player: it plays the clips of both sides, not who pushes whom.
+- **Two clients and a server need about 20 GB of free commit memory** (RAM and page file). Without it Windows runs dry and the server dies. Check before starting a second client.
+
 ## Merging without the owner (2026-12-22)
 The owner wants pull requests to merge without them, with independent reviews, and to be asked rarely. They agreed to the merge rules now in `CONTRIBUTING.md`.
 - **Gate on the owner's PC** (`scripts/gate.py`) because the game cannot run on GitHub, and Claude's hosted review and approvals need a Team or Enterprise plan. The reviewers record commit statuses, `main` requires them. Later perhaps: the engineering review as a GitHub Action.
 - **A required approval on GitHub was no use:** the pull requests come from the owner's account, which cannot approve its own.
 - **The UX director compares with the base game** (owner's idea): `film_vanilla.py` records a bat swing, a fence, falling over it.
 - Tests take the keyboard and the screen, so they run in agreed hours; the weekly round (`.claude/skills/maintenance`) is a scheduled task of the desktop app.
+
+## First tidiness round (2026-12-23)
+The `principal-engineer` read the whole repo (weekly round, steps 3 and 4). Fixed: `check_repo.py` looks the vanilla names up in the installed game (#38); an unread file, the typed-in game paths and the dev setup (#39); docs that described an old state (#42). The rest are issues labelled `tooling`.
+- **Speeds in the README** are now those of the last game test, on dirt (walking 2.02 tiles/s). The old shares were taken against an earlier, slower reading of the same walk (about 1.45).
+- **A heavy pack does not slow a ride** (measured 2026-11-04, below); the README said it did. Whether it should is open in #51.
 
 ## Falls, a personal best and a push for the tricycle (2026-12-22)
 Branch `claude/funny-falls`.

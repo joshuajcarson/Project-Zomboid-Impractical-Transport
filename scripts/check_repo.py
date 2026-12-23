@@ -1,6 +1,7 @@
 """Repo checks that need no game (run by CI and before every push):
   python scripts/check_repo.py
-XML well-formed, Lua compiles (Lua 5.1 through lupa), .X files have the DirectX header, every anim node names a clip that exists, no conflict markers, and the mod's items point at textures that exist. Exit 0 = pass."""
+XML well-formed, Lua compiles (Lua 5.1 through lupa), .X files have the DirectX header, every anim node names a clip that exists, no conflict markers, and the mod's items point at textures that exist. Where the game is installed
+(so not on CI) also that it still has every clip and loot list we use by name: a Zomboid update that renames one breaks us without an error. Exit 0 = pass."""
 import ast, pathlib, re, subprocess, sys
 import xml.etree.ElementTree as ET
 import check_assets
@@ -30,7 +31,8 @@ for f in [*ROOT.glob("scripts/*.py"), *ROOT.glob("tools/**/*.py")]:
     try: ast.parse(f.read_text(encoding="utf-8"))
     except SyntaxError as e: bad(f"{f.relative_to(ROOT)}: Python syntax error line {e.lineno}")
 
-clips = {f.stem for f in (MEDIA / "anims_X").rglob("*.X")} | {"Bob_FallLanding_HeavyFall", "Bob_GetUp_Front", "Bob_IdleReadBook", "Bob_IdleEating1Hand", "Bob_DrinkFromBottle"}      # these are the game's own, referenced by name only
+VANILLA_CLIPS = {"Bob_FallLanding_HeavyFall", "Bob_GetUp_Front", "Bob_IdleReadBook", "Bob_IdleEating1Hand", "Bob_DrinkFromBottle", "Bob_Idle"}      # the game's own, referenced by name only
+clips = {f.stem for f in (MEDIA / "anims_X").rglob("*.X")} | VANILLA_CLIPS
 for f in (MEDIA / "anims_X").rglob("*.X"):
     f.read_text(encoding="latin-1").startswith("xof 0303txt") or bad(f"{f.relative_to(ROOT)}: not a text DirectX file")
 for f in (MEDIA / "AnimSets").rglob("*.xml"):
@@ -49,9 +51,19 @@ for f in (MEDIA / "scripts").glob("*.txt"):
 loot = (MEDIA / "lua/server/ImpracticalTransportLoot.lua").read_text(encoding="utf-8")
 known_lists = {l.strip() for l in (ROOT / "scripts/loot_list_names.txt").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}
 our_items = set(re.findall(r"^\s*item\s+(\w+)", (MEDIA / "scripts/ImpracticalTransport_items.txt").read_text(encoding="utf-8"), re.M))
-for lst, body in re.findall(r"^    (\w+) = \{(.*)\},?\s*$", loot, re.M):
+our_lists = re.findall(r"^    (\w+) = \{(.*)\},?\s*$", loot, re.M)
+for lst, body in our_lists:
     lst in known_lists or bad(f"ImpracticalTransportLoot.lua: list {lst} is not in scripts/loot_list_names.txt")
     for item in re.findall(r"(\w+) = [\d.]+", body): item in our_items or bad(f"ImpracticalTransportLoot.lua: item {item} is not in ImpracticalTransport_items.txt")
+
+# The same names, looked up in the game itself.
+if check_assets.GAME.is_dir():
+    media = check_assets.GAME / "media"
+    game_clips = {f.stem.lower() for f in (media / "anims_X").rglob("*")}
+    game_lists = set(re.findall(r"^\t(\w+)\s*=\s*\{", (media / "lua/server/Items/ProceduralDistributions.lua").read_text(encoding="utf-8", errors="ignore"), re.M))
+    for clip in sorted(VANILLA_CLIPS): clip.lower() in game_clips or bad(f"the installed game has no clip {clip}, which our anim nodes play")
+    for lst, _ in our_lists: lst in game_lists or bad(f"the installed game has no loot list {lst}, which ImpracticalTransportLoot.lua fills")
+else: print(f"no game at {check_assets.GAME} (set PZ_DIR): not compared with the game's files")
 
 problems += check_assets.repo_problems()
 

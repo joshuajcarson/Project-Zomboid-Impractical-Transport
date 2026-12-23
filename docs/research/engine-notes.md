@@ -1,6 +1,6 @@
 # Project Zomboid engine notes (B42.21) for Impractical Transport
 
-Method: "read class X" means I disassembled `projectzomboid.jar` (game 42.21, `Core.gameVersion`) read-only with a Python/jawa script in `C:\Users\joshu\AppData\Local\Temp\claude\pz\` (`jdis.py`, `cp.py`, `users.py`) and read game files under `media\`. No game, server or Blender was touched. Web sources are named where used; pzwiki.net and projectzomboid.com/modding javadocs returned HTTP 403, so web evidence is thin. Labels: CONFIRMED (read from class/file), LIKELY (inferred from code), UNVERIFIED.
+Method: "read class X" means I disassembled `projectzomboid.jar` (game 42.21, `Core.gameVersion`) read-only with throwaway Python scripts (not kept; `javap -c -p` from any JDK shows the same) and read game files under `media\`. No game, server or Blender was touched. Web sources are named where used; pzwiki.net and projectzomboid.com/modding javadocs returned HTTP 403, so web evidence is thin. Labels: CONFIRMED (read from class/file), LIKELY (inferred from code), UNVERIFIED.
 
 ## Ranked summary (most time-saving first)
 
