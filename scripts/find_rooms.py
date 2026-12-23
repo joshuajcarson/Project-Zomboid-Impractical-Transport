@@ -1,7 +1,8 @@
 """List rooms by name substring from the game's map files (read only): python scripts/find_rooms.py <substring> ...      e.g. toy sport"""
-import pathlib, re, struct, sys
+import re, struct, sys
+from check_assets import GAME
 
-MAP = pathlib.Path(r"C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid\media\maps\Muldraugh, KY")
+MAP = GAME / "media/maps/Muldraugh, KY"
 CELL = 256      # squares per side of a map cell, one .lotheader and one .lotpack each
 
 
