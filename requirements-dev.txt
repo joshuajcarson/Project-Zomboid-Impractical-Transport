@@ -1,1 +1,2 @@
 lupa>=2.0
+pillow      # package.py (so upload.py too), shoot.py, make_preview.py
