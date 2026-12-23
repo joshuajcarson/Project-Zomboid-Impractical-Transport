@@ -177,7 +177,7 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 
 | Claim | Where |
 |---|---|
-| Paces | Rides: `speed` in `PROFILES` (0.86, 0.58, 0.46, 0.55; skates on dirt 0.7 tiles a second). Walking with real keys: 1.99 and 2.43, skates on pavement 2.08 (journal, 2026-11-04). The README's 60, 35 and 25% compare with the test bot's slow walk of about 1.5 and are too kind (#51) |
+| Paces | Rides: `speed` in `PROFILES` (0.86, 0.58, 0.46, 0.55; skates on dirt 0.7 tiles a second). Walking with real keys: 1.99 and 2.43, skates on pavement 2.08 (journal, 2026-11-04). |
 | Falls: somersault, backwards, like a tree, side splits | journal, "Falls, a personal best"; `tools/blender/falls.py` |
 | Three times as likely to fall while reading; the fall ends it | `DISTRACTED_RISK`; `stumble` clears the action |
 | Zombies hear the pogo from 30 tiles, the horn from as far as a car's | `noise.radius`; `HORN_NOISE` = 150 |
