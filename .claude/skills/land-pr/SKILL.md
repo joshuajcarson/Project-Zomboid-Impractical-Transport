@@ -1,0 +1,18 @@
+---
+name: land-pr
+description: Take a finished change in this repo from commit to merged on main, and to the Workshop, through the game test and the independent reviewers, without the owner. Use whenever work on a branch is done and should be merged.
+---
+# Land a pull request
+
+The rules of who decides what are in `CONTRIBUTING.md` ("Merging without the owner").
+
+1. Merge `origin/main` into the branch, run the static checks, commit, push, open the pull request.
+2. `python scripts/gate.py sync`: settles what this change does not need. The rest is still to do. Run it again after every push.
+3. `engineer-review`: start the `principal-engineer` agent with the pull request number and nothing about why you think the change is good. Do it before the game test, since a fix means testing again.
+4. `game-test`: `python scripts/gate.py game`, in the background. It takes the keyboard, mouse and screen: outside the agreed hours, ask first or leave it for the night.
+5. With that game still open: film what changed (`check_visuals.py`), then start `ux-director`, then `exploratory-tester`. One after the other: they share one game. Then the harness's `cleanup.py`.
+6. A reviewer said no: fix it, push, sync, and ask the same kind of reviewer again. Never record a verdict for a reviewer, and never argue one into a pass. After the second no the gate holds the pull request for the owner.
+7. All green: `gh pr merge --auto --merge`. If `Contents/` changed, update a clean main and upload it (`scripts/upload.py`).
+8. Send the owner the GIFs of changed animations. Put what only a person can judge in `docs/human-testing-queue.md` before the merge, not after.
+
+`owner` pending: tell the owner the one question and go on with other work. Only their yes in chat allows `gate.py record owner pass "<what they said yes to>"`.
