@@ -399,6 +399,7 @@ local function updateLostClips(player, rider, profile, tier)
     if not stuckIn or stuckIn ~= rider.stuckIn then rider.stuckIn = stuckIn; return end
     rider.stuckIn = nil
     if isDown(player) then      -- without its clip a fall never ends: from now on the game's own takes over
+        if rider.lost[profile.name .. "Fall"] then return end
         rider.lost[profile.name .. "Fall"] = true
     elseif player:isPlayerMoving() and not rider.climb then
         rider.lost[profile.name .. tier] = true
@@ -416,7 +417,7 @@ local function updateStreak(player, rider)
     local seconds = math.floor(rider.streak)
     rider.streak = nil
     if seconds < STREAK_SECONDS then return end
-    local text = seconds < 120 and getText("IGUI_ImpracticalTransport_StreakSeconds", seconds) or getText("IGUI_ImpracticalTransport_StreakMinutes", math.floor(seconds / 60), seconds % 60)
+    local text = seconds < 120 and getText("IGUI_ImpracticalTransport_StreakSeconds", tostring(seconds)) or getText("IGUI_ImpracticalTransport_StreakMinutes", tostring(math.floor(seconds / 60)), tostring(seconds % 60))
     local saved = player:getModData()
     saved.ImpracticalTransportBest = saved.ImpracticalTransportBest or {}
     local best = saved.ImpracticalTransportBest[rider.kind]
@@ -426,7 +427,7 @@ local function updateStreak(player, rider)
         if best then text = text .. " " .. getText("IGUI_ImpracticalTransport_PersonalBest") end
     end
     HaloTextHelper.addGoodText(player, text)
-    log("streak %d best %s", seconds, tostring(best))
+    log("streak %d best %s: %s", seconds, tostring(best), text)
 end
 
 -- Notices a worn ride being put on, and the item of a dismount being gone: that ends the clip, and from the stilts the rider still has to get up from the ground.
@@ -568,7 +569,7 @@ Events.OnPlayerUpdate.Add(function(player)
     if not ridden then rider.streak = nil end      -- a fall on foot ends no ride
     updateStreak(player, rider)
     if profile and isDown(player) then updateLostClips(player, rider, profile) end
-    set(player, "RideFall", ridden and not rider.lost[ridden.name .. "Fall"] and ridden.name or "")      -- before the fall, whoever causes it: a held ride counts as over as soon as the rider is down
+    if ridden or rider.sent.RideFall then set(player, "RideFall", ridden and not rider.lost[ridden.name .. "Fall"] and ridden.name or "") end      -- before the fall, whoever causes it: a held ride counts as over as soon as the rider is down
     if not updateRiding(player, rider, profile) then rider.square = nil; return end
     if rider.slipUntil and getTimestampMs() > rider.slipUntil then
         rider.slipUntil = nil

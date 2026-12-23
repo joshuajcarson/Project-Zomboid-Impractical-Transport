@@ -132,7 +132,8 @@ def check_streak():
     """A fall tells how long the rider had kept going; the best is kept with the character, on the server too."""
     def fall():
         start = len(game.log()); game.bot("smokestumble"); time.sleep(8)
-        told = re.search(r"ImpracticalTransport streak (\d+) best (\w+)", game.log()[start:]) or fail("a fall did not tell the time without falling")
+        told = re.search(r"ImpracticalTransport streak (\d+) best (\w+): (.*)", game.log()[start:]) or fail("a fall did not tell the time without falling")
+        told[3].startswith(f"{told[1]} seconds") or fail(f"the time without falling reads badly: {told[3]}")
         return int(told[1]), told[2]
     with game.riding("RollerSkates"):
         game.bot("smokestumble"); time.sleep(8)      # a clean start
@@ -203,7 +204,9 @@ def check_stilts(walking):
     game.bot("smokenode", 4000); start = len(game.log())
     with game.riding("Stilts"):
         expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
-        ride_speed("Stilts", walking, 0.7); start = len(game.log())
+        ride_speed("Stilts", walking, 0.7)
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(8); expect_log(start, "fall_stilts/Bob_FallLanding_HeavyFall", "the stilts' fall clip never played")
+        start = len(game.log())
     began = {node: int(t) for t, node in reversed(re.findall(r"NODE \d+ t=(\d+) (\S+?)/", game.log()[start:]))}      # when each node first played
     down = (began.get("getup_stilts", 0) - began.get("dismount_stilts", 0)) / 1000; print(f"off the stilts in {down:.1f} s, then up from the ground")
     1.9 < down < 4 or fail("getting off the stilts was cut short, or did not go down to the ground and up again")

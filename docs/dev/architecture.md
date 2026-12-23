@@ -62,7 +62,7 @@ Traps
 - A tester's name can be in the game once: restart a client only after the old one is closed ("User is already connected"). Two clients with different names do run at once on a 32 GB PC (tight): give the second its own data folder with `PZ_RL_CLIENT_CACHE` and copy `.pzclient/mods` into it.
 - A timed action started from Lua ends at once for an admin; `smokeuse` switches that off. Items only the client knows are refused by the server, and the action with them.
 
-**The lost-animation bug** (the game now and then fails to load a clip, and a rider whose clip is gone is stuck): `smoke_test.py play --lose` makes it happen by removing a clip from the client's copy. `updateLostClips` in the Lua notices it, goes on with another tier's clips or lets the player walk, and logs `lost the animation of <node>`.
+**The lost-animation bug** (the game now and then fails to load a clip, and a rider whose clip is gone is stuck): `smoke_test.py play --lose` makes it happen by removing a clip from the client's copy. `updateLostClips` in the Lua notices it, goes on with another tier's clips or lets the player walk, hands a fall over to the game's own fall, and logs `lost the animation of <node>`.
 
 **Other mods**: `PZ_EXTRA_MODS` (see `smoke_test.py`) loads them next to ours.
 
