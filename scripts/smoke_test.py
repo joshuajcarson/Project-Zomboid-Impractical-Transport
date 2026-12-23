@@ -253,6 +253,15 @@ def check_stride():
         time.sleep(1); x = game.pos()["x"]; x < 8017.8 or fail(f"the stilts did not step over the fence (x={x})")
         game.teleport("dirt_field")
 
+def check_placed():
+    """The tricycle in the Rosewood daycare lies there once, and its mark comes back from the chunk's file with it: the test server is killed, so whatever is not in that file is lost."""
+    square = "local s = getSquare(8002, 11518, 0) if not s then return 'not loaded' end "
+    count = square + "local n, objects = 0, s:getWorldObjects() for i = 0, objects:size() - 1 do if objects:get(i):getItem():getFullType() == 'ImpracticalTransport.Tricycle' then n = n + 1 end end return n .. ' marked ' .. tostring(s:getModData().ImpracticalTransportPlaced)"
+    seen = []
+    for place in ("low_fence", "dirt_field", "low_fence"): game.teleport(place); seen.append(game.server("lua", count)["msg"])
+    game.teleport("dirt_field"); print("placed tricycle: at the daycare, away, back:", seen)
+    seen == ["1 marked true", "not loaded", "1 marked true"] or fail("the placed tricycle is not there exactly once with its mark, before and after its chunk was unloaded")
+
 def check_lost_clip():
     """With --lose, which makes the game's lost-animation bug happen: the ride must go on with another clip."""
     with game.riding("PogoStick"):
@@ -282,7 +291,7 @@ def stage_play():
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
+    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_snow(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")
