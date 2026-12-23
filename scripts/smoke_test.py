@@ -8,7 +8,7 @@ PZ_EXTRA_MODS=<mod folder>;<mod folder> (those with the 42.x folders in them) lo
 Any stage takes --no-static (load the game anyway, to see what it says about missing assets). Stages run in order and stop at the first failure. Exit 0 = pass.
 Stop everything afterwards: python <RL repo>/scripts/cleanup.py"""
 import os, pathlib, re, shutil, subprocess, sys, time
-import game
+import game, pc
 from game import ROOT, RL
 
 MOD_ID = "ImpracticalTransport"
@@ -16,7 +16,8 @@ MOD = ROOT / "Contents/mods" / MOD_ID
 ITEMS = ["PogoStick", "Tricycle", "Unicycle", "RollerSkates", "Stilts"]
 ERR = re.compile(r"ERROR|Exception|WARN.*(script|model|texture)", re.I)
 
-def fail(msg): print("FAIL", msg); sys.exit(1)
+def fail(msg):
+    print("FAIL", msg); pc.NOTE.exists() and print("Probably because of this:", pc.NOTE.read_text(encoding="utf-8")); sys.exit(1)
 
 def static():
     ver = MOD / "42"
@@ -45,7 +46,7 @@ def stage_server():
         for mod_id, folder in {MOD_ID: MOD, **extra_mods()}.items():
             shutil.rmtree(dst / mod_id, ignore_errors=True); shutil.copytree(folder, dst / mod_id)
     from pzrl.launcher import kill_stale, _ps, LOGS
-    kill_stale()
+    kill_stale(); pc.start_watch()
     (RL / ".pzdata/Saves/Multiplayer/rl/map/1000/1439.bin").unlink(missing_ok=True)      # the daycare's chunk is made anew: check_placed must not see what an earlier run left or took there
     subprocess.run(["powershell", "-NoProfile", "-File", str(RL / "scripts" / "install-mods.ps1"), "-Enable", "RLBridge"], check=True)
     # install-mods.ps1 gets one string from -File, so it cannot take two mods: write the list (';'-separated) ourselves.

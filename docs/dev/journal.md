@@ -2,6 +2,12 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## The PC runs out of memory (2026-12-23)
+Two clients and a server used up what Windows can promise (RAM and page file), and the owner had to restart. The owner asked who looks after that.
+- **Before a test:** `pc.start_watch` in `stage_server` refuses to start below 14 GB free. **While the games are open,** also for the reviewers after the test, a small process closes them below 3 GB and writes why into `previews/low-memory.txt`; it ends when they are gone.
+- **Every week:** `scripts/pc.py` in the maintenance round. It only reports: other programs and worktrees are the owner's.
+- **First numbers** (server just started): 47 of 64 GB of memory free, RAM 6 of 16, disk 370 of 931; ten worktrees, 1.6 GB, eight of them merged.
+
 ## Placed items after a crash (2026-12-23)
 Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood daycare of the test save.
 - **Cause:** the item is saved with its map chunk, the "placed" mark was in the global mod data, which is written only when the whole world is saved. The test server is killed, and its save has no `global_mod_data.bin` at all. The other order (mark saved, chunk lost) lost the item for good.
