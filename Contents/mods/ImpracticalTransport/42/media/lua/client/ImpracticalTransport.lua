@@ -239,7 +239,9 @@ end
 --   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   owed: endurance the ride has cost since the server was last told
 --   streak: seconds of riding since the last fall
---   pushing: the name of the rider this player pushes, nil for none; pushes: whether that rider rolls already; pushed: the gait a friend pushes this player at, nil for none
+--   pushing: the name of the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
+--   pushUntil, rollTo: they let go, and stay with the tricycle until then or that place
+--   pushed: the gait a friend pushes this player at, nil for none; helper, helperUntil: that friend, and until when they are kept standing after letting go
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
 local riders = {}
 local function riderOf(player)
@@ -564,9 +566,13 @@ end
 
 -- A friend can push a tricycle: walk or run at its back. Each player sees the other up to half a second late, so only the friend's game judges who is behind whom.
 -- It names the rider in TrikePushes, and heaves on the spot (TrikePushing) until the rider's game has answered with TrikePushed and the tricycle rolls.
+-- Late as they are, both games keep the pair at arm's length: the friend goes along with the tricycle they see, and the rider's game puts the friend it sees behind the rider.
 local PUSH_REACH = { from = 0.1, to = 1.1, aside = 0.5 }      -- where the friend is, in tiles behind the rider
 local PUSH_LOST = { from = -0.4, to = 2.0, aside = 0.8 }      -- and how far off they may get before it is over
-local PUSH_GAP = { wait = 0.5, go = 0.75, shown = 0.7 }       -- tiles: the friend holds back when closer than wait, until there is room again; shown: on the rider's screen
+local ARMS_LENGTH = 0.7
+local GRAB_SPEED = 8            -- how fast the friend gets to arm's length: the share of the way per second
+local ROLL_OUT_LIMIT = 2        -- seconds: a friend who lets go stays with the tricycle until it has stopped on their screen too, but no longer than this
+local LET_GO_SECONDS = 0.6      -- the rider's game keeps the friend standing this long after they have stopped, until their true place has arrived
 local function isBehind(ahead, aside, reach) return ahead > reach.from and ahead < reach.to and aside < reach.aside end
 local function findOther(player, matches)
     local others = isClient() and getOnlinePlayers()
@@ -575,33 +581,85 @@ local function findOther(player, matches)
         if other ~= player and matches(other) then return other end
     end
 end
-local function updatePushing(player, rider, isRiding)
-    local ahead
-    local pushed = not isRiding and not onOtherRide(player) and player:isPlayerMoving() and not isDown(player) and findOther(player, function(other)
-        if not other:getVariableBoolean("TrikeActive") or other:getZ() ~= player:getZ() then return false end
-        local dx, dy, x, y = other:getForwardDirectionX(), other:getForwardDirectionY(), other:getX() - player:getX(), other:getY() - player:getY()
-        ahead = x * dx + y * dy
-        return isBehind(ahead, math.abs(x * dy - y * dx), rider.pushing and PUSH_LOST or PUSH_REACH) and dx * player:getForwardDirectionX() + dy * player:getForwardDirectionY() > 0.7
+local function wallBetween(from, to) return guarded("wall", function() return from ~= nil and to ~= nil and from ~= to and from:isBlockedTo(to) end, false) end
+-- Puts the friend behind the rider, `aside` ({ x, y } in tiles) from the exact spot; not through a wall.
+local function placeBehind(friend, rider, aside)
+    guarded("push", function()
+        local x, y = rider:getX() - rider:getForwardDirectionX() * ARMS_LENGTH + aside.x, rider:getY() - rider:getForwardDirectionY() * ARMS_LENGTH + aside.y
+        local from, to = friend:getCurrentSquare(), getCell():getGridSquare(x, y, friend:getZ())
+        if wallBetween(from, to) then return end
+        friend:setForceX(x); friend:setForceY(y)      -- setX alone is undone by the game's next update
     end)
-    rider.pushing = pushed and pushed:getUsername() or nil
-    rider.pushes = pushed and pushed:getVariableString("TrikePushed") ~= "" and ahead > (rider.pushes and PUSH_GAP.wait or PUSH_GAP.go)
-    set(player, "TrikePushes", rider.pushing or "")
-    set(player, "TrikePushing", not pushed and "" or not rider.pushes and "heave" or (player:isRunning() or player:isSprinting()) and "Run" or "walk")
 end
+local EXACT = { x = 0, y = 0 }
+
+-- TrikePushed is a gait while the tricycle rolls, and then the place where it stopped: other games hear of the end before they have seen it get there.
+local function isGait(pushed) return pushed == "walk" or pushed == "Run" end
+local function placeIn(pushed)
+    local x, y = pushed:match("^(%S+) (%S+)$")
+    return x and { x = tonumber(x), y = tonumber(y) }
+end
+
+local function updatePushing(player, rider, isRiding)
+    local now, moving, pushes = getTimestampMs(), player:isPlayerMoving(), rider.pushing
+    local function canPush(other)
+        if not other:getVariableBoolean("TrikeActive") or other:getZ() ~= player:getZ() then return false end
+        if not moving then return pushes == other:getUsername() end
+        local dx, dy, x, y = other:getForwardDirectionX(), other:getForwardDirectionY(), other:getX() - player:getX(), other:getY() - player:getY()
+        return isBehind(x * dx + y * dy, math.abs(x * dy - y * dx), pushes and PUSH_LOST or PUSH_REACH) and dx * player:getForwardDirectionX() + dy * player:getForwardDirectionY() > 0.7
+            and (pushes or not wallBetween(player:getCurrentSquare(), other:getCurrentSquare()))
+    end
+    local pushed = (moving or pushes) and not isRiding and not isDown(player) and not onOtherRide(player) and findOther(player, canPush)
+    local rolls = pushed and isGait(pushed:getVariableString("TrikePushed"))
+    if pushed and not moving then      -- let go
+        rider.pushUntil = rider.pushUntil or now + ROLL_OUT_LIMIT * 1000
+        if not rolls and rider.rolled and not rider.rollTo then rider.rollTo = placeIn(pushed:getVariableString("TrikePushed")) end
+        local to = rider.rollTo
+        rolls = now < rider.pushUntil and (to == nil and rolls or to ~= nil and (to.x - pushed:getX()) * pushed:getForwardDirectionX() + (to.y - pushed:getY()) * pushed:getForwardDirectionY() > 0.1)
+        if to then pushed:setVariable("TrikePushed", rolls and rider.sent.TrikePushing or "") end      -- only on this screen, where it is not there yet
+        if not rolls then pushed = nil end
+    else
+        rider.pushUntil, rider.rollTo, rider.rolled = nil, nil, rolls
+    end
+    set(player, "TrikePushes", pushed and moving and pushed:getUsername() or "")
+    if not pushed then
+        rider.pushing, rider.grab, rider.pushUntil, rider.rollTo = nil, nil, nil, nil
+        set(player, "TrikePushing", "")
+        return
+    end
+    if moving then set(player, "TrikePushing", not rolls and "heave" or (player:isRunning() or player:isSprinting()) and "Run" or "walk") end
+    if not pushes then
+        rider.pushing = pushed:getUsername()
+        rider.grab = { x = player:getX() - pushed:getX() + pushed:getForwardDirectionX() * ARMS_LENGTH, y = player:getY() - pushed:getY() + pushed:getForwardDirectionY() * ARMS_LENGTH }
+    end
+    local left = math.max(0, 1 - GRAB_SPEED * GameTime.getInstance():getTimeDelta())
+    rider.grab.x, rider.grab.y = rider.grab.x * left, rider.grab.y * left
+    placeBehind(player, pushed, rider.grab)
+end
+
 local function updatePushed(player, rider, canBe)
     local friend = canBe and findOther(player, function(other) return other:getVariableString("TrikePushes") == player:getUsername() end)
     local pushing = friend and friend:getVariableString("TrikePushing")
-    local gait = friend and (pushing == "heave" and rider.pushed or pushing == "Run" and "Run" or "walk") or nil      -- it rolls on while the friend holds back
-    if rider.pushed and friend and not friend:isLocalPlayer() then      -- the rider's game gets the friend's place too late: show them as they are on their own screen
-        guarded("push", function()
-            local x, y = player:getForwardDirectionX(), player:getForwardDirectionY()
-            friend:setForceX(player:getX() - x * PUSH_GAP.shown); friend:setForceY(player:getY() - y * PUSH_GAP.shown)      -- setX alone is undone by the game's next update
-            friend:setTargetAndCurrentDirection(x, y)      -- or they turn round, to the place the network knows
-        end)
+    local gait = friend and (pushing == "heave" and rider.pushed or pushing == "Run" and "Run" or "walk") or nil
+    if friend then
+        rider.helper, rider.helperUntil = friend, nil
+    elseif rider.helper then
+        rider.helperUntil = math.min(rider.helperUntil or getTimestampMs() + ROLL_OUT_LIMIT * 1000, getTimestampMs() + (rider.helper:getVariableString("TrikePushing") == "" and LET_GO_SECONDS or ROLL_OUT_LIMIT) * 1000)
     end
+    local helper = rider.helper
+    if helper and not helper:isLocalPlayer() then
+        local letGo = rider.helperUntil ~= nil and getTimestampMs() < rider.helperUntil
+        helper:setVariable("TrikeLetGo", letGo)      -- only on this screen: they stand, whatever the game makes of the way back to the place the network knows
+        if letGo or friend and rider.pushed then
+            placeBehind(helper, player, EXACT)
+            guarded("face", function() helper:setTargetAndCurrentDirection(player:getForwardDirectionX(), player:getForwardDirectionY()) end)      -- or they turn round to that place
+        end
+    end
+    if rider.helperUntil and getTimestampMs() >= rider.helperUntil then rider.helper, rider.helperUntil = nil, nil end
     if gait ~= rider.pushed then log("pushed %s", tostring(gait)) end
     rider.pushed = gait
-    set(player, "TrikePushed", gait or "")
+    if gait then set(player, "TrikePushed", gait)
+    elseif isGait(rider.sent.TrikePushed) then set(player, "TrikePushed", string.format("%.2f %.2f", player:getX(), player:getY())) end
 end
 
 -- Everything this tick's pace, drain and risks depend on.

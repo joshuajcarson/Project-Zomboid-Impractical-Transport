@@ -227,13 +227,13 @@ def check_push():
     speeds = {}      # every log line ends in a full stop: with it, a clip's name is the whole name
     game.teleport("dirt_field")
     with game.riding("Tricycle"):
-        game.bot("smokenode", 1200)
+        game.bot("smokenode", 6000)
         for gait, clip in (("walk", "Bob_TrikePushed"), ("Run", "Bob_TrikePushedRun")):
             start = len(game.log()); game.bot("smokeset", "TrikePushed", gait); time.sleep(1); speeds[gait] = game.speed(3); game.bot("smokeset", "TrikePushed")
             expect_log(start, f"pushed_trike_{gait.lower()}/{clip}.", f"the rider's clip for a {gait} push never played")
     print(f"pushed tricycle: walk {speeds['walk']:.2f}, run {speeds['Run']:.2f} tiles/s")
     1.2 < speeds["walk"] < speeds["Run"] * 0.9 or fail("a pushed tricycle does not roll as fast as its friend walks and runs")
-    game.teleport("dirt_field"); game.bot("smokenode", 1200)
+    game.teleport("dirt_field"); game.bot("smokenode", 6000)
     for push, clip in (("heave", "Bob_TrikeHeave"), ("walk", "Bob_TrikePush"), ("Run", "Bob_TrikePushRun")):
         start = len(game.log()); game.bot("smokeset", "TrikePushing", push); game.walk(6); time.sleep(3); game.stop()
         expect_log(start, f"push_trike_{push.lower()}/{clip}.", f"the friend's {push} clip never played")
