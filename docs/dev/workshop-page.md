@@ -6,7 +6,7 @@ Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `prev
 **`[B42/MP] Impractical Transport`**: the name stays, and players look for the build and "MP" in the title. At most 128 bytes. It was on the draft the owner approved.
 
 ## Description
-Opening and ending together stay well under Steam's 8000 bytes. `(GIF n)` marks where a picture goes: replace it with `[img]address[/img]`, or delete the line.
+Opening and ending together stay well under Steam's 8000 bytes. `(GIF n)` marks where a picture goes: replace it with `[img]address[/img]`.
 
 Tone, from the owner's own text: earnest praise for terrible products, then plain facts that undo it. It never winks and never says "funny" or "silly"; every joke is also a true statement about the mod.
 
@@ -94,21 +94,21 @@ In `workshop.txt` every line needs `description=` in front of it.
 | Falls in the dirt field (pogo, unicycle) | 890 to 1380 KB | 500 to 715 KB |
 | Stilts over the fence, filmed at 6 a second | 880 KB | 700 KB |
 
-So: at most four seconds, plain ground where the scene allows it, one shared palette without dithering.
+So: under 1 MB, which is about five seconds on plain ground; plain ground where the scene allows it, one shared palette without dithering.
 
 ### Shot list
-For all: noon, dry, no panels on screen, a clean and colourful outfit (the tester's clothes are bloody), and no name over the head (it shows in today's films). The camera of the game never turns, so "angle" is which way the rider faces. Commands need the game left open by `smoke_test.py play --keep`.
+For all: noon, dry, no panels on screen, a clean outfit (the tester's own clothes are bloody), and no name over the head. The camera of the game never turns, so "angle" is which way the rider faces. Commands need the game left open by `smoke_test.py play --keep`.
 
 | # | Scene and joke | Place, angle, length | Command |
 |---|---|---|---|
-| 1 | **Living.** A grown survivor bounces along on the pogo stick with great dignity, turns a somersault, gets back on. Also the preview image. | Parking lot, facing the camera, 4 s, cut so that it loops from riding to riding | `python scripts/check_visuals.py PogoStick fall at=parking_lot`, then cut. It starts standing still; two seconds of bouncing before the fall are missing |
-| 2 to 6 | **Only the fall** of each ride, for the table: somersault, over backwards, like a tree, side splits, flat on the face from higher up. | Parking lot, the same distance and angle for all five, 2 to 3 s, ending on the ground | `python scripts/check_visuals.py <Item> fall at=parking_lot`, then cut |
+| 1 | **Living.** A grown survivor bounces along on the pogo stick with great dignity, turns a somersault, gets back on. Also the preview image. | Parking lot, facing the camera, 5 s, loops from riding to riding | Filmed, see below the table |
+| 2 to 6 | **Only the fall** of each ride, for the table: somersault, over backwards, like a tree, side splits, flat on the face from higher up. | Parking lot, the same distance and angle for all five, about 3 s, ending on the ground | Filmed, see below the table |
 | Gallery | **The horn.** One honk on an empty street. A pause. Every zombie turns round. | A street with 5 to 10 zombies, zoomed out, 4 s | Missing: a scene with zombies. `live.py bot smokehonk` honks. The GIF has no sound, so the caption has to say "horn" |
 | Gallery | **Unicycle with a book.** Rides along reading, falls like a tree, the book is gone. | Parking lot, towards the camera, 4 s | `python scripts/check_visuals.py Unicycle read at=parking_lot` films one second of it. Missing: a take that ends in the fall (`smokestumble`) |
 | Gallery | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, from the side, 4 s | `python scripts/check_visuals.py Stilts fence` films it from behind. Missing: a fence to cross sideways |
 | Gallery | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both from the side, 4 s | Missing: a scene for two players (issue 62) |
 
-**Filmed on 2026-12-23: 1 to 6,** approved by the owner. The rider wears a business suit, which suits the tone, has no name overhead, and rides straight towards the camera (`goto` with the same step in x and y). The GIFs and the two film scripts are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB.
+**Filmed on 2026-12-23: 1 to 6,** approved by the owner. The rider wears a business suit, which suits the tone, has no name overhead, and rides straight towards the camera (`goto` with the same step in x and y). `pagefilm.py <Item ...>` dresses the tester, rides and lets them stumble (`smokestumble`) after 1.6 s; `cut.py` makes the GIFs. Both, with their helper `page.py` and the GIFs, are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB.
 
 Not tried: whether Steam shows `[img]` inside `[table]`. If it does not, the five falls follow each other with the ride's name above each.
 
@@ -132,11 +132,11 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 
 | Claim | Where |
 |---|---|
-| Paces | Rides: `speed` in `PROFILES` (0.86, 0.58, 0.46, 0.55; skates on dirt 0.7 tiles a second). Walking with real keys: 1.99 and 2.43, skates on pavement 2.08 (journal, 2026-11-04). |
+| Skates keep up with a pedestrian on good pavement; the rides are slow | Measured 2026-12-23: 2.00 tiles a second against 2.19 on foot. `speed` in `PROFILES` for the others |
 | Falls: somersault, backwards, like a tree, side splits | journal, "Falls, a personal best"; `tools/blender/falls.py` |
 | Three times as likely to fall while reading; the fall ends it | `DISTRACTED_RISK`; `stumble` clears the action |
-| Zombies hear the pogo from 30 tiles, the horn from as far as a car's | `noise.radius`; `HORN_NOISE` = 150 |
-| Door frames every time, never into a car, low fences are a step | Stilts profile: `tall`, `carFall = 1`, `strides` |
+| Zombies hear the horn from as far as a car's | `HORN_NOISE` = 150 |
+| Door frames every time, never into a car, low fences are a step | Stilts profile: `tall`, `carFall = 1`, `strides`; at the default fall rate, a lower one in the options makes the first two a chance |
 | Skates and stairs, fences, fights | `stairFall` 0.6, `climbFall` 0.4 to 0.6, `fightFall` 0.15 |
 | Time without falling | `updateStreak`; told from ten seconds on |
 | Fall rate from never to three times; everyone their own | `ImpracticalTransportOptions.lua`: 0 to 300% |
