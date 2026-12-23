@@ -8,36 +8,38 @@ Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `prev
 ## Description
 Opening and ending together stay well under Steam's 8000 bytes. `(GIF n)` marks where a picture goes: replace it with `[img]address[/img]`, or delete the line.
 
-Tone: a serious product brochure for terrible products. It never winks, never says "funny" or "silly", uses no exclamation marks of its own (the record is what the game says), and every joke is also a true statement about the mod. The opening line stays word for word, comma included: the pause is the joke.
+Tone, from the owner's own text: earnest praise for terrible products, then plain facts that undo it. It never winks and never says "funny" or "silly"; every joke is also a true statement about the mod.
 
 ### Opening
+The owner's words (2026-12-23), with two slips corrected ("a true survivor", "on skates"). Change them only with the owner.
 ```
-[b]Survival isn't enough. It's time to live. It's time, to pogo.[/b]
+[b]Survival isn't enough. It's time to live. It's time... to pogo.[/b]
 
 (GIF 1)
 
-Impractical Transport adds five rides to Build 42. They are slow, they tire you out, and each throws you off in its own way. On good pavement the roller skates can keep up with a pedestrian. That is the high point of the range.
+Impractical Transport adds five incredible rides to Build 42. They are slow, they tire you out, and each proves that you are a true survivor. On good pavement the roller skates can keep up with a pedestrian; none of them are as reliable as just walking.
 
-[h2]The range[/h2]
+Without further ado, here are five ways to arrive later!
+
 [table]
-[tr][th]Ride[/th][th]Pace, against walking[/th][th]How it ends[/th][/tr]
-[tr][td]Pogo stick[/td][td]less than half[/td][td]A somersault, onto your back. Zombies hear every bounce.[/td][/tr]
-[tr][td]Tricycle[/td][td]about a quarter[/td][td]Over backwards. Rated for ages 3 to 5.[/td][/tr]
-[tr][td]Unicycle[/td][td]about a fifth[/td][td]You teeter, then you fall like a tree.[/td][/tr]
-[tr][td]Roller skates[/td][td]about the same on pavement, a third on dirt[/td][td]Side splits. Stopping is not included.[/td][/tr]
-[tr][td]Stilts[/td][td]about a fifth[/td][td]The same as the others, from higher up.[/td][/tr]
+[tr][th]Pogo stick[/th][td](GIF 2)[/td][/tr]
+[tr][th]Tricycle[/th][td](GIF 3)[/td][/tr]
+[tr][th]Unicycle[/th][td](GIF 4)[/td][/tr]
+[tr][th]Roller skates[/th][td](GIF 5)[/td][/tr]
+[tr][th]Stilts[/th][td](GIF 6)[/td][/tr]
 [/table]
 
-[h2]Features[/h2]
 [list]
-[*][b]Read, eat and drink while riding.[/b] You are three times as likely to fall. A fall ends the chapter.
-[*][b]The tricycle has a horn.[/b] It is on the car horn's key. Zombies hear it from as far away as a car's. They do not mind that it is a tricycle.
-[*][b]A friend can push the tricycle.[/b] It is much faster than pedalling. You fall off far more often. The friend is not harmed.
-[*][b]Stilts step over low fences.[/b] They do not fit into cars. You will meet every door frame personally.
-[*][b]You can fight on skates.[/b] Now and then it ends on the floor. Stairs and fences do so more often.
-[*][b]Your record is kept.[/b] After a fall you are told how long you lasted. "47 seconds without falling!"
+[*]Read, eat and drink while riding. You are three times as likely to fall.
+[*]The tricycle has a horn. It's like a car horn. Zombies hear it from as far away as a car's. They do not mind that it is a tricycle.
+[*]A friend can push the tricycle. It is much faster than pedaling. You fall off far more often. The friend is not harmed.
+[*]Stilts step over low fences. They do not fit into cars. You will meet every door frame personally.
+[*]You can fight on skates. Now and then it ends on the floor.
+[*]You can do stairs and fences on skates. Now and then it ends on the floor more often.
+[*]Your record is kept. After a fall you are told how long you lasted. "47 seconds without falling!"
 [/list]
-(GIF 2) (GIF 3) (GIF 4)
+
+[hr][/hr]
 ```
 
 ### Ending
@@ -99,15 +101,14 @@ For all: noon, dry, no panels on screen, a clean and colourful outfit (the teste
 
 | # | Scene and joke | Place, angle, length | Command |
 |---|---|---|---|
-| 1 | **Pogo stick: living.** A grown survivor bounces along with great dignity, turns a somersault, gets back on. It pays off the opening line. Also the preview image. The owner already said the fall looks great. | Parking lot, facing the camera, 4 s, cut so that it loops from riding to riding | `python scripts/check_visuals.py PogoStick fall at=parking_lot`, then cut. It starts standing still; two seconds of bouncing before the fall are missing |
-| 2 | **The horn.** One honk on an empty street. A pause. Every zombie turns round. | A street with 5 to 10 zombies, zoomed out, rider facing the camera, 4 s | Missing: a scene with zombies. `live.py bot smokehonk` honks. The GIF has no sound, so the caption has to say "horn" |
-| 3 | **Unicycle with a book.** Rides along reading, falls like a tree, the book is gone. | Parking lot, riding towards the camera, 4 s | `python scripts/check_visuals.py Unicycle read at=parking_lot` films one second of it. Missing: a longer take that ends in the fall (`smokestumble`) |
-| 4 | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, seen from the side, 4 s | `python scripts/check_visuals.py Stilts fence` films it from behind, since the only fence in `test_places.json` lies to the west. Missing: a fence to cross sideways |
-| 5 | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both seen from the side, 4 s | Missing: a scene for two players (issue 62) |
-| 6 | **Skates: side splits.** Glides like a professional, stops, does not stop. | Parking lot, facing the camera, 4 s | `python scripts/check_visuals.py RollerSkates fall at=parking_lot`; the gliding before it is missing, as in 1 |
-| Spare | **Tricycle: over backwards.** A grown survivor pedals with great dignity, tips over with the feet up, gets back on. | Parking lot, facing the camera, 4 s, cut so that it loops from riding to riding | `python scripts/check_visuals.py Tricycle fall at=parking_lot`, then cut. It starts standing still; two seconds of pedalling before the fall are missing |
+| 1 | **Living.** A grown survivor bounces along on the pogo stick with great dignity, turns a somersault, gets back on. Also the preview image. | Parking lot, facing the camera, 4 s, cut so that it loops from riding to riding | `python scripts/check_visuals.py PogoStick fall at=parking_lot`, then cut. It starts standing still; two seconds of bouncing before the fall are missing |
+| 2 to 6 | **Only the fall** of each ride, for the table: somersault, over backwards, like a tree, side splits, flat on the face from higher up. | Parking lot, the same distance and angle for all five, 2 to 3 s, ending on the ground | `python scripts/check_visuals.py <Item> fall at=parking_lot`, then cut |
+| Gallery | **The horn.** One honk on an empty street. A pause. Every zombie turns round. | A street with 5 to 10 zombies, zoomed out, 4 s | Missing: a scene with zombies. `live.py bot smokehonk` honks. The GIF has no sound, so the caption has to say "horn" |
+| Gallery | **Unicycle with a book.** Rides along reading, falls like a tree, the book is gone. | Parking lot, towards the camera, 4 s | `python scripts/check_visuals.py Unicycle read at=parking_lot` films one second of it. Missing: a take that ends in the fall (`smokestumble`) |
+| Gallery | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, from the side, 4 s | `python scripts/check_visuals.py Stilts fence` films it from behind. Missing: a fence to cross sideways |
+| Gallery | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both from the side, 4 s | Missing: a scene for two players (issue 62) |
 
-1 to 4 go into the description, 5 and 6 into the gallery.
+Not tried: whether Steam shows `[img]` inside `[table]`. If it does not, the five falls follow each other with the ride's name above each.
 
 **Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still of the same scene (256 x 256), because the game's uploader and `package.py` want a PNG. It should replace today's drawing, which shows a two-wheeled bicycle, a ride we do not have. That drawing comes from `tools/make_preview.py`, which `release.md` says to run when the art changes: the script has to make the new still, or it will overwrite it.
 
