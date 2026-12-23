@@ -83,10 +83,11 @@ def join():
         stdout=open(LOGS / f"smoke-client-{time.strftime('%Y%m%d-%H%M%S')}.log", "wb"), stderr=subprocess.STDOUT, env=dict(os.environ, RL_AGENT_JAR=str(RL / "agent" / "rl-agent-client.jar")))
     deadline = time.time() + 600
     while time.time() < deadline:
-        try: game.pos(); break
+        try: at = game.pos(); break
         except (StopIteration, TimeoutError):
             client.poll() is None or fail("the game client exited before joining (out of memory? see the newest smoke-client log and hs_err_pid*.log in the game folder)")
     else: fail("client never appeared in the world")
+    game.server("zclear", round(at["x"]), round(at["y"]), 80)      # a new tester appears anywhere: one was killed before it had god mode
     time.sleep(20)      # let the world settle before touching the character
     game.load_bot()
     game.bot("god", 1); game.server("admin", game.USER)      # admin: for the chat commands
