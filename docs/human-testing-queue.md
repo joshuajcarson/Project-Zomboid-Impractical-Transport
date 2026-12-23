@@ -35,10 +35,12 @@ The harness has no sound, so nobody has heard any of these yet. Everything below
 | R21 | Skates | The side splits | The moment they sit there is long enough to laugh, not longer | |
 | R22 | Unicycle | Ride at full speed on a road | No tick in the right elbow any more | |
 | R23 | All | The thud and the groan of a fall | Heard when the body hits the ground, not before or after | |
-| R24 | Tricycle, two players | A friend walks, then runs at your back; steer, stop, fall | Both see the hands on your back; it starts and stops when you expect it; the falls are funny, not annoying | |
+| R24 | Tricycle, two players | On two PCs, with sound: a friend walks, then runs at your back; steer a slow curve, stop, fall; a third player watches | All see the hands on your shoulders; it starts and stops when you expect it; the falls are funny, not annoying | |
 | R25 | Stilts | Step over a low fence; get up and down | Each leg swings stiffly round the side and over the fence, still funny; tell me if a pole goes through the fence so that you notice; the palms are on the ground while pushing up | |
 | R26 | Tricycle | Pedal, and let a friend push | Elbows bent, toes in line with the leg | |
 | R27 | All | Fall and get up again | The somersault, the falling tree and the splits are as good as before | |
+| R28 | Tricycle, two players, the friend's screen | Push at a walk and at a run for 20 tiles, let go five times | Your hands stay on the rider; the tricycle neither jerks ahead nor slides sideways; letting go feels like letting go, though you roll along to the stop | |
+| R29 | Tricycle, two players | Ten minutes of running pushes | A fall about every 12 s is still funny, not a nuisance | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |

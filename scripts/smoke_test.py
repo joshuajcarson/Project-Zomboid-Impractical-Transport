@@ -221,6 +221,25 @@ def check_stilts(walking):
     down = (began.get("getup_stilts", 0) - began.get("dismount_stilts", 0)) / 1000; print(f"off the stilts in {down:.1f} s, then up from the ground")
     1.9 < down < 4 or fail("getting off the stilts was cut short, or did not go down to the ground and up again")
 
+def check_push():
+    """Both sides of a pushed tricycle play their clips, and the rider rolls without a key. One player cannot show who pushes whom: that needs two.
+    Needs a client that no second player has pushed: the mod repeats the variables it once set, over the ones set here."""
+    speeds = {}      # every log line ends in a full stop: with it, a clip's name is the whole name
+    game.teleport("dirt_field")
+    with game.riding("Tricycle"):
+        game.bot("smokenode", 6000)
+        for gait, clip in (("walk", "Bob_TrikePushed"), ("Run", "Bob_TrikePushedRun")):
+            start = len(game.log()); game.bot("smokeset", "TrikePushed", gait); time.sleep(1); speeds[gait] = game.speed(3); game.bot("smokeset", "TrikePushed")
+            expect_log(start, f"pushed_trike_{gait.lower()}/{clip}.", f"the rider's clip for a {gait} push never played")
+    print(f"pushed tricycle: walk {speeds['walk']:.2f}, run {speeds['Run']:.2f} tiles/s")
+    1.2 < speeds["walk"] < speeds["Run"] * 0.9 or fail("a pushed tricycle does not roll as fast as its friend walks and runs")
+    game.teleport("dirt_field"); game.bot("smokenode", 6000)
+    for push, clip in (("heave", "Bob_TrikeHeave"), ("walk", "Bob_TrikePush"), ("Run", "Bob_TrikePushRun")):
+        start = len(game.log()); game.bot("smokeset", "TrikePushing", push); game.walk(6); time.sleep(3); game.stop()
+        expect_log(start, f"push_trike_{push.lower()}/{clip}.", f"the friend's {push} clip never played")
+    game.bot("smokeset", "TrikePushing"); start = len(game.log()); game.bot("smokeset", "TrikeLetGo", "true"); game.walk(3); time.sleep(2); game.stop(); game.bot("smokeset", "TrikeLetGo", "false")
+    expect_log(start, "let_go_trike/Bob_Idle.", "a friend who lets go does not stand still")
+
 def check_snow():
     """Winter lies on top of the floor, which keeps its name: the mod has to see it there."""
     with game.riding("RollerSkates"), game.snow():
@@ -285,7 +304,7 @@ def stage_play():
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
+    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_push(); check_snow()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")
