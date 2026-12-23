@@ -55,16 +55,16 @@ def selftest():
     """The watch with stand-ins for the memory, the clock's pace and cleanup.py: it stops programs, so it must stop at the right moment."""
     global NOTE, LATEST, free, cleanup
     real, calls = (NOTE, LATEST, free, cleanup), []
-    def run(memory, codes, meanwhile=lambda: None):
+    def run(memory, codes, meanwhile=lambda: None, look=0.002):
         calls.clear(); left = iter(codes)
         globals().update(free=lambda: memory, cleanup=lambda *args: (calls.append(args), meanwhile(), subprocess.CompletedProcess(args, next(left)))[2])
-        watch(0.001, 0.002); return calls
+        watch(0.001, look); return calls
     with tempfile.TemporaryDirectory() as folder:
         NOTE, LATEST = pathlib.Path(folder) / "note", pathlib.Path(folder) / "latest"
         try:
             assert run(20, [1, 0, 1, 0, 0]) == [("--check",)] * 5 and not why_gone(0)      # ends after two quiet looks in a row
             assert run(20, [1], lambda: LATEST.write_text("another")) == [("--check",)]      # a newer watch took over
-            assert run(1, [1, 0])[-1] == () and calls.count(()) == 2 and "1.0 GB" in why_gone(0)      # tries again until everything is closed
+            assert run(1, [1, 0], look=60) == [(), ()] and "1.0 GB" in why_gone(0)      # tries again until everything is closed
             assert not why_gone(time.time() + 9)      # an old note explains nothing
             try: start_watch()
             except SystemExit as stop: assert "only 1 GB" in str(stop)

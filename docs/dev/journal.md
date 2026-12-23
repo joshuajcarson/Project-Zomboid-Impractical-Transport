@@ -27,7 +27,7 @@ Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood dayca
 - **After the engineering review:** a sprinting friend pushes at the running pace (the engine clears isRunning in a sprint); a pushed rider cannot slip off the pedals, and falls about once in 45 s of walking pushes and once in 12 s of running ones; empty variables are no longer sent at the start. Seen again with two players: walk, run, sprint, a slip forced during a push, and the three endings.
 - **Second engineering review of the rework:** who is pushed is the player itself, not a name, so a push cannot jump to the next tricycle; a second friend taking over frees the first; the friend is never moved into furniture or off a roof. Two friends at once and two tricycles in line are read from the code, not seen.
 - **Not checked:** a third player's view, a slow curve while pushed, two PCs, sound (row R24 in the human queue). The smoke test has one player: it plays the clips of both sides, not who pushes whom.
-- **Two clients and a server need about 20 GB of free commit memory** (RAM and page file). Without it Windows runs dry and the server dies. Check before starting a second client.
+- **Two clients and a server need about 23 GB of free commit memory** (RAM and page file; measured, see "The PC runs out of memory"). Without it Windows runs dry and the server dies. Check before starting a second client.
 
 ## A check for impossible poses (2026-12-23)
 The owner had several times found by eye what a machine can measure (toes the wrong way, an elbow that snaps), so `scripts/check_poses.py` now measures the joints of every clip in the static checks.
