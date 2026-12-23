@@ -12,8 +12,9 @@ ImpracticalTransport = ImpracticalTransport or {}
 -- drain: endurance lost per second of moving; vanilla running costs about 0.0015
 -- stumble: chance per second of falling while fresh; up to 5x as likely when winded
 -- slip: chance per second of losing the pedals for slipSeconds; slipFall: share of slips that end in a fall
--- mountSeconds: length of the mount and dismount clips; dismountTime: maxTime of the unequip action that shows the dismount clip (40 is about 0.5 s)
--- worn: on the feet, not in the hands: aiming stays possible and there are no mount clips
+-- mountSeconds: length of the mount clip; dismountSeconds: of the dismount clip, if it differs. Unequipping takes that long
+-- worn: on the feet, not in the hands: aiming stays possible, and mount clips (stilts) play only when it is put on or taken off, not after every fall
+-- getupSeconds: length of the clip that follows the dismount once the item is off
 -- climbFall: chance of falling after each of the engine's climbing states; carFall: chance of falling instead of getting into a car
 -- bogged: ground slower than this (sand, snow, water) plays the struggling clips
 -- noise: how far zombies hear the ride (`radius` tiles), once per `period` seconds from `at` of the first one on; pavedOnly: only on pavement
@@ -21,7 +22,7 @@ ImpracticalTransport = ImpracticalTransport or {}
 -- strides: walks over a low fence as if it were not there; tall: hits the head on every door frame
 local PROFILES = {
     ["ImpracticalTransport.PogoStick"] = {
-        name = "Pogo", mountSeconds = 1.2, dismountTime = 90,
+        name = "Pogo", mountSeconds = 1.2,
         speed = { [""] = 0.86, Run = 1.6, Sprint = 2.0 },
         tier1 = 0.8, tier2 = 0.5,
         drain = 0.0018, drainRun = 1.6, drainSprint = 2.5,
@@ -30,7 +31,7 @@ local PROFILES = {
     },
     -- a child's tricycle under a grown rider: slow and tiring, but it rarely throws the rider
     ["ImpracticalTransport.Tricycle"] = {
-        name = "Trike", mountSeconds = 1.1, dismountTime = 105,
+        name = "Trike", mountSeconds = 1.1,
         speed = { [""] = 0.58, Run = 0.78 },
         slip = 0.03, slipRun = 2.0, slipSeconds = { 1.0, 2.0 }, slipFall = 0.25,
         tier1 = 0.8, tier2 = 0.5,
@@ -51,7 +52,7 @@ local PROFILES = {
     },
     -- much slower than walking, falls often, and soft ground counts double (groundPow squares the SURFACES numbers)
     ["ImpracticalTransport.Stilts"] = {
-        name = "Stilts", worn = true,
+        name = "Stilts", worn = true, mountSeconds = 3.4, dismountSeconds = 2.2, getupSeconds = 2.3,
         groundPow = 2,
         speed = { [""] = 0.55, Run = 0.8 },
         tier1 = 0.8, tier2 = 0.5,
@@ -62,7 +63,7 @@ local PROFILES = {
     },
     -- a unicycle: balance is the whole job, so it wobbles often and falls more than the tricycle
     ["ImpracticalTransport.Unicycle"] = {
-        name = "Uni", mountSeconds = 1.1, dismountTime = 105,
+        name = "Uni", mountSeconds = 1.1,
         speed = { [""] = 0.46, Run = 0.62 },
         slip = 0.10, slipRun = 2.5, slipSeconds = { 0.8, 1.4 },      -- a wobble that usually recovers
         tier1 = 0.8, tier2 = 0.5,
@@ -77,9 +78,9 @@ ImpracticalTransport.PROFILES = PROFILES
 -- of the profile and of whatever vanilla already slows walking by: speed scales the hop, stumble scales the trip chance (endurance drain
 -- rises as speed falls). Unmatched ground counts as 1. Unknown ground is printed once so this list can be extended. scripts/find_ground.py finds each class on the map.
 local SURFACES = {
+    { "snow",   speed = 0.55, stumble = 2.5 },
     { "water",  speed = 0.30, stumble = 3.0 },
     { "sand",   speed = 0.50, stumble = 2.5 },
-    { "snow",   speed = 0.55, stumble = 2.5 },
     { "dirt",   speed = 0.85, stumble = 1.5 },
     { "clay",   speed = 0.85, stumble = 1.5 },      -- blends_natural_01 Clay: the same as bare dirt
     { "grass",  speed = 0.90, stumble = 1.3 },
@@ -125,7 +126,8 @@ function ImpracticalTransport.groundAt(square, forced)
         local material = floor and floor:getProperties() and floor:getProperties():get("FloorMaterial") or ""
         local sprite = floor and floor:getSprite() and floor:getSprite():getName() or ""
         local water = square:isWaterSquare() and "water " or ""   -- shallow water (deep water already stops the walk)
-        return (water .. tostring(material) .. " " .. sprite):lower()
+        local snow = getCell():gridSquareIsSnow(square:getX(), square:getY(), square:getZ()) and "snow " or ""      -- winter lies on top of the floor, which keeps its name
+        return (snow .. water .. tostring(material) .. " " .. sprite):lower()
     end, "")
     for _, surface in ipairs(SURFACES) do
         if label:find("%f[%a]" .. surface[1]) then return surface end      -- at a word start, so "tilesandstone" is not sand
@@ -184,13 +186,13 @@ local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
 local MEANWHILE = { ISReadABook = true, ISEatFoodAction = true, ISDrinkFluidAction = true }
 local function currentAction(player)
     local ok, queue = pcall(function() return ISTimedActionQueue.getTimedActionQueue(player).queue end)
-    return ok and queue[1] and queue[1].Type or nil
+    return ok and queue[1] or {}
 end
 local function isBusy(player)
-    local action = currentAction(player)
+    local action = currentAction(player).Type
     return action ~= nil and not WALKING[action] and not MEANWHILE[action]
 end
-local function isDistracted(player) return MEANWHILE[currentAction(player)] == true end
+local function isDistracted(player) return MEANWHILE[currentAction(player).Type] == true end
 
 -- The engine's climbing state the player is in (climbfence, climbwindow, climbwall, ...), or nil.
 local function climbing(player)
@@ -231,6 +233,7 @@ end
 
 -- What each local player's ride is doing. Times ending in Until or At are getTimestampMs() values, nil while the thing is not going on.
 --   kind: the Name of the last transport, so its anim variables can be cleared after the item is gone
+--   last: the profile of the tick before, false for none; putOn: a worn ride was put on and its mount clip is still to come
 --   lost: names of profiles, or profile and tier, whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   owed: endurance the ride has cost since the server was last told
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
@@ -398,8 +401,25 @@ local function updateLostClips(player, rider, profile, tier)
     say(player, "LostAnimation")
 end
 
--- Gets the rider on or off, playing the mount or dismount clip of a held transport; true while riding.
+-- Notices a worn ride being put on, and the item of a dismount being gone: that ends the clip, and from the stilts the rider still has to get up from the ground.
+local DISMOUNT_LIMIT_SECONDS = 20      -- the dismount clip stays until then; this is only for when that never comes
+local function updateItem(player, rider, profile)
+    local last = rider.last
+    rider.last = profile or false
+    if profile and profile.worn and profile.mountSeconds then
+        if last == false or last and last ~= profile then rider.putOn = true end      -- not on joining the game with them on (nil)
+    else
+        rider.putOn = nil
+    end
+    if not profile and last and rider.mountUntil and not rider.riding then
+        rider.mountUntil = getTimestampMs() + (last.getupSeconds or 0) * 1000
+        if last.getupSeconds then set(player, last.name .. "Transition", "getup") end
+    end
+end
+
+-- Gets the rider on or off, playing the mount or dismount clip; true while riding.
 local function updateRiding(player, rider, profile)
+    updateItem(player, rider, profile)
     if profile and profile.name ~= rider.kind then      -- another item took the last one's place: nothing of the old ride may keep playing
         if rider.kind then clearTimed(player, rider); setRiding(player, rider, false) end
         rider.kind = profile.name
@@ -410,8 +430,10 @@ local function updateRiding(player, rider, profile)
     if riding ~= rider.riding then
         clearTimed(player, rider)
         setRiding(player, rider, riding)
-        if isHeld and not thrown then
-            rider.mountUntil = getTimestampMs() + profile.mountSeconds * 1000
+        local stepsOff = not riding and profile and currentAction(player).ipDismount
+        if isHeld and not thrown or riding and rider.putOn or stepsOff then
+            rider.putOn = nil
+            rider.mountUntil = getTimestampMs() + (stepsOff and DISMOUNT_LIMIT_SECONDS or profile.mountSeconds) * 1000
             set(player, rider.kind .. "Transition", riding and "mount" or "dismount")
         end
     end
@@ -528,7 +550,7 @@ Events.OnPlayerUpdate.Add(function(player)
     local ride = readRide(player, rider, profile)
     set(player, profile.name .. "Tier", ride.tier)
     if not player:isPlayerMoving() then rider.noiseAt = nil; return end
-    if profile.strides then strideOver(player) end
+    if profile.strides and not rider.mountUntil then strideOver(player) end
     logPace(player, rider, profile, ride)
     if profile.noise then updateNoise(player, rider, profile.noise, ride.ground.paved) end
     drainEndurance(player, profile, ride)

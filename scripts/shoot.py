@@ -69,8 +69,11 @@ def sheet(pictures, out, columns=4, half=170):
     page.save(out); print("sheet", out)
 
 
-def gif(folder, out, fps=8):
-    frames = [Image.open(f).convert("P", palette=Image.ADAPTIVE) for f in sorted(pathlib.Path(folder).glob("*.png"))]
+def gif(folder, out, fps=8, half=None):
+    """half: keep only this many pixels around the rider, for a clip small enough to send."""
+    frames = [Image.open(f).convert("RGB") for f in sorted(pathlib.Path(folder).glob("[0-9][0-9][0-9].png"))]
+    if half: x, y = frames[0].width // 2, frames[0].height // 2 - half // 6; frames = [f.crop((x - half, y - half, x + half, y + half)).resize((360, 360)) for f in frames]
+    frames = [f.convert("P", palette=Image.ADAPTIVE) for f in frames]
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=int(1000 / fps), loop=0)
 
 

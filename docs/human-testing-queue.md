@@ -26,6 +26,9 @@ The harness has no sound, so nobody has heard any of these yet. Everything below
 | R12 | Skates | Skate down a street past zombies | They hear the wheels from about 20 tiles, not on grass | |
 | R13 | Pogo stick | Get on, stand still, hop, get off | Feet on the pads and hands at the grips the whole time; one smooth motion on and off | |
 | R14 | Skates | Skate on a road, then on sand or snow | Leans into it like a skater; on sand a ridiculous struggle | |
+| R15 | Skates | Skate and run on a road | Shoulders and arms swing loosely; nothing looks like a board | |
+| R16 | Stilts | Put them on, walk, take them off | Clambers up from the belly, wobbles, and goes back down the same way; funny, not too slow (about 3 and 5 s) | |
+| R17 | Skates, any ride | A winter save with snow on the ground | Slow on snow, also on a snowy road; skates struggle | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |

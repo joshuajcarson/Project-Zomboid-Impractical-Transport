@@ -2,6 +2,22 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## Snow, a looser skater and getting on stilts (2026-12-22)
+Branch `claude/snow-torso-stilts`, started while the owner was away: checks that need no human, then the owner's two notes (the skater's torso is rigid; getting off the stilts looks like taking off shoes).
+- **Snow never did anything.** Winter snow is drawn over the floor and the floor keeps its name, so the "snow" row of `SURFACES` never matched. The mod now asks `getCell():gridSquareIsSnow`, as the game's footsteps do. Snow on a road counts as snow.
+- **Planted feet slid forward** and lifted feet went back, on skates and on stilts (the lift had the wrong sign). Both fixed.
+- **Skater:** the hand targets were farther away than the arm is long, so the arms were locked straight. Now hips and shoulders twist against each other, the weight goes over the gliding foot, and the bent arms swing a little late.
+- **Stilts:** `Bob_StiltsMount` goes from the belly through a push-up and hips-up to a wobbling stand; `Bob_StiltsDismount` goes back down, then the game's `Bob_GetUp_Front`. Only when they are put on or taken off, not after a fall.
+- **Every dismount was cut short in multiplayer** (0.8 to 0.9 s, whatever the profile asked): the server times an action by the arguments of its `new`, and we only changed the client's `maxTime`. The clip's length now goes in as `maxTimeInit`, and the clip stays until the item is gone.
+- Making it snow in a test: `check_snow` in `smoke_test.py`. Server and client both need `setForceSnow`, the server's clock has to pass ten minutes, and the area has to be loaded again.
+- Falls to expect in 10 minutes of moving, computed from the rates (fresh, fitness 5, walk / run). On a dry road: pogo 6 / 12, tricycle 4 / 10, skates 5 / 12, stilts 9 / 16, unicycle 8 / 16. Skates on a wet road 12 / 20. At 70% endurance the walking numbers nearly double.
+- The owner's second look, the same day: windmilling arms on snow were too silly, now they only catch the balance; the elbows stood out from the body while gliding, now they stay by the ribs and trail the swing. The hands kept their standing angle, fingers down, whatever the arm did; now they follow the forearm (`rig.arm` without `turn`).
+- **Clips for the owner:** `check_visuals.py` writes a GIF per scene, at any test place and in snow. The owner wants these as feedback between playthroughs, so send them with every change of an animation.
+
+Checked: the full smoke test with `--keys` on the final code; the same beside the Bicycle, Skateboard and Kick Scooter mods just before the arms and the dismount timing changed; a second client sees the stilts, the skates and the pogo stick, with mounting, falls and getting off; `--lose` passes; filmed on a road and on forced snow. Test trap: with two clients open, `shoot.py` may film the wrong window.
+Not checked: a real winter save, single player, two PCs, sounds.
+Next: the owner's notes on feel (queue R10 to R17), then #27.
+
 ## Skate hazards, rain and wheels (2026-12-22)
 Branch `claude/workshop-item`, which also stores the Workshop item id (3861038810, Friends Only by the owner's choice). Owner's go for six items; feel is round 4, R10 to R12, in `docs/human-testing-queue.md`.
 - **Skates:** a fall on 6 in 10 flights of stairs (rolled once, on the first step up or down) and after 15% of swings, shoves and stomps; guns do not count. Zombies hear the wheels 20 tiles away, on pavement only.

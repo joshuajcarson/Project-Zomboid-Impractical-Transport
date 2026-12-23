@@ -1,20 +1,26 @@
-"""Films what a transport does in the game, one contact sheet per scene in previews/visual/. Needs a game left open by `smoke_test.py play --keep`.
-  python scripts/check_visuals.py <item> [scene ...]      default: every scene that fits the item
+"""Films what a transport does in the game: per scene a contact sheet and a GIF in previews/visual/. The GIFs are for the owner: send them with every change of an
+animation, so feedback does not have to wait for a playthrough. Needs one game (not two) left open by `smoke_test.py play --keep`.
+  python scripts/check_visuals.py <item> [scene ...] [at=<place of test_places.json>] [snow]      default: every scene that fits the item, in the dirt field
   mount: get on    ride: a few frames of riding    slip: a forced slip    coast: gliding on after a stop    fall: a forced fall, getting up, getting on again
   turn: a quarter turn and back, then half a turn    read, eat: on the spot, then riding    fence: over the low fence of test_places.json
   dismount: get off    icon: the inventory with the item in it (one picture)"""
-import sys, threading, time
+import atexit, contextlib, sys, threading, time
 import game, shoot
 
 item, *scenes = sys.argv[1:] or sys.exit(__doc__)
+snowy = "snow" in scenes; place = next((s[3:] for s in scenes if s.startswith("at=")), None)
+scenes = [s for s in scenes if s != "snow" and not s.startswith("at=")]
+suffix = (f"_{place}" if place else "") + ("_snow" if snowy else "")
 scenes = scenes or ["icon", "mount", "ride", *(["slip"] if item in ("Tricycle", "Unicycle") else []), *(["coast"] if item == "RollerSkates" else []), "turn", "read", "eat", "fall", "dismount"]
 OUT = game.PREVIEWS / "visual"
+GETTING_ON = (24, 4.5) if item == "Stilts" else (18, 8)      # pictures and pictures a second: the stilts take their time
 side = 1
 
 
 def film(scene, pictures, fps, start=lambda: None):
     shoot.raise_window(); start()      # the window first: a mount lasts under a second
-    shoot.sheet(sorted(shoot.burst(OUT / f"{item}_{scene}", pictures, fps).glob("*.png")), OUT / f"{item}_{scene}.png", columns=6)
+    name = f"{item}_{scene}{suffix}"; folder = shoot.burst(OUT / name, pictures, fps)
+    shoot.sheet(sorted(folder.glob("*.png")), OUT / f"{name}.png", columns=6); shoot.gif(folder, OUT / f"{name}.gif", fps, half=290)
 
 
 def off():
@@ -22,12 +28,15 @@ def off():
     side = -side; game.walk(14 * side); time.sleep(2)      # there and back, to stay on the field
 
 
+weather = contextlib.ExitStack(); atexit.register(weather.close)      # the snow ends with the script
+if snowy: weather.enter_context(game.snow())
+if place: game.teleport(place)
 game.bot("smokecalm", 1); game.give(item)
 if "icon" in scenes: game.bot("smokeui"); time.sleep(1); shoot.shot(OUT / f"{item}_icon.png")
-game.bot("smokeview", 6)
-if "mount" in scenes: film("mount", 18, 8, lambda: game.bot("smokewear" if item in game.WORN else "smokeequipaction", item)); time.sleep(2)
+game.bot("smokeview", 4 if item == "Stilts" else 6)
+if "mount" in scenes: film("mount", *GETTING_ON, lambda: game.bot("smokewear" if item in game.WORN else "smokeequipaction", item)); time.sleep(2)
 else: game.ride(item)
-if "ride" in scenes: off(); film("ride", 6, 6); game.stop()
+if "ride" in scenes: off(); film("ride", 20, 6); game.stop()
 if "slip" in scenes: off(); film("slip", 12, 5, lambda: game.bot("smokeslip")); game.stop()
 if "coast" in scenes: off(); film("coast", 12, 8, lambda: game.bot("stop")); time.sleep(1)
 def look(*ways):
@@ -42,6 +51,6 @@ if "fence" in scenes:
         with game.keys(game.CLIMB): time.sleep(1.2)
     game.teleport("low_fence"); film("fence", 30, 6, lambda: threading.Thread(target=climb).start()); game.teleport("dirt_field")
 if "fall" in scenes: off(); film("fall", 30, 5, lambda: game.bot("smokestumble")); game.stop()
-if "dismount" in scenes: film("dismount", 18, 8, lambda: game.bot(*(("smokeunwear", item) if item in game.WORN else ("smokeunequipaction",)))); time.sleep(3)
+if "dismount" in scenes: film("dismount", *GETTING_ON, lambda: game.bot(*(("smokeunwear", item) if item in game.WORN else ("smokeunequipaction",)))); time.sleep(3)
 else: game.put_away(item)
 game.take(item); game.bot("smokeview", 0)
