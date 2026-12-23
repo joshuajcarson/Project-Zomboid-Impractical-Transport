@@ -35,7 +35,7 @@ The harness has no sound, so nobody has heard any of these yet. Everything below
 | R21 | Skates | The side splits | The moment they sit there is long enough to laugh, not longer | |
 | R22 | Unicycle | Ride at full speed on a road | No tick in the right elbow any more | |
 | R23 | All | The thud and the groan of a fall | Heard when the body hits the ground, not before or after | |
-| R24 | Tricycle, two players | A friend walks, then runs at your back; steer, stop, fall | Both see the hands on your back; it starts and stops when you expect it; the falls are funny, not annoying | |
+| R24 | Tricycle, two players | On two PCs, with sound: a friend walks, then runs at your back; steer a slow curve, stop, fall; a third player watches | All see the hands on your shoulders; it starts and stops when you expect it; the falls are funny, not annoying | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |

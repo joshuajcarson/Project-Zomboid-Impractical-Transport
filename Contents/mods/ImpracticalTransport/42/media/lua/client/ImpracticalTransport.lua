@@ -98,7 +98,7 @@ local TIER_SPEED = { ["0"] = 1.0, ["1"] = 0.6, ["2"] = 0.3, ["3"] = 2.6, ["4"] =
 local STUMBLE_COOLDOWN_SECONDS = 20
 local DISTRACTED_RISK = 3       -- slips and falls while reading, eating or drinking, against the plain chance
 local BONK_ENDURANCE = 0.1      -- what a door frame costs a rider on stilts; a real fall costs fallEndurance
-local PUSHED_RISK = { walk = 6, Run = 25 }      -- a tricycle is not made for the speed a friend gives it
+local PUSHED_RISK = { walk = 12, Run = 45 }     -- falls only, there are no pedals to slip off: about one in 45 s of walking pushes and one in 12 s of running ones
 local WINDED_RISK = 4           -- an exhausted rider slips and falls this many times more often on top of the plain chance
 
 local function say(player, text) HaloTextHelper.addBadText(player, getText("IGUI_ImpracticalTransport_" .. text)) end
@@ -239,6 +239,7 @@ end
 --   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   owed: endurance the ride has cost since the server was last told
 --   streak: seconds of riding since the last fall
+--   pushing: the name of the rider this player pushes, nil for none; pushes: whether that rider rolls already; pushed: the gait a friend pushes this player at, nil for none
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
 local riders = {}
 local function riderOf(player)
@@ -250,7 +251,7 @@ end
 Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new character has none of the variables set yet
 
 -- Our anim variables reach the other players through the engine: it sends those on its sync list whenever they are set, to whoever is near. So set them only
--- when they change, and repeat them now and then for players who came near later.
+-- when they change ("" is what they start as), and repeat them now and then for players who came near later.
 local RESEND_SECONDS = 5
 for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing", "TrikePushes" }) do addVariableToSyncList(variable) end
 for _, profile in pairs(PROFILES) do
@@ -258,7 +259,7 @@ for _, profile in pairs(PROFILES) do
 end
 local function set(player, variable, value)
     local sent = riderOf(player).sent
-    if sent[variable] == value then return end
+    if sent[variable] == value or value == "" and sent[variable] == nil then return end
     sent[variable] = value
     player:setVariable(variable, value)
 end
@@ -420,8 +421,8 @@ local function updateFall(player, rider, ridden)
     if not down then fall, getUp = ridden and ridden.name or "", "" end
     if rider.lost[fall .. "Fall"] then fall, getUp = "", "" end
     if down and player:getActionStateName() == "bumped" then getUp = fall end
-    if fall ~= (rider.sent.RideFall or "") then set(player, "RideFall", fall) end
-    if getUp ~= (rider.sent.RideGetUp or "") then set(player, "RideGetUp", getUp) end
+    set(player, "RideFall", fall)
+    set(player, "RideGetUp", getUp)
 end
 
 -- Tells a fallen rider how long they had kept going, and whether that is their best on this ride (kept with the character).
@@ -553,7 +554,7 @@ end
 local function rollAccidents(player, rider, profile, ride)
     if ImpracticalTransport.calm or rider.mountUntil then return end
     local risk = (rider.pushed and PUSHED_RISK[rider.pushed] or 1) * (1 + (1 - ride.endurance) * WINDED_RISK) * ride.ground.stumble * (isDistracted(player) and DISTRACTED_RISK or 1) * ride.seconds
-    if profile.slip and not rider.slipUntil and accident(rate(profile, "slip", ride.gait) * risk) then
+    if profile.slip and not rider.pushed and not rider.slipUntil and accident(rate(profile, "slip", ride.gait) * risk) then
         ImpracticalTransport.slip(player, profile)
     end
     if getTimestampMs() < rider.stumbleAfter then return end
@@ -576,7 +577,7 @@ local function findOther(player, matches)
 end
 local function updatePushing(player, rider, isRiding)
     local ahead
-    local pushed = not isRiding and player:isPlayerMoving() and not isDown(player) and findOther(player, function(other)
+    local pushed = not isRiding and not onOtherRide(player) and player:isPlayerMoving() and not isDown(player) and findOther(player, function(other)
         if not other:getVariableBoolean("TrikeActive") or other:getZ() ~= player:getZ() then return false end
         local dx, dy, x, y = other:getForwardDirectionX(), other:getForwardDirectionY(), other:getX() - player:getX(), other:getY() - player:getY()
         ahead = x * dx + y * dy
@@ -585,16 +586,18 @@ local function updatePushing(player, rider, isRiding)
     rider.pushing = pushed and pushed:getUsername() or nil
     rider.pushes = pushed and pushed:getVariableString("TrikePushed") ~= "" and ahead > (rider.pushes and PUSH_GAP.wait or PUSH_GAP.go)
     set(player, "TrikePushes", rider.pushing or "")
-    set(player, "TrikePushing", not pushed and "" or not rider.pushes and "heave" or player:isRunning() and "Run" or "walk")
+    set(player, "TrikePushing", not pushed and "" or not rider.pushes and "heave" or (player:isRunning() or player:isSprinting()) and "Run" or "walk")
 end
 local function updatePushed(player, rider, canBe)
     local friend = canBe and findOther(player, function(other) return other:getVariableString("TrikePushes") == player:getUsername() end)
     local pushing = friend and friend:getVariableString("TrikePushing")
     local gait = friend and (pushing == "heave" and rider.pushed or pushing == "Run" and "Run" or "walk") or nil      -- it rolls on while the friend holds back
-    if rider.pushed and friend then      -- the rider's game gets the friend's place too late: show them as they are on their own screen
-        local x, y = player:getForwardDirectionX(), player:getForwardDirectionY()
-        friend:setForceX(player:getX() - x * PUSH_GAP.shown); friend:setForceY(player:getY() - y * PUSH_GAP.shown)      -- setX alone is undone by the game's next update
-        friend:setTargetAndCurrentDirection(x, y)      -- or they turn round, to the place the network knows
+    if rider.pushed and friend and not friend:isLocalPlayer() then      -- the rider's game gets the friend's place too late: show them as they are on their own screen
+        guarded("push", function()
+            local x, y = player:getForwardDirectionX(), player:getForwardDirectionY()
+            friend:setForceX(player:getX() - x * PUSH_GAP.shown); friend:setForceY(player:getY() - y * PUSH_GAP.shown)      -- setX alone is undone by the game's next update
+            friend:setTargetAndCurrentDirection(x, y)      -- or they turn round, to the place the network knows
+        end)
     end
     if gait ~= rider.pushed then log("pushed %s", tostring(gait)) end
     rider.pushed = gait
@@ -627,7 +630,7 @@ Events.OnPlayerUpdate.Add(function(player)
     updatePushing(player, rider, isRiding)
     updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil)
     if not isRiding then rider.square = nil; return end
-    if rider.slipUntil and getTimestampMs() > rider.slipUntil then
+    if rider.slipUntil and (rider.pushed or getTimestampMs() > rider.slipUntil) then
         rider.slipUntil = nil
         set(player, profile.name .. "Stall", false)
     end
