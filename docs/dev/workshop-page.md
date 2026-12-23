@@ -27,11 +27,11 @@ Impractical Transport adds five rides to Build 42. They are slow, they tire you 
 [h2]The range[/h2]
 [table]
 [tr][th]Ride[/th][th]Pace, against walking[/th][th]How it ends[/th][/tr]
-[tr][td]Pogo stick[/td][td]about 60%[/td][td]A somersault, onto your back. Zombies hear every bounce.[/td][/tr]
-[tr][td]Tricycle[/td][td]about 35%[/td][td]The pedals slip and you go over backwards. Rated for ages 3 to 5.[/td][/tr]
-[tr][td]Unicycle[/td][td]about 25%[/td][td]You teeter, then you fall like a tree.[/td][/tr]
-[tr][td]Roller skates[/td][td]about the same on pavement, half on dirt[/td][td]Side splits. Stopping is the hard part.[/td][/tr]
-[tr][td]Stilts[/td][td]about 25%[/td][td]From higher up.[/td][/tr]
+[tr][td]Pogo stick[/td][td]less than half[/td][td]A somersault, onto your back. Zombies hear every bounce.[/td][/tr]
+[tr][td]Tricycle[/td][td]about a quarter[/td][td]The pedals slip and you go over backwards. Rated for ages 3 to 5.[/td][/tr]
+[tr][td]Unicycle[/td][td]about a fifth[/td][td]You teeter, then you fall like a tree.[/td][/tr]
+[tr][td]Roller skates[/td][td]about the same on pavement, a third on dirt[/td][td]Side splits. Stopping is the hard part.[/td][/tr]
+[tr][td]Stilts[/td][td]about a fifth[/td][td]From higher up.[/td][/tr]
 [/table]
 
 [h2]Features, if you insist[/h2]
@@ -55,7 +55,7 @@ A pogo stick, a tricycle, a unicycle, roller skates and stilts, for a grown surv
 (GIF 1)
 
 [list]
-[*][b]Pogo stick:[/b] the quick one, at about 60% of walking. Every bounce is a dinner bell.
+[*][b]Pogo stick:[/b] the quick one, at almost half of walking speed. Every bounce is a dinner bell.
 [*][b]Tricycle:[/b] made for a child. It has a horn. Zombies come to the horn. A friend can push you, which is faster and worse.
 [*][b]Unicycle:[/b] half the wheels, twice the falls.
 [*][b]Roller skates:[/b] about walking speed on pavement, a struggle on sand, and no plan for stopping.
@@ -97,7 +97,7 @@ Hold the pogo stick, tricycle or unicycle in both hands and walk. Wear the skate
 [h2]Good to know[/h2]
 [list]
 [*]Running and sprinting work. You are faster, and you fall more.
-[*]Rain, sand, snow, bushes, tiredness and heavy loads all make it worse.
+[*]Rain, sand, snow, bushes and tiredness all make it worse.
 [*]You cannot aim or swing from a pogo stick, tricycle or unicycle. On skates and stilts you can.
 [/list]
 
@@ -150,19 +150,19 @@ For all: noon, dry, no panels on screen, a clean and colourful outfit (the teste
 | 1 | **Tricycle: over backwards.** A grown survivor pedals with great dignity, tips over with the feet up, gets back on. Also the preview image. | Parking lot, facing the camera, 4 s, cut so that it loops from riding to riding | `python scripts/check_visuals.py Tricycle fall at=parking_lot`, then cut. It starts standing still; two seconds of pedalling before the fall are missing |
 | 2 | **The horn.** One honk on an empty street. A pause. Every zombie turns round. | A street with 5 to 10 zombies, zoomed out, rider facing the camera, 4 s | Missing: a scene with zombies. `live.py bot smokehonk` honks. The GIF has no sound, so the caption has to say "horn" |
 | 3 | **Unicycle with a book.** Rides along reading, falls like a tree, the book is gone. | Parking lot, riding towards the camera, 4 s | `python scripts/check_visuals.py Unicycle read at=parking_lot` films one second of it. Missing: a longer take that ends in the fall (`smokestumble`) |
-| 4 | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, seen from the side, 4 s | `python scripts/check_visuals.py Stilts fence` |
+| 4 | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, seen from the side, 4 s | `python scripts/check_visuals.py Stilts fence` films it from behind, since the only fence in `test_places.json` lies to the west. Missing: a fence to cross sideways |
 | 5 | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both seen from the side, 4 s | Missing: a scene for two players. Needs `claude/trike-push` and a second client |
 | 6 | **Skates: side splits.** Glides like a professional, stops, does not stop. | Parking lot, facing the camera, 4 s | `python scripts/check_visuals.py RollerSkates fall at=parking_lot`; the gliding before it is missing, as in 1 |
 | Spare | **Pogo somersault**, if 2 or 5 cannot be filmed. The owner already said it looks great. | Parking lot, facing the camera, 4 s | `python scripts/check_visuals.py PogoStick fall at=parking_lot` |
 
 1 to 4 go into the description, 5 and 6 into the gallery.
 
-**Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still of the same scene (256 x 256), because the game's uploader and `package.py` want a PNG. It should replace today's drawing, which shows a two-wheeled bicycle, a ride we do not have.
+**Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still of the same scene (256 x 256), because the game's uploader and `package.py` want a PNG. It should replace today's drawing, which shows a two-wheeled bicycle, a ride we do not have. That drawing comes from `tools/make_preview.py`, which `release.md` says to run when the art changes: the script has to make the new still, or it will overwrite it.
 
 ### Still to build
 1. An export for Steam in `scripts/shoot.py`: cut, 268 px, shared palette, and an error at 1 MB.
 2. The missing scenes above: riding into a fall, the horn with zombies, reading into a fall, the push with two players.
-3. Sending the preview: SteamCMD takes a GIF as `previewfile` ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)), but `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page.
+3. Sending the preview: SteamCMD takes a GIF as `previewfile` ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)), but `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page. Send the GIF last: the game's uploader sends `preview.png` and would probably replace it (not tried).
 
 ## What works for similar mods
 Looked at on 2026-12-23: Bicycle! (about 379,000 subscribers), Skateboard! (161,000) and Kick Scooter! (51,000), all by RedChili; the first two show five stars.
@@ -177,7 +177,7 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 
 | Claim | Where |
 |---|---|
-| Paces of 60, 35, 25, 25%; skates about walking speed on pavement, half on dirt | README table; measured speeds in the journal |
+| Paces | Rides: `speed` in `PROFILES` (0.86, 0.58, 0.46, 0.55; skates on dirt 0.7 tiles a second). Walking with real keys: 1.99 and 2.43, skates on pavement 2.08 (journal, 2026-11-04). The README's 60, 35 and 25% compare with the test bot's slow walk of about 1.5 and are too kind (#51) |
 | Falls: somersault, backwards, like a tree, side splits | journal, "Falls, a personal best"; `tools/blender/falls.py` |
 | Three times as likely to fall while reading; the fall ends it | `DISTRACTED_RISK`; `stumble` clears the action |
 | Zombies hear the pogo from 30 tiles, the horn from as far as a car's | `noise.radius`; `HORN_NOISE` = 150 |
@@ -190,6 +190,7 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 | Beside the three RedChili mods | journal, "First release work" and "Snow, a looser skater"; `OTHER_RIDES` |
 
 To settle before the page goes public:
+- **Paces** come from single readings of walking. Measure every ride with `scripts/real_keys_speed.py` and correct the table.
 - **The push** is true only once `claude/trike-push` is merged. If it is not, delete its lines (A: one point; B: the tricycle's last sentence; C: "unless a friend...").
 - **Single player** has never been checked, by the journal. The page does not promise it, but most readers will assume it.
 - **Beside other mods** was last run before later changes to the skater's arms, the falls and the push. Run it again with `PZ_EXTRA_MODS`.
