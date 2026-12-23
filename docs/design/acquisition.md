@@ -59,4 +59,4 @@ Vanilla procedural weights are percent per roll, not shares of a total: the admi
 | CrateRandomJunk | 1 | Stilts | 0.1 | 0.1% |
 
 ## Fixed places
-`media/lua/server/ImpracticalTransportPlaced.lua` puts one item each in nine toy stores and daycares (Riverside, Rosewood, West Point, March Ridge, near Irvington, two in Louisville, two in the malls south of it), once per save, the first time the square loads. Seen in game at all nine (2026-12-21). In an old save, squares that were visited before get theirs on the next load too.
+`media/lua/server/ImpracticalTransportPlaced.lua` puts one item each in nine toy stores and daycares (Riverside, Rosewood, West Point, March Ridge, near Irvington, two in Louisville, two in the malls south of it), once per save, the first time the square loads. The mark that says so is in the square's own mod data, saved in the same chunk file as the item; saves from before 2026-12-23 have it in the global mod data, which is still read. Seen in game at all nine (2026-12-21). In an old save, squares that were visited before get theirs on the next load too.

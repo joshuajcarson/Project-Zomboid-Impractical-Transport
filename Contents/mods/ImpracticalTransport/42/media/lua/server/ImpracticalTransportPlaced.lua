@@ -21,8 +21,10 @@ Events.LoadGridsquare.Add(function(square)
     local key = square:getX() * 100000 + square:getY()
     local item = bySquare[key]
     if not item then return end
-    local done = ModData.getOrCreate("ImpracticalTransportPlaced")
-    if done[tostring(key)] then return end
-    done[tostring(key)] = true
+    local mark = square:getModData()      -- saved in the same chunk file as the item, so a crash keeps or loses both
+    if mark.ImpracticalTransportPlaced then return end
+    local old = ModData.get("ImpracticalTransportPlaced")      -- the marks of saves from before 2026-12-23: only read, never written
+    if old and old[tostring(key)] then return end
     square:AddWorldInventoryItem("ImpracticalTransport." .. item, 0.5, 0.5, 0)
+    mark.ImpracticalTransportPlaced = true
 end)
