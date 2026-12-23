@@ -17,9 +17,11 @@ Branch `claude/funny-falls`.
 - The owner saw the falls live and in clips: pogo and unicycle "look great"; the skater's front-to-back splits did not lead into the push-up, so they are side splits now.
 - **Push for the tricycle, a draft:** the rider needs no key, because a clip carries whoever plays it, also in the idle state. Each client works out its own part from positions: who walks at a tricycle's back plays the pushing clip and tells the others (`TrikePushing`), and the rider with such a friend behind plays the pushed clip at the same speed. Poses checked offline, never run in the game. The patch script is in the owner's git-ignored `previews/push_draft.py`; run it from the repo root, then `tricycle_ride.py` and `make_gait_nodes.py`.
 - `shoot.py burst` saves its pictures afterwards: it managed 4 a second instead of 8, so clips played at double speed.
+- **Found by the first engineering review, both real:** the time of an earlier ride was told and saved after a fall on foot; and a fall clip the game failed to load would have left the rider lying there for good, because only the end of that clip ends the fall. Now the game's own fall takes over (`lost[<name>Fall]`), and `--lose` tests it.
 
 Checked on the final code: the full smoke test with `--keys` (the server keeps the best time); the side splits and the unicycle filmed: the splits lead into the push-up, the elbow stays bent.
-To do: the push with two clients, as its own pull request.
+A second client sees all four falls, the getting up and the remounting.
+To do: the push with two clients, as its own pull request (branch `claude/trike-push`).
 
 ## Snow, a looser skater and getting on stilts (2026-12-22)
 Branch `claude/snow-torso-stilts`, started while the owner was away: checks that need no human, then the owner's two notes (the skater's torso is rigid; getting off the stilts looks like taking off shoes).

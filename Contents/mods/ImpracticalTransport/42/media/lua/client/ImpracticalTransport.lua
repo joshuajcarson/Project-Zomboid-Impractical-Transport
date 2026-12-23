@@ -234,7 +234,7 @@ end
 -- What each local player's ride is doing. Times ending in Until or At are getTimestampMs() values, nil while the thing is not going on.
 --   kind: the Name of the last transport, so its anim variables can be cleared after the item is gone
 --   last: the profile of the tick before, false for none; putOn: a worn ride was put on and its mount clip is still to come
---   lost: names of profiles, or profile and tier, whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
+--   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   owed: endurance the ride has cost since the server was last told
 --   streak: seconds of riding since the last fall
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
@@ -398,7 +398,13 @@ local function updateLostClips(player, rider, profile, tier)
     rider.place = place
     if not stuckIn or stuckIn ~= rider.stuckIn then rider.stuckIn = stuckIn; return end
     rider.stuckIn = nil
-    if player:isPlayerMoving() and not rider.climb and not isDown(player) then rider.lost[profile.name .. tier] = true else rider.lost[profile.name] = true end
+    if isDown(player) then      -- without its clip a fall never ends: from now on the game's own takes over
+        rider.lost[profile.name .. "Fall"] = true
+    elseif player:isPlayerMoving() and not rider.climb then
+        rider.lost[profile.name .. tier] = true
+    else
+        rider.lost[profile.name] = true
+    end
     print("ImpracticalTransport lost the animation of " .. stuckIn .. "; restarting the game brings it back")
     say(player, "LostAnimation")
 end
@@ -558,9 +564,11 @@ Events.OnPlayerUpdate.Add(function(player)
     resend(player, rider)
     payEndurance(player, rider)
     if profile then updateClimb(player, rider, profile) end
-    updateStreak(player, rider)
     local ridden = ImpracticalTransport.getRide(player)
-    set(player, "RideFall", ridden and ridden.name or "")      -- before the fall, whoever causes it: a held ride counts as over as soon as the rider is down
+    if not ridden then rider.streak = nil end      -- a fall on foot ends no ride
+    updateStreak(player, rider)
+    if profile and isDown(player) then updateLostClips(player, rider, profile) end
+    set(player, "RideFall", ridden and not rider.lost[ridden.name .. "Fall"] and ridden.name or "")      -- before the fall, whoever causes it: a held ride counts as over as soon as the rider is down
     if not updateRiding(player, rider, profile) then rider.square = nil; return end
     if rider.slipUntil and getTimestampMs() > rider.slipUntil then
         rider.slipUntil = nil

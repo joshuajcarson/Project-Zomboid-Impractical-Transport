@@ -3,7 +3,7 @@
   python scripts/smoke_test.py server          + boot a dev server with the mod, scan its log for errors
   python scripts/smoke_test.py play [--keep]   + a rendered client logs in and rides every transport; --keep leaves the game open for the other helpers and for you
                                                --keys also presses REAL keys: run, sprint, riding on while reading, stilts at a fence, skates on stairs, in a fight and in the rain (needs the game window in front, do not touch the keyboard)
-                                               --lose instead removes one clip from the client's copy, as the game's lost-animation bug does, and checks that the ride recovers
+                                               --lose instead removes a riding and a fall clip from the client's copy, as the game's lost-animation bug does, and checks that the rider recovers
 PZ_EXTRA_MODS=<mod folder>;<mod folder> (those with the 42.x folders in them) loads other mods next to ours, to see whether they get along.
 Any stage takes --no-static (load the game anyway, to see what it says about missing assets). Stages run in order and stop at the first failure. Exit 0 = pass.
 Stop everything afterwards: python <RL repo>/scripts/cleanup.py"""
@@ -138,12 +138,15 @@ def check_streak():
         game.bot("smokestumble"); time.sleep(8)      # a clean start
         begun = time.time(); game.walk(16); time.sleep(14); lasted = time.time() - begun; start = len(game.log()); seconds, _ = fall()
         expect_log(start, "fall_skates/Bob_SkatesFall", "the skates' fall clip never played")
-        game.stop(); game.walk(-16); time.sleep(12); _, best = fall(); game.stop()
+        game.stop(); game.walk(-16); time.sleep(12); again, best = fall(); game.stop()
     kept = game.server("lua", "return tostring(getOnlinePlayers():get(0):getModData().ImpracticalTransportBest.Skates)")["msg"]
     print(f"without falling: told {seconds} s after {lasted:.1f} s, best {best}, kept by the server: {kept}")
     abs(seconds - lasted) <= 2.5 or fail("the time without falling is wrong")
-    str(int(best)) in kept or fail("the server does not know the best time, so it would be lost on leaving")
     best.isdigit() and int(best) >= seconds or fail("the best time was not remembered")
+    str(max(int(best), again)) in kept or fail("the server does not know the best time, so it would be lost on leaving")
+    game.give("PogoStick"); game.ride("PogoStick"); game.walk(14); time.sleep(13); game.stop(); game.put_away("PogoStick"); game.take("PogoStick")
+    start = len(game.log()); game.bot("smokefall"); time.sleep(6)
+    "ImpracticalTransport streak" in game.log()[start:] and fail("a fall on foot told the time of an earlier ride")
 
 def check_bounces():
     """The mod logs a landing per 0.8 s hop (the sound itself is an anim event and cannot be counted without ears)."""
@@ -240,6 +243,8 @@ def check_stride():
 def check_lost_clip():
     """With --lose, which makes the game's lost-animation bug happen: the ride must go on with another clip."""
     with game.riding("PogoStick"):
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(15); expect_log(start, "lost the animation of fall_pogo", "the lost fall clip went unnoticed")
+        "state=idle" in game.bot("smokewhere") or fail("the rider still lies there after losing the fall clip")
         start, x = len(game.log()), game.pos()["x"]; game.walk(8); time.sleep(8); game.stop()
         expect_log(start, "lost the animation of walk_pogo", "the lost clip went unnoticed")
         game.pos()["x"] > x + 1 or fail("the rider is still stuck after losing the clip")
@@ -259,7 +264,7 @@ def check_sprint_keys():
 
 def stage_play():
     if "--lose" in sys.argv:
-        (RL / ".pzclient/mods" / MOD_ID / "42/media/anims_X/Bob/Bob_PogoHop.X").unlink()
+        for clip in ("PogoHop", "PogoFall"): (RL / ".pzclient/mods" / MOD_ID / f"42/media/anims_X/Bob/Bob_{clip}.X").unlink()
         join(); check_lost_clip(); return
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
