@@ -1,6 +1,6 @@
 """Writes every anim node of the transports into media/AnimSets/player (all but the hand-made bumped/fall_stilts.xml). The clips come from tools/blender/.
   python tools/make_gait_nodes.py
-A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); actions (laid
+A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it); actions (laid
 over the others while the rider reads or eats). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
 "1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall); the rest are the engine's own.

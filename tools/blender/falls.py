@@ -63,19 +63,21 @@ def show(k, model, lift=0.0):
 
 
 class Vehicle:
-    """A held model that comes to lie on the ground. right, ahead: where its foot is, seen from the lying rider; turn: how it lies."""
-    def __init__(self, model, right, ahead, turn):
+    """A held model that comes to lie on the ground. right, ahead: where its foot is, seen from the lying rider; turn: how it lies;
+    grip: where the right hand takes it, in the metres of the model's script."""
+    def __init__(self, model, right, ahead, turn, grip):
         self.model = model
         mesh = load_x(MEDIA / f"models_X/ImpracticalTransport/{model}.X", MEDIA / f"textures/ImpracticalTransport/{model}_texture.png")[0]
         self.points = [v.co.copy() for v in mesh.data.vertices]; bpy.data.objects.remove(mesh)
-        rig.place_model(model, Matrix.Translation(fwd * ahead - side * right) @ turn.to_4x4() @ FACING)
-        self.lying = self.on_ground(rig.bones["Bip01_Prop1"].matrix.copy(), settle=True)
+        where = Matrix.Translation(fwd * ahead - side * right) @ turn.to_4x4(); rig.place_model(model, where @ FACING)
+        prop = rig.bones["Bip01_Prop1"].matrix.copy(); self.grip = prop.inverted() @ rig.to_armature @ where @ (Vector((-grip[0], *grip[1:])) * METRE)      # x is the rider's left
+        self.lying = self.on_ground(prop, settle=True)
     def on_ground(self, prop, settle=False):
         """The matrix of Bip01_Prop1, raised so that no part of the model is in the floor; settle: also lowered onto it."""
         placed = rig.to_world @ prop @ attachment(self.model); low = min((placed @ p).z for p in self.points)
         return Matrix.Translation(rig.to_armature.to_3x3() @ (up * -low)) @ prop if low < 0 or settle else prop
-    def between(self, start, end, w, hop=0.0):
-        at = start.translation.lerp(end.translation, w) + rig.to_armature.to_3x3() @ (up * hop)
+    def between(self, start, end, w, aside):
+        at = start.translation.lerp(end.translation, w) + rig.to_armature.to_3x3() @ aside
         return self.on_ground(Matrix.Translation(at) @ start.to_quaternion().slerp(end.to_quaternion(), smooth(w)).to_matrix().to_4x4())
 
 
@@ -91,7 +93,7 @@ def write_fall(name, keys, lies_on, vehicle=None, bounce=0):
         start = rig.held(poses[bounce])
         for f in range(bounce, last + 1):
             w = (f - bounce) / (last - bounce)
-            poses[f] = rig.with_model_at(poses[f], vehicle.between(start, vehicle.lying, w, hop=0.22 * abs(math.sin(2 * math.pi * w)) * (1 - w)))
+            poses[f] = rig.with_model_at(poses[f], vehicle.between(start, vehicle.lying, w, up * 0.22 * abs(math.sin(2 * math.pi * w)) * (1 - w)))
     write_clip(name, poses, last, sorted(dict(travel).items()))
 
 
@@ -103,20 +105,25 @@ FROM = {      # the keys between lying there and standing up
     "Back": [(14, low(0.10, -35, 0.30, hands=(-0.16, -0.26, 0.10))), (25, low(0.12, 12, 0.24, hands=(0.22, -0.12, 0.05))), (38, low(0.21, 38, 0.05, hands=(0.18, -0.26, 0.04)))],
     "Front": [(12, low(0.17, 74, -0.40, hands=(0.36, 0.04, 0.08))), (25, low(0.24, 72, -0.14, hands=(0.43, 0.0, 0.06))), (38, low(0.24, 38, 0.02, hands=(0.18, -0.26, 0.04)))],
 }
-def write_get_up(name, lies_on, vehicle, take=32, last=58):
-    """From lying there to the first pose of getting on; from frame `take` on the right hand brings the vehicle along."""
+def take_hold(pose, grip):
+    """The pose with the right hand around `grip`, a point in the world, and how far the palm is off it: an arm is only so long."""
+    rig.take(pose); hand = rig.bones["Bip01_R_Hand"]; palm = lambda: rig.to_world @ hand.matrix @ rig.prop_offset["Bip01_R_Hand"].translation
+    for _ in range(12): rig.arm("R", rig.to_world @ hand.matrix.translation + grip - palm(), -fwd * 0.6 - side * 0.6 - up * 0.3)      # the palm turns with the forearm, so it takes a few goes
+    return rig.local_pose(), palm() - grip
+def write_get_up(name, lies_on, vehicle, take=32, stands=54, last=62):
+    """From lying there to the first pose of getting on. The right hand holds the vehicle from frame `take` until it `stands`."""
     up_again = rig.first_pose(MEDIA / f"anims_X/Bob/Bob_{name}Mount.X"); held = rig.held(up_again)
     keys = [(0, rig.lying(lies_on)), *((f, show(k, None)) for f, k in FROM[lies_on]), (last, up_again)]; poses = {}
     for (f0, a), (f1, b) in zip(keys, keys[1:]):
         for f in range(f0, f1 + 1): poses[f] = blend(a, b, smooth((f - f0) / (f1 - f0)))
     for f in range(last + 1):
-        prop = vehicle.between(vehicle.lying, held, smooth(max(0.0, (f - take) / (last - take))))
-        reach = smooth(min(1.0, max(0.0, (f - take + 10) / 10))) if f < last else 0.0
+        w = smooth(max(0.0, min(1.0, (f - take) / (stands - take)))); prop = vehicle.between(vehicle.lying, held, w, (fwd - side * 0.6) * 0.28 * math.sin(math.pi * w))      # round the knees, not through them
+        reach = smooth(max(0.0, min(1.0, (f - take + 10) / 10, (last - f) / (last - stands))))
         if reach:
-            rig.take(poses[f]); hand = rig.bones["Bip01_R_Hand"].matrix
-            wrist = (prop @ (rig.prop_offset["Bip01_R_Hand"].inverted())).translation
-            rig.arm("R", rig.to_world @ hand.translation.lerp(wrist, reach), -fwd * 0.6 - side * 0.6 - up * 0.3); reached = rig.local_pose()
-            poses[f] = blend(poses[f], reached, reach * min(1.0, (last - f) / 8))
+            holding, off = take_hold(poses[f], rig.to_world @ prop @ vehicle.grip); poses[f] = blend(poses[f], holding, reach)
+            if f == take and off.length > 0.06: sys.exit(f"{name}: the vehicle lies {off.length:.2f} out of reach")
+            if take <= f <= stands:      # the vehicle comes to the hand for the last bit
+                follow = smooth(min(1.0, (f - take) / 4, (stands - f) / 4)); prop = vehicle.on_ground(Matrix.Translation(rig.to_armature.to_3x3() @ off * follow) @ prop)
         poses[f] = rig.with_model_at(poses[f], prop)
     write_clip(f"Bob_{name}GetUp", poses, last, 0.0)
 
@@ -133,7 +140,7 @@ write_fall("Bob_PogoFall", [
     (37, "rise", Key(y=1.00, z=0.17, pitch=272, my=0.40, mz=0.10, mpitch=84).but(hands=(0.12, 0.08, 0.24), feet=(0.30, -0.25, 0.12))),
     (42, "drop", Key(y=1.02, z=0.09, pitch=270, my=0.45, mz=0.03, mpitch=90).but(hands=(0.02, 0.05, 0.24), feet=(0.05, -0.42, 0.06))),
     (50, "soft", Key(y=1.02, z=0.08, pitch=270, my=0.50, mz=0.03, mpitch=90).but(hands=(0.02, 0.05, 0.24), feet=(0.0, -0.42, 0.06))),
-], "Back", POGO := Vehicle("PogoStick", 0.36, -0.40, lean(rig.pitch_axis, 90)), bounce=32)
+], "Back", POGO := Vehicle("PogoStick", 0.42, -0.50, lean(up, -25) @ lean(rig.pitch_axis, 90), (0.14, 0, 0.92)), bounce=32)
 write_get_up("Pogo", "Back", POGO)
 
 
@@ -154,7 +161,7 @@ write_fall("Bob_TrikeFall", [
     (35, "rise", tipped(82, hands=(0.18, 0.10, 0.20), left_foot=(0.40, 0.05, 0.14), right_foot=(0.36, -0.16, 0.14))),
     (40, "soft", tipped(90, hands=(0.05, 0.10, 0.24), left_foot=(0.34, -0.18, 0.14), right_foot=(0.42, 0.0, 0.14))),
     (52, "soft", tipped(90, z=0.08, pitch=-90, hands=(0.02, 0.05, 0.24), feet=(0.0, -0.42, 0.06))),
-], "Back", TRIKE := Vehicle("Tricycle", 0.80, 0.05, lean(fwd, 90)), bounce=38)
+], "Back", TRIKE := Vehicle("Tricycle", 0.80, 0.05, lean(fwd, 90), tricycle.GRIP), bounce=38)
 write_get_up("Trike", "Back", TRIKE)
 
 
@@ -174,7 +181,7 @@ write_fall("Bob_UniFall", [
     (40, "rise", leaning(86, z=0.12, hands=(0.02, -0.20, 0.20), feet=(-0.10, -0.40, 0.05))),
     (44, "drop", leaning(90, hands=(0.02, 0.05, 0.24), feet=(0.0, -0.43, 0.05))),
     (52, "soft", leaning(90, z=0.05, hands=(0.02, 0.05, 0.24), feet=(0.0, -0.43, 0.05))),
-], "Front", UNI := Vehicle("Unicycle", 0.80, 0.0, lean(fwd, 90)), bounce=37)
+], "Front", UNI := Vehicle("Unicycle", 0.76, 0.04, lean(fwd, 90), unicycle.GRIP), bounce=37)
 write_get_up("Uni", "Front", UNI)
 
 

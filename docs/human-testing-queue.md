@@ -31,6 +31,10 @@ The harness has no sound, so nobody has heard any of these yet. Everything below
 | R17 | Skates, any ride | A winter save with snow on the ground | Slow on snow, also on a snowy road; skates struggle | |
 | R18 | Pogo, tricycle, unicycle, skates | Fall off each | Somersault onto the back; over backwards with the feet up; teetering, then flat on the face; side splits, then onto the belly. The rider gets up without a jump. Funny, and not too long with zombies near? | |
 | R19 | All | Ride for more than ten seconds, then fall | "N seconds without falling!", and "Personal best!" when it beats the last best on that ride. Still known after leaving and joining again? | |
+| R20 | Pogo, tricycle, unicycle | Fall with zombies near | About five seconds until riding again: tense, not unfair | |
+| R21 | Skates | The side splits | The moment they sit there is long enough to laugh, not longer | |
+| R22 | Unicycle | Ride at full speed on a road | No tick in the right elbow any more | |
+| R23 | All | The thud and the groan of a fall | Heard when the body hits the ground, not before or after | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |
