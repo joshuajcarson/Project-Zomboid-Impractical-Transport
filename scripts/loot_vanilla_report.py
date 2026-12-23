@@ -1,11 +1,11 @@
 """Prints, for the loot lists our mod adds to, the vanilla item weights next to ours so rarities can be compared (reads the game install, copies nothing).
   python scripts/loot_vanilla_report.py [list ...]"""
-import os, pathlib, re, sys
+import pathlib, re, sys
 from lupa import LuaRuntime
-PZ = pathlib.Path(os.environ.get("PZ_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid"))
+from check_assets import GAME
 HERE = pathlib.Path(__file__).resolve().parent.parent
 lua = LuaRuntime(unpack_returned_tuples=True)
-src = (PZ / "media/lua/server/Items/ProceduralDistributions.lua").read_text(encoding="utf-8", errors="ignore")
+src = (GAME / "media/lua/server/Items/ProceduralDistributions.lua").read_text(encoding="utf-8", errors="ignore")
 lua.execute("ProceduralDistributions = {}; function require() end; local P; P = setmetatable({}, {__index = function() return P end, __call = function() return P end}); setmetatable(_G, {__index = function() return P end})")
 lua.execute(src)
 lst = lua.eval("ProceduralDistributions.list")
