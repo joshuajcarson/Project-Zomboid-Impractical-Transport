@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PREVIEWS = ROOT / "previews"      # git-ignored
 RL = pathlib.Path(os.environ.get("PZ_RL_REPO", r"C:\bench\project-zomboid-rl-based-players"))
 sys.path.insert(0, str(RL))
-USER = os.environ.get("PZ_TESTER", "Smoke7")      # name a new one when a tester has died, is hurt (the smoke test refuses pain), or no longer sprints even without a transport (a much used one stopped)
+USER = os.environ.get("PZ_TESTER", "Smoke8")      # name a new one when a tester has died, is hurt (the smoke test refuses pain), or no longer sprints even without a transport (a much used one stopped)
 PLACES = json.loads((ROOT / "scripts/test_places.json").read_text(encoding="utf-8"))
 WORN = {"RollerSkates", "Stilts"}      # the other transports are held
 BOT_FILE = RL / ".pzclient/Lua/rl_bot_dev.lua"
