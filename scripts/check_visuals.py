@@ -19,8 +19,7 @@ side = 1
 
 def film(scene, pictures, fps, start=lambda: None, half=290):
     shoot.raise_window(); start()      # the window first: a mount lasts under a second
-    name = f"{item}_{scene}{suffix}"; folder = shoot.burst(OUT / name, pictures, fps)
-    shoot.sheet(sorted(folder.glob("*.png")), OUT / f"{name}.png", columns=6); shoot.gif(folder, OUT / f"{name}.gif", fps, half=half)
+    shoot.film(OUT / f"{item}_{scene}{suffix}", pictures, fps, half=half)
 
 
 def off():

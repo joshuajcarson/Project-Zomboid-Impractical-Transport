@@ -40,12 +40,14 @@ A pose offset given to `Bip01` is in the frame of its parent `Dummy01`, which is
 | `live.py` | one bot, server or chat command, or a teleport to a test place |
 | `shoot.py` | screenshots, bursts, contact sheets, gifs |
 | `check_visuals.py` | films mounting, riding, slips, falls and dismounting, as contact sheets and as GIFs to send to the owner; anywhere, also in snow |
+| `film_vanilla.py` | films the base game's own swing, fence and falls, to compare ours with |
 | `ground_speed.py` | every transport on every ground class, measured against expected |
 | `real_keys_speed.py` | walk, run and sprint with real keys, with extra weight if wanted |
 | `attach_tune.py` | tries attachment values live (below) |
 | `find_ground.py`, `find_rooms.py` | real map squares of a ground class, rooms by name; read the game's map files, no game running |
 | `terrain_classes.py` | which floor tiles the Lua's ground table matches; run it after editing the table |
 | `loot_vanilla_report.py` | vanilla loot weights next to ours |
+| `gate.py` | records on GitHub what a commit has passed; `main` requires it |
 | `check_repo.py`, `check_assets.py`, `package.py` | static checks, game-asset leak check, release folder |
 
 The bot's own commands are in `scripts/smoke_bot.lua`, each with a comment.

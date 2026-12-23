@@ -1,8 +1,10 @@
-# Releasing to the Steam Workshop (manual)
+# Releasing to the Steam Workshop
+
+An ordinary upload after a merge is step 7 of the skill `land-pr` ("Upload" below). The rest is for a new page text, picture or visibility, which the owner decides.
 
 ## Before
 1. Re-read the Indie Stone [Terms](https://projectzomboid.com/blog/support/terms-conditions/) and [Modding Policy](https://projectzomboid.com/blog/modding-policy/) (NOTICE.md records the dates last checked: Terms 2022-10-06, Policy 2022-04-10). If either date changed, re-check NOTICE.md and `workshop.txt`'s credit line.
-2. `python scripts/smoke_test.py static` and, since `Contents/` is what ships, the full `python scripts/smoke_test.py play` (see CONTRIBUTING.md). All `needs-human-test` issues for the release are closed by the human.
+2. `python scripts/smoke_test.py static` and, since `Contents/` is what ships, the full `python scripts/smoke_test.py play` (see CONTRIBUTING.md). Before the page goes public the owner also closes the `needs-human-test` issues of the release; an ordinary upload does not wait for them.
 3. If the art changed: `python tools/make_preview.py` (writes `preview.png` and `42/poster.png`).
 
 ## Build the folder

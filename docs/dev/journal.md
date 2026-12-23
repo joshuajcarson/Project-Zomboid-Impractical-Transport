@@ -2,6 +2,13 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## Merging without the owner (2026-12-22)
+The owner wants pull requests to merge without them, with independent reviews, and to be asked rarely. They agreed to the merge rules now in `CONTRIBUTING.md`.
+- **Gate on the owner's PC** (`scripts/gate.py`) because the game cannot run on GitHub, and Claude's hosted review and approvals need a Team or Enterprise plan. The reviewers record commit statuses, `main` requires them. Later perhaps: the engineering review as a GitHub Action.
+- **A required approval on GitHub was no use:** the pull requests come from the owner's account, which cannot approve its own.
+- **The UX director compares with the base game** (owner's idea): `film_vanilla.py` records a bat swing, a fence, falling over it.
+- Tests take the keyboard and the screen, so they run in agreed hours; the weekly round (`.claude/skills/maintenance`) is a scheduled task of the desktop app.
+
 ## Falls, a personal best and a push for the tricycle (2026-12-22)
 Branch `claude/funny-falls`.
 - **Every ride throws its rider its own way** (`tools/blender/falls.py`, nodes `bumped/fall_*`): the pogo catapults into a somersault, the tricycle goes over backwards, the unicyclist teeters and falls like a tree, the skater does the splits. The synced variable `RideFall` picks the clip, so a fall that a zombie causes looks the same. A fall clip has to end in the game's lying pose (`Rig.lying`), and the vehicle in the lying rider's hand, because the engine goes on from there.

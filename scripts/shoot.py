@@ -81,6 +81,12 @@ def gif(folder, out, fps=8, half=None):
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=int(1000 / fps), loop=0)
 
 
+def film(folder, pictures, fps, columns=6, half=None):
+    """A burst with its contact sheet and GIF beside the folder."""
+    folder = pathlib.Path(folder); burst(folder, pictures, fps)
+    sheet(sorted(folder.glob("*.png")), folder.with_suffix(".png"), columns); gif(folder, folder.with_suffix(".gif"), fps, half)
+
+
 if __name__ == "__main__":
     command, *args = sys.argv[1:] or [""]
     if command == "shot": shot(*args)
