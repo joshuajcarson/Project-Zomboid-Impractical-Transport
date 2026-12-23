@@ -31,6 +31,8 @@ For whoever makes or reviews a model, a clip, a sound or a text. The tone in one
 | Skater's hands pointing straight down | they should follow the arm |
 | Unicycle's right elbow | "tick": it snapped once per pedal turn |
 | Skates on sand | a funny struggle is wanted |
+| Pushing a tricycle with the hands held high | no: "like they're a zombie chasing the person"; hands on the shoulders or back |
+| Feet of the pushed rider | no: toes "at some impossible angle to the ankle" |
 
 ## Compared with the game
 `python scripts/film_vanilla.py` films the base game's own moves (a bat swing, a low fence, running into a fence and falling over it, a plain fall) into `previews/visual/vanilla_*`. They are game footage: never commit or publish them. Judge a new clip beside them: how long the wind-up, the hit and the recovery take, how far the body travels, how much the arms do, and how still the character stands between moves. Measured in those films (build 42.23): a bat swing hits a quarter of a second after it starts and is back on guard within the second; a vault at a run takes about 0.7 s; falling over the fence is about a second in the air and on the knees, and under a second to get up. Between moves the character stands almost still.
