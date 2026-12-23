@@ -127,6 +127,10 @@ def write_get_up(name, lies_on, vehicle, take=32, stands=54, last=62):
             if f == take and off.length > 0.06: sys.exit(f"{name}: the vehicle lies {off.length:.2f} out of reach")
             if take <= f <= stands:      # the vehicle comes to the hand for the last bit
                 follow = smooth(min(1.0, (f - take) / 4, (stands - f) / 4)); prop = vehicle.on_ground(Matrix.Translation(rig.to_armature.to_3x3() @ off * follow) @ prop)
+        if last - 8 < f <= stands:      # the arm already goes over into the pose of getting on, and the hand stays on the grip
+            rig.take(poses[f]); hand = rig.bones["Bip01_R_Hand"].matrix.copy(); palm = hand @ rig.prop_offset["Bip01_R_Hand"].translation
+            elbow = rig.to_world @ rig.bones["Bip01_R_Forearm"].matrix.translation - rig.shoulder("R")
+            rig.arm("R", rig.to_world @ (hand.translation + prop @ vehicle.grip - palm), elbow, hand.to_3x3() @ rig.idle_hand["Bip01_R_Hand"].inverted()); poses[f] = rig.local_pose()
         poses[f] = rig.with_model_at(poses[f], prop)
     write_clip(f"Bob_{name}GetUp", poses, last, 0.0)
 
