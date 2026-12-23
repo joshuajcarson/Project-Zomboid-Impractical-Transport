@@ -40,7 +40,7 @@ def pose(phase, forward, stride=1.0, loose=1.0):
         rig.bend(f"Bip01_{lr}_Clavicle", lean(up, sgn * 9 * swing))
         hand = rig.shoulder(lr) + side * sgn * (0.09 - 0.10 * max(0.0, swing)) * METRE + fwd * (0.05 * METRE + swing * ARM) + up * ((-0.26 + 0.07 * swing * swing) * METRE)      # nearer than the arm is long, or it is a stick
         rig.arm(lr, hand, -fwd + side * sgn * (0.25 + 0.2 * swing) - up * (0.5 + 0.3 * swing))      # the elbow stays near the ribs and trails: a little out in front, close behind
-    rig.look_up(forward * 0.7); rig.props_in_hand()
+    rig.look_up(forward * 0.7); rig.props_in_hand()      # last: here the arms come back along with the head, and the swing is set for that
     return rig.local_pose()
 
 
@@ -50,6 +50,7 @@ def struggle(phase):
     body = lean(rig.fwd, 11 * math.sin(a)) @ lean(rig.pitch_axis, 16 + 17 * math.sin(2 * a + 0.6)); turn = rig.turn(body)
     rig.start(rig.pelvis + up * (RAISE - CROUCH - 0.05 * METRE + 0.03 * METRE * math.cos(2 * a)) - side * (0.05 * METRE * math.sin(a)), turn)
     for bone in ("Bip01_Spine", "Bip01_Spine1"): rig.bend(bone, lean(up, 12 * math.sin(a - 0.5)) @ lean(fwd, -7 * math.sin(a - 0.5)))
+    rig.look_up(12)      # before the arms: the shoulders hang off the neck
     for lr, sgn, own in (("L", 1, phase % 1), ("R", -1, (phase + 0.5) % 1)):
         # own: 0 to 0.5 planted and sliding back, to 0.62 tugging, to 0.85 out and up, then the slap
         out = 0.0 if own < 0.62 else math.sin(math.pi * (own - 0.62) / 0.38)
@@ -59,8 +60,8 @@ def struggle(phase):
         rig.leg(lr, foot, fwd * 1.0 + up * 0.7 + side * sgn * 0.35, rig.turn(lean(rig.pitch_axis, 35 * out)))
         w = a + (0.0 if lr == "L" else 2.6)          # out for balance, below the shoulders, each catching the body as it tips
         hand = rig.shoulder(lr) + side * sgn * (0.20 + 0.05 * math.cos(2 * w)) * METRE + fwd * (0.08 + 0.13 * math.sin(w)) * METRE + up * (-0.16 + 0.10 * math.cos(w)) * METRE
-        rig.arm(lr, hand, -fwd * 0.5 + side * sgn * 0.5 - up * 0.7)
-    rig.look_up(12); rig.props_in_hand()
+        rig.arm(lr, rig.within(lr, hand), -fwd * 0.5 + side * sgn * 0.5 - up * 0.7)
+    rig.props_in_hand()
     return rig.local_pose()
 
 
