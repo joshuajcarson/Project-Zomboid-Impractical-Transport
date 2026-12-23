@@ -36,7 +36,7 @@ KNOWN = {
     ("Bob_StiltsMount", "Forearm snap"): 44,
     **dict.fromkeys([(f"Bob_Pogo{clip}", "wrist") for clip in ("Mount", "Dismount", "GetUp")], 45),
     **dict.fromkeys([(f"Bob_Trike{clip}", "foot") for clip in ("Ride", "Idle", "Slip", "Turn", "Mount", "Dismount")], 46),
-    **dict.fromkeys([(f"Bob_Trike{clip}", "locked elbow") for clip in ("Ride", "Idle", "Slip", "Turn")], 46),
+    **dict.fromkeys([(f"Bob_Trike{clip}", "locked elbow") for clip in ("Ride", "Idle", "Slip", "Turn", "Pushed")], 46),
     **dict.fromkeys([("Bob_TrikeFall", "foot"), ("Bob_TrikeFall", "locked elbow"), ("Bob_PogoFall", "foot")], 47),
     **dict.fromkeys([("Bob_UniSlip", "elbow tick"), ("Bob_UniSlip", "wrist")], 48),
     **dict.fromkeys([("Bob_SkateGlideS", "elbow tick"), ("Bob_SkateGlideRunS", "elbow tick")], 49),

@@ -1,3 +1,4 @@
 previews/
 handoffs/
 dist/
+__pycache__/

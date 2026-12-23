@@ -5,14 +5,14 @@
   export_worn(obj, name, bone_of)               a baked model that is worn: models_X/ImpracticalTransport/<name>.X
 The game loads clips with Assimp and builds the clip's skeleton from the file, so each clip holds the whole Frame tree and a mesh whose SkinWeights name every
 bone (without them ProcessedAiScene.applyToAnimation hits a null skeleton and the server aborts). Vanilla clips carry the whole body there; ours carry one triangle."""
-import functools, pathlib, sys
+import functools, os, pathlib, sys
 from mathutils import Matrix
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import meshkit as mk
 import pogo_stick
 import zomboid_x as zx
 
-BODY = pathlib.Path(r"C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid\media\models_X\Skinned\MaleBody.x")
+BODY = pathlib.Path(os.environ.get("PZ_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid")) / "media/models_X/Skinned/MaleBody.x"
 CLIPS = pogo_stick.MEDIA / "anims_X/Bob"
 FPS = 30
 TICKS_PER_SECOND = 4800         # what the game's clips use
