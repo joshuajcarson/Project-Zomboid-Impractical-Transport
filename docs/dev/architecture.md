@@ -16,7 +16,7 @@ It follows the pattern of the Bicycle and Kick Scooter workshop mods: an **item*
 
 **Multiplayer**: every client works out its own rider. Others see the ride because the anim variables are on the engine's sync list (`addVariableToSyncList`): they are sent when they change and repeated every 5 seconds for players who come near later. Endurance belongs to the server, so its cost is sent there once a second. A replaced `new` of a timed action must keep vanilla's parameter names, or the server cannot rebuild the action.
 
-**Getting on and off**: a held transport plays its mount clip when it is equipped and again after every fall, and its dismount clip while the unequip action runs. During a fall the rider is off it. The stilts are worn and still have such clips (`mountSeconds` in the profile), but only for putting them on and taking them off: from the belly up, and back down, after which `getup_stilts` plays the game's own get-up.
+**Getting on and off**: a held transport plays its mount clip when it is equipped and again after every fall, and its dismount clip while the unequip action runs. During a fall the rider is off it; the vehicle lies beside them until the get-up clip (`Bob_<Name>GetUp`) takes it up. The stilts are worn and still have such clips (`mountSeconds` in the profile), but only for putting them on and taking them off: from the belly up, and back down, after which `getup_stilts` plays the game's own get-up.
 
 **Adding a transport**: model script and clip script in `tools/blender/`, item, model entry, a profile in the Lua, a row in `TRANSPORTS` of `make_gait_nodes.py`, a loot row, a check in `smoke_test.py`. `tricycle.py` + `tricycle_ride.py` are the example for a held one, `skates_model.py` + `skates_glide.py` for a worn one.
 

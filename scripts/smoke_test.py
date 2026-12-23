@@ -122,6 +122,7 @@ def check_held(item, name, walking):
     start = len(game.log()); game.walk(-12); time.sleep(2); game.bot("smokestumble"); time.sleep(8); game.stop()
     expect_log(start, "ImpracticalTransport stumble", "the forced fall never ran")
     expect_log(start, f"fall_{low}/Bob_{name}Fall", f"the {item} fall clip never played")
+    expect_log(start, f"getup_{low}/Bob_{name}GetUp", f"the {item} get-up clip never played, so the ride sinks into the floor")
     expect_log(start, mount, f"the rider did not mount the {item} again after a fall")
     start = len(game.log()); game.put_away(item)      # like a player: a real unequip action has to finish while the transport's nodes are active
     expect_log(start, f"dismount_{low}/Bob_{name}Dismount", f"the {item} dismount clip never played")

@@ -1,13 +1,15 @@
-"""How each ride throws its rider: Bob_PogoFall, Bob_TrikeFall, Bob_UniFall, Bob_SkatesFall (the stilts use a clip of the game).
-  blender -b -P tools/blender/falls.py              (then look at them: tools/blender/pose_preview.py)
+"""How each ride throws its rider: Bob_PogoFall, Bob_TrikeFall, Bob_UniFall, Bob_SkatesFall (the stilts use a clip of the game); and Bob_{Pogo,Trike,Uni}GetUp, since
+in the game's own get-up the vehicle hangs in a hand that is on the floor, and so sinks into it.
+  blender -b -P tools/blender/falls.py              (after the clips of getting on, which the get-ups lead into; then look at them: tools/blender/pose_preview.py)
 A fall is a list of keys (frame, easing towards it, Key): where the pelvis is, how far the body is pitched, and where hands and feet are, seen from the body.
 Every fall ends the way the game lies a character on its back or its front, since the engine takes over from there. The pelvis stays over the character's
-position: what it covers forward is the clip's travel, so the rider gets up where they landed."""
-import math, pathlib, sys
+position: what it covers forward is the clip's travel, so the rider gets up where they landed. A held vehicle lies beside them until they take it up."""
+import bpy, math, pathlib, sys
 from dataclasses import astuple, dataclass, replace
 from mathutils import Matrix, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from clipio import blend, write_clip
+from pose_preview import MEDIA, attachment, load_x
 from rig import METRE, Rig, lean, smooth
 import skates_model, tricycle, unicycle
 
@@ -60,21 +62,63 @@ def show(k, model, lift=0.0):
     return rig.local_pose()
 
 
-def write_fall(name, keys, lies_on, model=None, bounce=0):
-    """The model ends in the hand of the lying rider, where the engine will hold it; it bounces there from frame `bounce` on."""
+class Vehicle:
+    """A held model that comes to lie on the ground. at: its foot, sideways (to the right) and forward of the lying rider; turn: how it lies."""
+    def __init__(self, model, right, ahead, turn):
+        self.model = model
+        mesh = load_x(MEDIA / f"models_X/ImpracticalTransport/{model}.X", MEDIA / f"textures/ImpracticalTransport/{model}_texture.png")[0]
+        self.points = [v.co.copy() for v in mesh.data.vertices]; bpy.data.objects.remove(mesh)
+        rig.place_model(model, Matrix.Translation(fwd * ahead - side * right) @ turn.to_4x4() @ FACING)
+        self.lying = self.on_ground(rig.bones["Bip01_Prop1"].matrix.copy(), settle=True)
+    def on_ground(self, prop, settle=False):
+        """The matrix of Bip01_Prop1, raised so that no part of the model is in the floor; settle: also lowered onto it."""
+        placed = rig.to_world @ prop @ attachment(self.model); low = min((placed @ p).z for p in self.points)
+        return Matrix.Translation(rig.to_armature.to_3x3() @ (up * -low)) @ prop if low < 0 or settle else prop
+    def between(self, start, end, w, hop=0.0):
+        at = start.translation.lerp(end.translation, w) + rig.to_armature.to_3x3() @ (up * hop)
+        return self.on_ground(Matrix.Translation(at) @ start.to_quaternion().slerp(end.to_quaternion(), smooth(w)).to_matrix().to_4x4())
+
+
+def write_fall(name, keys, lies_on, vehicle=None, bounce=0):
+    """The vehicle goes its own way from frame `bounce` on: two hops, the second one low, and it lies there."""
+    model = vehicle and vehicle.model
     last = keys[-1][0]; poses, travel = {}, []
     for (f0, _, a), (f1, ease, b) in zip(keys, keys[1:]):
         for f in range(f0, f1 + 1): k = between(a, b, EASE[ease]((f - f0) / (f1 - f0))); poses[f] = show(k, model); travel.append((f, k.y))
     down = rig.lying(lies_on)
     for f in range(last - SETTLE, last + 1): poses[f] = blend(poses[f], down, smooth((f - last + SETTLE) / SETTLE))
-    if model:
-        start, end = rig.held(poses[bounce]), rig.held(down)
+    if vehicle:
+        start = rig.held(poses[bounce])
         for f in range(bounce, last + 1):
             w = (f - bounce) / (last - bounce)
-            hop = up * (0.22 * abs(math.sin(2 * math.pi * w)) * (1 - w))      # two hops, the second one low
-            at = start.translation.lerp(end.translation, w) + rig.to_armature.to_3x3() @ hop
-            poses[f] = rig.with_model_at(poses[f], Matrix.Translation(at) @ start.to_quaternion().slerp(end.to_quaternion(), smooth(w)).to_matrix().to_4x4())
+            poses[f] = rig.with_model_at(poses[f], vehicle.between(start, vehicle.lying, w, hop=0.22 * abs(math.sin(2 * math.pi * w)) * (1 - w)))
     write_clip(name, poses, last, sorted(dict(travel).items()))
+
+
+def low(z, pitch, foot, **changes):
+    """Close to the ground, the feet flat on it `foot` in front of the hips."""
+    a = math.radians(pitch); down = rig.ankle - z
+    return Key(z=z, pitch=pitch, level=1.0).but(**{"feet": (foot * math.cos(a) - down * math.sin(a), foot * math.sin(a) + down * math.cos(a), 0.05)} | changes)
+FROM = {      # the keys between lying there and standing up
+    "Back": [(14, low(0.10, -35, 0.30, hands=(-0.16, -0.26, 0.10))), (25, low(0.12, 12, 0.24, hands=(0.22, -0.12, 0.05))), (38, low(0.21, 38, 0.05, hands=(0.18, -0.26, 0.04)))],
+    "Front": [(12, low(0.17, 74, -0.40, hands=(0.36, 0.04, 0.08))), (25, low(0.24, 72, -0.14, hands=(0.43, 0.0, 0.06))), (38, low(0.24, 38, 0.02, hands=(0.18, -0.26, 0.04)))],
+}
+def write_get_up(name, lies_on, vehicle, take=32, last=58):
+    """From lying there to the first pose of getting on; from frame `take` on the right hand brings the vehicle along."""
+    up_again = rig.first_pose(MEDIA / f"anims_X/Bob/Bob_{name}Mount.X"); held = rig.held(up_again)
+    keys = [(0, rig.lying(lies_on)), *((f, show(k, None)) for f, k in FROM[lies_on]), (last, up_again)]; poses = {}
+    for (f0, a), (f1, b) in zip(keys, keys[1:]):
+        for f in range(f0, f1 + 1): poses[f] = blend(a, b, smooth((f - f0) / (f1 - f0)))
+    for f in range(last + 1):
+        prop = vehicle.between(vehicle.lying, held, smooth(max(0.0, (f - take) / (last - take))))
+        reach = smooth(min(1.0, max(0.0, (f - take + 10) / 10))) if f < last else 0.0
+        if reach:
+            rig.take(poses[f]); hand = rig.bones["Bip01_R_Hand"].matrix
+            wrist = (prop @ (rig.prop_offset["Bip01_R_Hand"].inverted())).translation
+            rig.arm("R", rig.to_world @ hand.translation.lerp(wrist, reach), -fwd * 0.6 - side * 0.6 - up * 0.3); reached = rig.local_pose()
+            poses[f] = blend(poses[f], reached, reach * min(1.0, (last - f) / 8))
+        poses[f] = rig.with_model_at(poses[f], prop)
+    write_clip(f"Bob_{name}GetUp", poses, last, 0.0)
 
 
 # The spring is pressed much too far and throws the rider into a somersault, flat on the back; the stick hops once more and falls over.
@@ -89,7 +133,8 @@ write_fall("Bob_PogoFall", [
     (37, "rise", Key(y=1.00, z=0.17, pitch=272, my=0.40, mz=0.10, mpitch=84).but(hands=(0.12, 0.08, 0.24), feet=(0.30, -0.25, 0.12))),
     (42, "drop", Key(y=1.02, z=0.09, pitch=270, my=0.45, mz=0.03, mpitch=90).but(hands=(0.02, 0.05, 0.24), feet=(0.05, -0.42, 0.06))),
     (50, "soft", Key(y=1.02, z=0.08, pitch=270, my=0.50, mz=0.03, mpitch=90).but(hands=(0.02, 0.05, 0.24), feet=(0.0, -0.42, 0.06))),
-], "Back", "PogoStick", bounce=32)
+], "Back", POGO := Vehicle("PogoStick", 0.36, -0.40, lean(rig.pitch_axis, 90)), bounce=32)
+write_get_up("Pogo", "Back", POGO)
 
 
 # The front wheel comes up, hangs there while the rider paddles with the arms, and over it goes: on the back, still seated, feet in the air.
@@ -109,7 +154,8 @@ write_fall("Bob_TrikeFall", [
     (35, "rise", tipped(82, hands=(0.18, 0.10, 0.20), left_foot=(0.40, 0.05, 0.14), right_foot=(0.36, -0.16, 0.14))),
     (40, "soft", tipped(90, hands=(0.05, 0.10, 0.24), left_foot=(0.34, -0.18, 0.14), right_foot=(0.42, 0.0, 0.14))),
     (52, "soft", tipped(90, z=0.08, pitch=-90, hands=(0.02, 0.05, 0.24), feet=(0.0, -0.42, 0.06))),
-], "Back", "Tricycle", bounce=38)
+], "Back", TRIKE := Vehicle("Tricycle", 0.80, 0.05, lean(fwd, 90)), bounce=38)
+write_get_up("Trike", "Back", TRIKE)
 
 
 # Back, forward, back again with the arms going round, and then like a felled tree, stiff, flat on the face.
@@ -128,7 +174,8 @@ write_fall("Bob_UniFall", [
     (40, "rise", leaning(86, z=0.12, hands=(0.02, -0.20, 0.20), feet=(-0.10, -0.40, 0.05))),
     (44, "drop", leaning(90, hands=(0.02, 0.05, 0.24), feet=(0.0, -0.43, 0.05))),
     (52, "soft", leaning(90, z=0.05, hands=(0.02, 0.05, 0.24), feet=(0.0, -0.43, 0.05))),
-], "Front", "Unicycle", bounce=37)
+], "Front", UNI := Vehicle("Unicycle", 0.80, 0.0, lean(fwd, 90)), bounce=37)
+write_get_up("Uni", "Front", UNI)
 
 
 # The skates roll apart sideways, all the way down. A moment to take that in, hands on the floor, then the chest goes down between them and the legs swing in

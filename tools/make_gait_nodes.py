@@ -77,6 +77,10 @@ for name, (lands_on, hit) in FALLS.items():      # the events are the ones of th
     write("bumped", f"fall_{name.lower()}", f"Bob_{name}Fall", {"RideFall": name, "BumpDone": False, "BumpFall": True}, RIDE, 0.10, once=True,
           events=[(f"FallOn{lands_on}", 0.5, "true"), ("PlaySound", hit, "FallLight"), ("PlayerVoiceSound", hit, "PainFromFallLow"), ("SetVariable", "End", "BumpFallAnimFinished=true")])
 
+# The vehicle lies beside the rider until they take it up. Skates and stilts are on the feet: the game's own get-up does.
+for name in ("Pogo", "Trike", "Uni"):
+    write("getup", f"getup_{name.lower()}", f"Bob_{name}GetUp", {"RideFall": name, "FallOnFront": FALLS[name][0] == "Front"}, RIDE, 0.10, once=True)
+
 # Off the stilts the rider lies on the belly: the game's own clip gets them up.
 write("idle", "getup_stilts", "Bob_GetUp_Front", {"StiltsActive": False, "StiltsTransition": "getup"}, TRANSITION, 0.10, once=True)
 
