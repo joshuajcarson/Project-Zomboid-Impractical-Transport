@@ -1,6 +1,6 @@
 """Pictures of the running game, no human needed (left open by `smoke_test.py play --keep`). Needs Pillow and a visible, unlocked desktop.
   python scripts/shoot.py shot <out.png>
-  python scripts/shoot.py burst <out folder> <n> [fps]        numbered pictures (8 fps unless told otherwise; about 6 is what a busy PC manages)
+  python scripts/shoot.py burst <out folder> <n> [fps]        numbered pictures (8 fps unless told otherwise)
   python scripts/shoot.py sheet <folder> <out.png> [columns]  the middle of every picture of a burst, where the rider is, on one sheet
   python scripts/shoot.py gif <folder> <out.gif> [fps]
 The game paints white while other windows cover it, so its window is raised to the front (topmost) and let go afterwards."""
@@ -54,13 +54,17 @@ def shot(out):
 def burst(folder, n, fps=8):
     folder = pathlib.Path(folder); folder.mkdir(parents=True, exist_ok=True)
     for old in folder.glob("[0-9][0-9][0-9].png"): old.unlink()
+    pictures = []      # saved afterwards: saving takes longer than a picture may
     with on_top() as h:
-        for i in range(n):
-            t = time.time(); grab(h).save(folder / f"{i:03d}.png"); time.sleep(max(0, 1 / fps - (time.time() - t)))
+        start = time.time()
+        for i in range(n): time.sleep(max(0, start + i / fps - time.time())); pictures.append(grab(h))
+        took = time.time() - start
+    if took > 1.2 * n / fps: print(f"only {n / took:.1f} pictures a second instead of {fps}: a GIF of this plays too fast")
+    for i, picture in enumerate(pictures): picture.save(folder / f"{i:03d}.png")
     return folder
 
 
-def sheet(pictures, out, columns=4, half=170):
+def sheet(pictures, out, columns=4, half=230):
     """half: how many pixels left and right of the rider to keep."""
     size = (240, 320); pictures = list(pictures); page = Image.new("RGB", (size[0] * columns, size[1] * -(-len(pictures) // columns)))
     for i, f in enumerate(pictures):

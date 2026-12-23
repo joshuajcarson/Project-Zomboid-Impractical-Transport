@@ -16,4 +16,4 @@ Look at both the log (`game.log()`) and a picture. A finding needs steps that sh
 
 Fail the check for a crash, a Lua error, a stuck or invisible player, lost items, or something this change made worse. A smaller or older bug becomes an issue instead (`gh issue create`, label `transport` or `tooling`). For every confirmed bug say which check in `smoke_test.py` would catch it.
 
-Finish with the review on stdin: the charters, what happened in each, and what you did not get to: `python scripts/gate.py record exploration pass|fail "<one line>" <<'EOF' ... EOF`. It is public under the owner's name: no names, paths of this PC or account names. Return the same.
+Note the commit first (`git rev-parse HEAD`). For a pull request, finish with the review on stdin: the charters, what happened in each, and what you did not get to: `python scripts/gate.py record exploration <commit> pass|fail "<one line>" <<'EOF' ... EOF`. It is public under the owner's name: no names, paths of this PC or account names. Return the same.

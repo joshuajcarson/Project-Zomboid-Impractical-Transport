@@ -50,6 +50,22 @@ commands.smokestumble = function(p, a)
     return true, "stumbled"
 end
 
+-- smokefall: the game's own stagger and fall, without a ride
+commands.smokefall = function(p, a)
+    p:setBumpType("stagger"); p:setVariable("BumpDone", false); p:setVariable("BumpFall", true); p:setVariable("BumpFallType", "pushedFront")
+    return true, "falling"
+end
+
+-- smoketrip: the next fence is one to fall over (the game leaves that to chance)
+commands.smoketrip = function(p, a)
+    local function trip(player)
+        if player ~= p or p:getActionStateName() ~= "climbfence" then return end
+        p:setVariable("ClimbFenceOutcome", "fall"); Events.OnPlayerUpdate.Remove(trip)
+    end
+    Events.OnPlayerUpdate.Add(trip)
+    return true, "will trip"
+end
+
 -- smokeview|zoomsteps: hide every UI panel and zoom the camera in (negative steps zoom out), so a screen capture shows the rider and nothing else
 commands.smokeview = function(p, a)
     local steps = tonumber(a and a.a) or 6

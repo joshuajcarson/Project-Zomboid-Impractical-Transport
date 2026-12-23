@@ -20,4 +20,4 @@ Block for a bug, a missing check of risky code, dead or duplicated code, or docs
 
 A change that could lose players' saved data, or needs new permissions or accounts, goes to the owner: `python scripts/gate.py hold "<question>"`.
 
-Finish with the review on stdin: `python scripts/gate.py record engineer-review pass|fail "<one line>" <<'EOF' ... EOF`. It is public under the owner's name: no names, paths of this PC or account names. Return the same findings.
+Note the commit first (`git rev-parse HEAD`). For a pull request, finish with the review on stdin: `python scripts/gate.py record engineer-review <commit> pass|fail "<one line>" <<'EOF' ... EOF`. It is public under the owner's name: no names, paths of this PC or account names. Return the same findings.

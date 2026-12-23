@@ -15,8 +15,8 @@ Before every push
 |---|---|---|
 | `static` | always | CI |
 | `engineer-review` | always | agent `principal-engineer` |
-| `game-test` | `Contents/`, the test itself | `gate.py game` (13 minutes, takes keyboard, mouse and screen) |
-| `ux-review` | clips, nodes, models, textures, sounds | agent `ux-director`, by `docs/dev/style-guide.md` |
+| `game-test` | `Contents/`, the test itself and what it uses | `gate.py game` (13 minutes, takes keyboard, mouse and screen) |
+| `ux-review` | clips, nodes, models, textures, sounds, item scripts | agent `ux-director`, by `docs/dev/style-guide.md` |
 | `exploration` | `Contents/` | agent `exploratory-tester` |
 | `owner` | the rules, the reviewers, the style guide, the Workshop page; or any pull request put on hold | the owner |
 
