@@ -10,6 +10,13 @@ Two clients and a server used up what Windows can promise (RAM and page file), a
 - **First numbers** (server just started): 47 of 64 GB of memory free, RAM 6 of 16, disk 370 of 931; ten worktrees, 1.6 GB, eight of them merged. The page file is Windows' own to size, so the total can differ after a restart.
 - **The first review failed it,** rightly: every test would have left one more watch running, the very thing it is there to prevent.
 
+## Finished work deletes itself (2026-12-23, branch `claude/cleaning-rule`)
+Old worktrees and films had grown to several GB. The owner agreed to this rule:
+- **Goes by itself:** a worktree whose work is in main, after its merge (`land-pr`, step 9) or in the weekly round (`python scripts/pc.py clean`), and test pictures older than two weeks.
+- **Stays, and the owner is told:** unmerged work, changed or new files, and files that git ignores but nobody can make again, such as notes in `handoffs/`. Nothing outside this project is touched.
+- **Two days of rest:** a worktree without a commit yet looks merged, so the weekly round leaves everything alone that had a commit or checkout in the last two days.
+- **Tried with throwaway worktrees:** a finished one went; one with a note, a new one and two unmerged ones stayed.
+
 ## Placed items after a crash (2026-12-23)
 Branch `claude/placed-items-e43040`, #35: 15 tricycles lay in the Rosewood daycare of the test save.
 - **Cause:** the item is saved with its map chunk, the "placed" mark was in the global mod data, which is written only when the whole world is saved. The test server is killed, and its save has no `global_mod_data.bin` at all. The other order (mark saved, chunk lost) lost the item for good.
