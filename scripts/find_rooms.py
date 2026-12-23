@@ -2,7 +2,7 @@
 import re, struct, sys
 from check_assets import GAME
 
-MAP = GAME / "media/maps/Muldraugh, KY"
+MAP = GAME / "media/maps/Muldraugh, KY"; assert MAP.is_dir(), f"no game map at {MAP} (set PZ_DIR)"
 CELL = 256      # squares per side of a map cell, one .lotheader and one .lotpack each
 
 
