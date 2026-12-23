@@ -22,6 +22,7 @@ Find them in toy stores, sports stores, kids' bedrooms and wardrobes, and now an
 ## Good to know
 - **Read, eat and drink while riding.** Go on: you can do it on the move. You are also three times as likely to fall, and a fall ends the chapter.
 - **The tricycle has a horn**, on the car horn's key (Q). Zombies hear it as far as a car's.
+- **A friend can push the tricycle** (multiplayer): walk or run at its back. Faster than pedalling, and easier to fall off.
 - **Low fences**: you step off a held ride to climb and get back on after it. On skates climbing often ends on the floor. On stilts you just step over.
 - **Cars**: a held ride comes along. On skates you may slip on the door sill. On stilts you do not fit, and you do not fit through doors with dignity either.
 - **On skates**, stairs, swinging at things and shoving tend to end on the floor, and zombies hear the wheels on pavement.

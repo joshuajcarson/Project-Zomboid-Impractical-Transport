@@ -31,7 +31,7 @@ for f in [*ROOT.glob("scripts/*.py"), *ROOT.glob("tools/**/*.py")]:
     try: ast.parse(f.read_text(encoding="utf-8"))
     except SyntaxError as e: bad(f"{f.relative_to(ROOT)}: Python syntax error line {e.lineno}")
 
-VANILLA_CLIPS = {"Bob_FallLanding_HeavyFall", "Bob_GetUp_Front", "Bob_IdleReadBook", "Bob_IdleEating1Hand", "Bob_DrinkFromBottle"}      # the game's own, referenced by name only
+VANILLA_CLIPS = {"Bob_FallLanding_HeavyFall", "Bob_GetUp_Front", "Bob_IdleReadBook", "Bob_IdleEating1Hand", "Bob_DrinkFromBottle", "Bob_Idle"}      # the game's own, referenced by name only
 clips = {f.stem for f in (MEDIA / "anims_X").rglob("*.X")} | VANILLA_CLIPS
 for f in (MEDIA / "anims_X").rglob("*.X"):
     f.read_text(encoding="latin-1").startswith("xof 0303txt") or bad(f"{f.relative_to(ROOT)}: not a text DirectX file")

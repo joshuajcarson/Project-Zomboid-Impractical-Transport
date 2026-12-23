@@ -3,7 +3,7 @@
   python scripts/smoke_test.py server          + boot a dev server with the mod, scan its log for errors
   python scripts/smoke_test.py play [--keep]   + a rendered client logs in and rides every transport; --keep leaves the game open for the other helpers and for you
                                                --keys also presses REAL keys: run, sprint, riding on while reading, stilts at a fence, skates on stairs, in a fight and in the rain (needs the game window in front, do not touch the keyboard)
-                                               --lose instead removes a riding and a fall clip from the client's copy, as the game's lost-animation bug does, and checks that the rider recovers
+                                               --lose instead removes a riding, a fall and a get-up clip from the client's copy, as the game's lost-animation bug does, and checks that the rider recovers
 PZ_EXTRA_MODS=<mod folder>;<mod folder> (those with the 42.x folders in them) loads other mods next to ours, to see whether they get along.
 Any stage takes --no-static (load the game anyway, to see what it says about missing assets). Stages run in order and stop at the first failure. Exit 0 = pass.
 Stop everything afterwards: python <RL repo>/scripts/cleanup.py"""
@@ -221,6 +221,25 @@ def check_stilts(walking):
     down = (began.get("getup_stilts", 0) - began.get("dismount_stilts", 0)) / 1000; print(f"off the stilts in {down:.1f} s, then up from the ground")
     1.9 < down < 4 or fail("getting off the stilts was cut short, or did not go down to the ground and up again")
 
+def check_push():
+    """Both sides of a pushed tricycle play their clips, and the rider rolls without a key. One player cannot show who pushes whom: that needs two.
+    Needs a client that no second player has pushed: the mod repeats the variables it once set, over the ones set here."""
+    speeds = {}      # every log line ends in a full stop: with it, a clip's name is the whole name
+    game.teleport("dirt_field")
+    with game.riding("Tricycle"):
+        game.bot("smokenode", 6000)
+        for gait, clip in (("walk", "Bob_TrikePushed"), ("Run", "Bob_TrikePushedRun")):
+            start = len(game.log()); game.bot("smokeset", "TrikePushed", gait); time.sleep(1); speeds[gait] = game.speed(3); game.bot("smokeset", "TrikePushed")
+            expect_log(start, f"pushed_trike_{gait.lower()}/{clip}.", f"the rider's clip for a {gait} push never played")
+    print(f"pushed tricycle: walk {speeds['walk']:.2f}, run {speeds['Run']:.2f} tiles/s")
+    1.2 < speeds["walk"] < speeds["Run"] * 0.9 or fail("a pushed tricycle does not roll as fast as its friend walks and runs")
+    game.teleport("dirt_field"); game.bot("smokenode", 6000)
+    for push, clip in (("heave", "Bob_TrikeHeave"), ("walk", "Bob_TrikePush"), ("Run", "Bob_TrikePushRun")):
+        start = len(game.log()); game.bot("smokeset", "TrikePushing", push); game.walk(6); time.sleep(3); game.stop()
+        expect_log(start, f"push_trike_{push.lower()}/{clip}.", f"the friend's {push} clip never played")
+    game.bot("smokeset", "TrikePushing"); start = len(game.log()); game.bot("smokeset", "TrikeLetGo", "true"); game.walk(3); time.sleep(2); game.stop(); game.bot("smokeset", "TrikeLetGo", "false")
+    expect_log(start, "let_go_trike/Bob_Idle.", "a friend who lets go does not stand still")
+
 def check_snow():
     """Winter lies on top of the floor, which keeps its name: the mod has to see it there."""
     with game.riding("RollerSkates"), game.snow():
@@ -261,6 +280,9 @@ def check_lost_clip():
         start, x = len(game.log()), game.pos()["x"]; game.walk(8); time.sleep(8); game.stop()
         expect_log(start, "lost the animation of walk_pogo", "the lost clip went unnoticed")
         game.pos()["x"] > x + 1 or fail("the rider is still stuck after losing the clip")
+    with game.riding("Unicycle"):
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(10); expect_log(start, "lost the animation of getup_uni", "the lost get-up clip went unnoticed")
+        "state=idle" in game.bot("smokewhere") or fail("the rider still lies there after losing the get-up clip")
 
 def check_sprint_keys():
     """The bot cannot press keys and a gait it forces hides sprint problems, so only this shows that a person's sprint key reaches the sprint clip."""
@@ -277,12 +299,12 @@ def check_sprint_keys():
 
 def stage_play():
     if "--lose" in sys.argv:
-        for clip in ("PogoHop", "PogoFall"): (RL / ".pzclient/mods" / MOD_ID / f"42/media/anims_X/Bob/Bob_{clip}.X").unlink()
+        for clip in ("PogoHop", "PogoFall", "UniGetUp"): (RL / ".pzclient/mods" / MOD_ID / f"42/media/anims_X/Bob/Bob_{clip}.X").unlink()
         join(); check_lost_clip(); return
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
+    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_push(); check_snow()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")

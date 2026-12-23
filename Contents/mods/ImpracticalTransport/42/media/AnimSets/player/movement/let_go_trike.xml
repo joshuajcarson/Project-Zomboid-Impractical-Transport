@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>let_go_trike</m_Name>
+	<m_AnimName>Bob_Idle</m_AnimName>
+	<m_Priority>90</m_Priority>
+	<m_ConditionPriority>90</m_ConditionPriority>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_maxTorsoTwist>0.00</m_maxTorsoTwist>
+	<m_BlendTime>0.25</m_BlendTime>
+	<m_Conditions>
+		<m_Name>TrikeLetGo</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+</animNode>
