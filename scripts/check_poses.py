@@ -27,21 +27,7 @@ STRAIGHT = 13               # rig.py stops a limb at 99.5 % of its length, 11.5 
 BENT = 25                   # from here on the bend of a knee or elbow has a direction worth judging
 # Faults that have an issue: (start of the clip's name, fault): issue. Delete the line when the clips are mended; the check asks for it once none of them has the fault.
 # shortcut: a line silences its fault in every clip that starts so, also when it gets worse; store the worst angle per clip if these lines stay for long.
-KNOWN = {
-    **dict.fromkeys([(clip, "knee hinge") for clip in ("Bob_PogoFall", "Bob_PogoGetUp", "Bob_TrikeFall", "Bob_TrikeGetUp", "Bob_StiltsMount", "Bob_StiltsDismount")], 40),
-    **dict.fromkeys([(clip, "elbow hinge") for clip in ("Bob_PogoFall", "Bob_TrikeFall", "Bob_UniFall")], 40),
-    **dict.fromkeys([(clip, f"{bone} snap") for clip in ("Bob_StiltsMount", "Bob_StiltsDismount", "Bob_TrikeFall") for bone in ("Thigh", "Calf", "Foot")], 40),
-    **dict.fromkeys([("Bob_StiltsOver", fault) for fault in ("knee", "knee hinge", "foot", "foot sideways", "Thigh snap", "Calf snap", "Foot snap")], 41),
-    **dict.fromkeys([(f"Bob_Stilts{clip}", "wrist") for clip in ("Walk", "Idle", "Turn", "Over", "Mount", "Dismount")], 43),
-    ("Bob_StiltsMount", "Forearm snap"): 44,
-    **dict.fromkeys([(f"Bob_Pogo{clip}", "wrist") for clip in ("Mount", "Dismount", "GetUp")], 45),
-    **dict.fromkeys([(f"Bob_Trike{clip}", "foot") for clip in ("Ride", "Idle", "Slip", "Turn", "Mount", "Dismount")], 46),
-    **dict.fromkeys([(f"Bob_Trike{clip}", "locked elbow") for clip in ("Ride", "Idle", "Slip", "Turn")], 46),
-    **dict.fromkeys([("Bob_TrikeFall", "foot"), ("Bob_TrikeFall", "locked elbow"), ("Bob_PogoFall", "foot")], 47),
-    **dict.fromkeys([("Bob_UniSlip", "elbow tick"), ("Bob_UniSlip", "wrist")], 48),
-    **dict.fromkeys([("Bob_SkateGlideS", "elbow tick"), ("Bob_SkateGlideRunS", "elbow tick")], 49),
-    ("Bob_UniGetUp", "foot"): 50,
-}
+KNOWN = {}
 
 
 def dot(a, b): return sum(i * j for i, j in zip(a, b))
