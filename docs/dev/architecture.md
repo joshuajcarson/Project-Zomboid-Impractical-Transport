@@ -47,7 +47,7 @@ A pose offset given to `Bip01` is in the frame of its parent `Dummy01`, which is
 | `find_ground.py`, `find_rooms.py` | real map squares of a ground class, rooms by name; read the game's map files, no game running |
 | `terrain_classes.py` | which floor tiles the Lua's ground table matches; run it after editing the table |
 | `loot_vanilla_report.py` | vanilla loot weights next to ours |
-| `pc.py` | memory, disk, leftover test programs and merged worktrees; every game test also starts its watch, which closes the test games before memory runs out |
+| `pc.py` | memory, disk, leftover test programs and worktrees; `clean` deletes finished worktrees and old test pictures; every game test also starts its watch, which closes the test games before memory runs out |
 | `gate.py` | records on GitHub what a commit has passed; `main` requires it |
 | `check_poses.py` | finds poses no body can take in the clips (feet, knees, elbows, wrists, joints that snap), and turning clips older than their idle pose; part of the static checks. Faults that have an issue are listed in its `KNOWN`; the line goes when the clip is mended |
 | `check_repo.py`, `check_assets.py` | static checks, game-asset leak check |
