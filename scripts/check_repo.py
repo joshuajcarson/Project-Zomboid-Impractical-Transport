@@ -1,10 +1,10 @@
 """Repo checks that need no game (run by CI and before every push):
   python scripts/check_repo.py
-XML well-formed, Lua compiles (Lua 5.1 through lupa), .X files have the DirectX header, every anim node names a clip that exists, no conflict markers, and the mod's items point at textures that exist. Where the game is installed
+XML well-formed, Lua compiles (Lua 5.1 through lupa), .X files have the DirectX header, every anim node names a clip that exists, no conflict markers, the mod's items point at textures that exist, and no clip has a pose a body cannot take (check_poses.py). Where the game is installed
 (so not on CI) also that it still has every clip and loot list we use by name: a Zomboid update that renames one breaks us without an error. Exit 0 = pass."""
 import ast, pathlib, re, subprocess, sys
 import xml.etree.ElementTree as ET
-import check_assets
+import check_assets, check_poses
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MEDIA = ROOT / "Contents/mods/ImpracticalTransport/42/media"
@@ -65,7 +65,7 @@ if check_assets.GAME.is_dir():
     for lst, _ in our_lists: lst in game_lists or bad(f"the installed game has no loot list {lst}, which ImpracticalTransportLoot.lua fills")
 else: print(f"no game at {check_assets.GAME} (set PZ_DIR): not compared with the game's files")
 
-problems += check_assets.repo_problems()
+problems += check_assets.repo_problems() + check_poses.repo_problems()
 
 print("\n".join(problems) if problems else "repo checks ok")
 sys.exit(1 if problems else 0)

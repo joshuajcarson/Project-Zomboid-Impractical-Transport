@@ -48,6 +48,7 @@ A pose offset given to `Bip01` is in the frame of its parent `Dummy01`, which is
 | `terrain_classes.py` | which floor tiles the Lua's ground table matches; run it after editing the table |
 | `loot_vanilla_report.py` | vanilla loot weights next to ours |
 | `gate.py` | records on GitHub what a commit has passed; `main` requires it |
+| `check_poses.py` | finds poses no body can take in the clips (feet, knees, elbows, wrists, joints that snap); part of the static checks. Faults that have an issue are listed in its `KNOWN`; the line goes when the clip is mended |
 | `check_repo.py`, `check_assets.py`, `package.py` | static checks, game-asset leak check, release folder |
 
 The bot's own commands are in `scripts/smoke_bot.lua`, each with a comment.
