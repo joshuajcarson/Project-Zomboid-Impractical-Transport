@@ -2,6 +2,8 @@
 -- A replaced `new` must keep vanilla's parameter names: a client sends the server the fields of the action that are called like them.
 require "ImpracticalTransport"
 require "TimedActions/ISUnequipAction"
+require "TimedActions/ISWearClothing"
+require "TimedActions/ISEquipWeaponAction"
 require "TimedActions/ISReadABook"
 require "TimedActions/ISEatFoodAction"
 require "TimedActions/ISDrinkFluidAction"
@@ -34,6 +36,38 @@ function ISUnequipAction:start()
         return
     end
     vanillaUnequipStart(self)
+end
+
+-- Nor puts other shoes on, which takes the skates or stilts off.
+local vanillaWearWait = ISWearClothing.waitToStart
+function ISWearClothing:waitToStart()
+    local profile = ImpracticalTransport.getRide(self.character)
+    if profile and profile.worn and ImpracticalTransport.isDown(self.character) then return true end
+    return vanillaWearWait(self)
+end
+
+-- Taking something else in hand while on a held transport: the rider steps off it like when putting it away. Vanilla's rummaging arms, which hold the
+-- transport, would swing it over the head. From the belt it stays a quick draw.
+local vanillaEquipNew = ISEquipWeaponAction.new
+function ISEquipWeaponAction:new(character, item, maxTimeInit, primary, twoHands, alwaysTurnOn)
+    local held = character:getPrimaryHandItem()
+    local profile = held and held ~= item and ImpracticalTransport.PROFILES[held:getFullType()]
+    local o = vanillaEquipNew(self, character, item, maxTimeInit, primary, twoHands, alwaysTurnOn)
+    o.ipDismount = profile ~= nil and profile ~= false and not o.fromHotbar
+    if o.ipDismount and o.maxTime > 1 then
+        o.maxTime = math.max(o.maxTime, profile.mountSeconds * TIME_PER_SECOND)
+        o.maxTimeInit = o.maxTime      -- by this field the server times the action
+    end
+    return o
+end
+local vanillaEquipStart = ISEquipWeaponAction.start
+function ISEquipWeaponAction:start()
+    if self.ipDismount and ImpracticalTransport.getRide(self.character) then
+        self.item:setJobType(self.jobType)
+        self.item:setJobDelta(0.0)
+        return
+    end
+    vanillaEquipStart(self)
 end
 
 -- Reading, eating and drinking go on while riding (ImpracticalTransport.isDistracted raises the fall rate). On a held transport the right hand and the

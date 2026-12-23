@@ -173,6 +173,7 @@ def check_swap():
     game.give("PogoStick"); game.give("Tricycle"); game.ride("PogoStick"); game.bot("smokenode", 600); start = len(game.log()); game.ride("Tricycle"); time.sleep(2)
     nodes = re.findall(r"NODE \d+ t=\d+ (\S+?)\.?\s", game.log()[start:]); print("swap:", " ".join(nodes))
     nodes and nodes[-1] == "idle_trike/Bob_TrikeIdle" or fail("the tricycle's own idle does not play after swapping it in for the pogo stick")
+    any(node.startswith("dismount_pogo") for node in nodes) and not any("+EquipItem" in node for node in nodes) or fail("the rider does not step off the pogo stick first: the arms swing it over the head")
     game.put_away("Tricycle"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()
 
 def check_skates(walking):
@@ -221,6 +222,9 @@ def check_stilts(walking):
         expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a fall the rider floats up to the height of the stilts instead of clambering")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(6); fallen = game.log()[start:]
         "SMOKEBUSY done" in fallen and "clamber_stilts/" in fallen and "onfront/" not in fallen or fail("an action while the rider clambers up throws them back to the ground")
+        game.chat(f'/additem "{game.USER}" Base.Shoes_Black'); start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokewear", "Shoes_Black"); time.sleep(10); shod = game.log()[start:]
+        "clamber_stilts/" in shod and "onfront/" not in shod or fail("other shoes put on while the rider clambers up throw them back to the ground")
+        game.chat("/removeitem Base.Shoes_Black 0"); game.ride("Stilts")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(1.5); game.bot("smokeunwear", "Stilts"); time.sleep(11); taken = game.log()[start:]
         order = [taken.find(node + "/") for node in ("clamber_stilts", "dismount_stilts", "getup_stilts")]
         -1 < order[0] < order[1] < order[2] and "onfront/" not in taken or fail("stilts taken off right after a fall: the rider does not get up first and then step off")
