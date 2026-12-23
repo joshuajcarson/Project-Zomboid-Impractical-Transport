@@ -1,4 +1,5 @@
 """Finds poses no body can take in animation clips: feet turned the wrong way, limbs that bend backwards, wrists folded over, locked arms, joints that snap.
+Also names turning clips (Bob_*Turn*) that were not made again after their idle pose changed.
   python scripts/check_poses.py                       the mod's own clips (scripts/check_repo.py runs this, so CI does): exit 1 for a fault that has no issue in KNOWN
   python scripts/check_poses.py <clip or folder> ...  any clips, with every fault
   python scripts/check_poses.py limits <folder>       how far the clips of a folder go: run it on the game's anims_X/Bob to check LIMITS after an update (half a minute)
@@ -151,12 +152,15 @@ def spans(frames):
     return ", ".join(f"{a}-{b}" if b > a else f"{a}" for a, b in runs)
 
 
+def differ(a, b): return any(turn_between(a[bone][1], b[bone][1]) > 2 for bone in b)      # two frames, in any joint
+
+
 def repo_problems():
     selftest(); problems, seen = [], set()
     for path in sorted(CLIPS.glob("*.X")):
         try:
             clip = read(path); found = faults(clip); idle = path.stem.partition("Turn")
-            if idle[1] and max(turn_between(clip[0][bone][1], still[1]) for bone, still in read(CLIPS / f"{idle[0]}Idle.X")[0].items() if bone.endswith(("Hand", "Forearm", "Calf", "Foot"))) > 2:
+            if idle[1] and differ(clip[0], read(CLIPS / f"{idle[0]}Idle.X")[0]):
                 problems.append(f"{path.name}: not made from the present {idle[0]}Idle: run tools/blender/turns.py")
         except Exception as e: problems.append(f"{path.name}: cannot be read as a clip: {e!r}"); continue
         for name, text in found.items():
@@ -187,6 +191,8 @@ def selftest():
     assert with_turn("Bip01_L_Forearm", hinge, 5, instead=True) == {"locked elbow"}
     assert with_turn("Bip01_L_Forearm", hinge, 5, lambda f: abs(f - middle) < 5, instead=True) >= {"elbow tick"}
     assert "UpperArm snap" in with_turn("Bip01_R_UpperArm", (1, 0, 0), 80, lambda f: f == middle)
+    start = good[0]; parent, rotation, *rest = start["Bip01_Spine1"]
+    assert not differ(start, start) and differ(start | {"Bip01_Spine1": (parent, times((math.cos(0.05), math.sin(0.05), 0, 0), rotation), *rest)}, start)      # 6 degrees in the back
 
 
 def extremes(path): return path.stem, {name: (min(values)[0], max(values)[0]) for name, values in measure(read(path)).items()}
