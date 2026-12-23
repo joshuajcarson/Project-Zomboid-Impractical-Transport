@@ -31,7 +31,8 @@ Everything the pose check had listed, so `KNOWN` is empty. Timing, travel, event
 - **Stilts over a fence:** each leg swings round the side from the hip, in one stiff piece with its pole (68 degrees), since the shin cannot fold with a pole strapped to it. The tip gets 0.54 units up; a low fence is about 0.5 (both estimated against where the engine stops a walker, not seen in the game). The first leg passes the fence at 0.43 to 0.52, about its top; the second is still on its way up there and goes through part of it, as before, only higher.
 - **Tricycle and standing by the pogo:** the hands are turned 45 degrees round the grips, which gives the arms slack; the toes follow the leg on the pedals.
 - **The pushed rider hops on the saddle and the legs swing** (UX review of the push: the rider hardly moved). The hop is at most 2 cm walking and 3.5 running, because the friend's hands lie on the shoulders and do not follow.
-- **Checked** on renders before and after from two sides, not in the game (rows R25 to R27 in the human queue).
+- **Up again after a fall from the stilts** (the owner: "a push up then magically levitates back up to stilt height"): the game's own get-up ends with the feet on the ground, so the rider floated up from there. Now `Bob_StiltsMount` plays after a fall too (`getup/clamber_stilts`), about 3.4 s. The skates keep the game's get-up, which the owner finds fine. Filmed in the game.
+- **Checked** on renders before and after from two sides; the stilts' get-up also in the game (rows R25 to R27 in the human queue).
 
 ## A check for impossible poses (2026-12-23)
 The owner had several times found by eye what a machine can measure (toes the wrong way, an elbow that snaps), so `scripts/check_poses.py` now measures the joints of every clip in the static checks.
