@@ -121,11 +121,29 @@ def check_held(item, name, walking):
         expect_log(start, f"slip_{low}/Bob_{name}Slip", f"the {item} slip clip never played")
     start = len(game.log()); game.walk(-12); time.sleep(2); game.bot("smokestumble"); time.sleep(8); game.stop()
     expect_log(start, "ImpracticalTransport stumble", "the forced fall never ran")
+    expect_log(start, f"fall_{low}/Bob_{name}Fall", f"the {item} fall clip never played")
     expect_log(start, mount, f"the rider did not mount the {item} again after a fall")
     start = len(game.log()); game.put_away(item)      # like a player: a real unequip action has to finish while the transport's nodes are active
     expect_log(start, f"dismount_{low}/Bob_{name}Dismount", f"the {item} dismount clip never played")
     game.bot("smokehands") == "hands empty" or fail("unequip action never finished: hands still full")
     game.take(item); game.nothing_left()
+
+def check_streak():
+    """A fall tells how long the rider had kept going; the best is kept with the character, on the server too."""
+    def fall():
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(8)
+        told = re.search(r"ImpracticalTransport streak (\d+) best (\w+)", game.log()[start:]) or fail("a fall did not tell the time without falling")
+        return int(told[1]), told[2]
+    with game.riding("RollerSkates"):
+        game.bot("smokestumble"); time.sleep(8)      # a clean start
+        begun = time.time(); game.walk(16); time.sleep(14); lasted = time.time() - begun; start = len(game.log()); seconds, _ = fall()
+        expect_log(start, "fall_skates/Bob_SkatesFall", "the skates' fall clip never played")
+        game.stop(); game.walk(-16); time.sleep(12); _, best = fall(); game.stop()
+    kept = game.server("lua", "return tostring(getOnlinePlayers():get(0):getModData().ImpracticalTransportBest.Skates)")["msg"]
+    print(f"without falling: told {seconds} s after {lasted:.1f} s, best {best}, kept by the server: {kept}")
+    abs(seconds - lasted) <= 2.5 or fail("the time without falling is wrong")
+    str(int(best)) in kept or fail("the server does not know the best time, so it would be lost on leaving")
+    best.isdigit() and int(best) >= seconds or fail("the best time was not remembered")
 
 def check_bounces():
     """The mod logs a landing per 0.8 s hop (the sound itself is an anim event and cannot be counted without ears)."""
@@ -246,7 +264,7 @@ def stage_play():
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_bounces(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
+    check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")

@@ -17,10 +17,10 @@ GETTING_ON = (24, 4.5) if item == "Stilts" else (18, 8)      # pictures and pict
 side = 1
 
 
-def film(scene, pictures, fps, start=lambda: None):
+def film(scene, pictures, fps, start=lambda: None, half=290):
     shoot.raise_window(); start()      # the window first: a mount lasts under a second
     name = f"{item}_{scene}{suffix}"; folder = shoot.burst(OUT / name, pictures, fps)
-    shoot.sheet(sorted(folder.glob("*.png")), OUT / f"{name}.png", columns=6); shoot.gif(folder, OUT / f"{name}.gif", fps, half=290)
+    shoot.sheet(sorted(folder.glob("*.png")), OUT / f"{name}.png", columns=6); shoot.gif(folder, OUT / f"{name}.gif", fps, half=half)
 
 
 def off():
@@ -31,7 +31,7 @@ def off():
 weather = contextlib.ExitStack(); atexit.register(weather.close)      # the snow ends with the script
 if snowy: weather.enter_context(game.snow())
 if place: game.teleport(place)
-game.bot("smokecalm", 1); game.give(item)
+game.server("settime", 12); game.bot("smokecalm", 1); game.give(item)      # noon: the evening is too dark to film
 if "icon" in scenes: game.bot("smokeui"); time.sleep(1); shoot.shot(OUT / f"{item}_icon.png")
 game.bot("smokeview", 4 if item == "Stilts" else 6)
 if "mount" in scenes: film("mount", *GETTING_ON, lambda: game.bot("smokewear" if item in game.WORN else "smokeequipaction", item)); time.sleep(2)
@@ -50,7 +50,7 @@ if "fence" in scenes:
         with game.keys(game.W, game.A): time.sleep(2)      # west, at the fence; stilts need no more
         with game.keys(game.CLIMB): time.sleep(1.2)
     game.teleport("low_fence"); film("fence", 30, 6, lambda: threading.Thread(target=climb).start()); game.teleport("dirt_field")
-if "fall" in scenes: off(); film("fall", 30, 5, lambda: game.bot("smokestumble")); game.stop()
+if "fall" in scenes: off(); time.sleep(9); film("fall", 50, 12, lambda: game.bot("smokestumble"), half=460); game.stop()      # after ten seconds of riding the fall also tells the time
 if "dismount" in scenes: film("dismount", *GETTING_ON, lambda: game.bot(*(("smokeunwear", item) if item in game.WORN else ("smokeunequipaction",)))); time.sleep(3)
 else: game.put_away(item)
 game.take(item); game.bot("smokeview", 0)

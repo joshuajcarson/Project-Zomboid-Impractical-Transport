@@ -236,6 +236,7 @@ end
 --   last: the profile of the tick before, false for none; putOn: a worn ride was put on and its mount clip is still to come
 --   lost: names of profiles, or profile and tier, whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   owed: endurance the ride has cost since the server was last told
+--   streak: seconds of riding since the last fall
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
 local riders = {}
 local function riderOf(player)
@@ -249,6 +250,7 @@ Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new cha
 -- Our anim variables reach the other players through the engine: it sends those on its sync list whenever they are set, to whoever is near. So set them only
 -- when they change, and repeat them now and then for players who came near later.
 local RESEND_SECONDS = 5
+addVariableToSyncList("RideFall")
 for _, profile in pairs(PROFILES) do
     for _, variable in ipairs({ "Active", "Tier", "Transition", "Stall", "Coast", "CoastGait" }) do addVariableToSyncList(profile.name .. variable) end
 end
@@ -401,6 +403,26 @@ local function updateLostClips(player, rider, profile, tier)
     say(player, "LostAnimation")
 end
 
+-- Tells a fallen rider how long they had kept going, and whether that is their best on this ride (kept with the character).
+local STREAK_SECONDS = 10      -- shorter ones are not worth mentioning
+local function updateStreak(player, rider)
+    if not rider.streak or not isDown(player) then return end
+    local seconds = math.floor(rider.streak)
+    rider.streak = nil
+    if seconds < STREAK_SECONDS then return end
+    local text = seconds < 120 and getText("IGUI_ImpracticalTransport_StreakSeconds", seconds) or getText("IGUI_ImpracticalTransport_StreakMinutes", math.floor(seconds / 60), seconds % 60)
+    local saved = player:getModData()
+    saved.ImpracticalTransportBest = saved.ImpracticalTransportBest or {}
+    local best = saved.ImpracticalTransportBest[rider.kind]
+    if not best or seconds > best then
+        saved.ImpracticalTransportBest[rider.kind] = seconds
+        player:transmitModData()
+        if best then text = text .. " " .. getText("IGUI_ImpracticalTransport_PersonalBest") end
+    end
+    HaloTextHelper.addGoodText(player, text)
+    log("streak %d best %s", seconds, tostring(best))
+end
+
 -- Notices a worn ride being put on, and the item of a dismount being gone: that ends the clip, and from the stilts the rider still has to get up from the ground.
 local DISMOUNT_LIMIT_SECONDS = 20      -- the dismount clip stays until then; this is only for when that never comes
 local function updateItem(player, rider, profile)
@@ -422,7 +444,7 @@ local function updateRiding(player, rider, profile)
     updateItem(player, rider, profile)
     if profile and profile.name ~= rider.kind then      -- another item took the last one's place: nothing of the old ride may keep playing
         if rider.kind then clearTimed(player, rider); setRiding(player, rider, false) end
-        rider.kind = profile.name
+        rider.kind, rider.streak = profile.name, nil
     end
     local isHeld = profile ~= nil and not profile.worn
     local thrown = isHeld and (isDown(player) or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
@@ -536,6 +558,9 @@ Events.OnPlayerUpdate.Add(function(player)
     resend(player, rider)
     payEndurance(player, rider)
     if profile then updateClimb(player, rider, profile) end
+    updateStreak(player, rider)
+    local ridden = ImpracticalTransport.getRide(player)
+    set(player, "RideFall", ridden and ridden.name or "")      -- before the fall, whoever causes it: a held ride counts as over as soon as the rider is down
     if not updateRiding(player, rider, profile) then rider.square = nil; return end
     if rider.slipUntil and getTimestampMs() > rider.slipUntil then
         rider.slipUntil = nil
@@ -550,6 +575,7 @@ Events.OnPlayerUpdate.Add(function(player)
     local ride = readRide(player, rider, profile)
     set(player, profile.name .. "Tier", ride.tier)
     if not player:isPlayerMoving() then rider.noiseAt = nil; return end
+    rider.streak = (rider.streak or 0) + ride.seconds
     if profile.strides and not rider.mountUntil then strideOver(player) end
     logPace(player, rider, profile, ride)
     if profile.noise then updateNoise(player, rider, profile.noise, ride.ground.paved) end
