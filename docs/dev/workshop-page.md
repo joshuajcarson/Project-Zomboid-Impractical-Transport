@@ -108,6 +108,8 @@ For all: noon, dry, no panels on screen, a clean and colourful outfit (the teste
 | Gallery | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, from the side, 4 s | `python scripts/check_visuals.py Stilts fence` films it from behind. Missing: a fence to cross sideways |
 | Gallery | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both from the side, 4 s | Missing: a scene for two players (issue 62) |
 
+**Filmed on 2026-12-23: 1 to 6,** waiting for the owner's look. The rider wears a business suit, which suits the tone, has no name overhead, and rides straight towards the camera (`goto` with the same step in x and y). The GIFs and the two film scripts are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB.
+
 Not tried: whether Steam shows `[img]` inside `[table]`. If it does not, the five falls follow each other with the ride's name above each.
 
 **Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still of the same scene (256 x 256), because the game's uploader and `package.py` want a PNG. It should replace today's drawing, which shows a two-wheeled bicycle, a ride we do not have. That drawing comes from `tools/make_preview.py`, which `release.md` says to run when the art changes: the script has to make the new still, or it will overwrite it.
