@@ -237,7 +237,8 @@ def check_push():
     for push, clip in (("heave", "Bob_TrikeHeave"), ("walk", "Bob_TrikePush"), ("Run", "Bob_TrikePushRun")):
         start = len(game.log()); game.bot("smokeset", "TrikePushing", push); game.walk(6); time.sleep(3); game.stop()
         expect_log(start, f"push_trike_{push.lower()}/{clip}.", f"the friend's {push} clip never played")
-    game.bot("smokeset", "TrikePushing")
+    game.bot("smokeset", "TrikePushing"); start = len(game.log()); game.bot("smokeset", "TrikeLetGo", "true"); game.walk(3); time.sleep(2); game.stop(); game.bot("smokeset", "TrikeLetGo", "false")
+    expect_log(start, "let_go_trike/Bob_Idle.", "a friend who lets go does not stand still")
 
 def check_snow():
     """Winter lies on top of the floor, which keeps its name: the mod has to see it there."""

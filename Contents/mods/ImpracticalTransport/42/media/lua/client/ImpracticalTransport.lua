@@ -239,7 +239,7 @@ end
 --   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   owed: endurance the ride has cost since the server was last told
 --   streak: seconds of riding since the last fall
---   pushing: the name of the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
+--   pushing: the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
 --   pushUntil, rollTo: they let go, and stay with the tricycle until then or that place
 --   pushed: the gait a friend pushes this player at, nil for none; helper, helperUntil: that friend, and until when they are kept standing after letting go
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
@@ -582,12 +582,12 @@ local function findOther(player, matches)
     end
 end
 local function wallBetween(from, to) return guarded("wall", function() return from ~= nil and to ~= nil and from ~= to and from:isBlockedTo(to) end, false) end
--- Puts the friend behind the rider, `aside` ({ x, y } in tiles) from the exact spot; not through a wall.
+-- Puts the friend behind the rider, `aside` ({ x, y } in tiles) from the exact spot; not through a wall, into furniture or off a roof.
 local function placeBehind(friend, rider, aside)
     guarded("push", function()
         local x, y = rider:getX() - rider:getForwardDirectionX() * ARMS_LENGTH + aside.x, rider:getY() - rider:getForwardDirectionY() * ARMS_LENGTH + aside.y
         local from, to = friend:getCurrentSquare(), getCell():getGridSquare(x, y, friend:getZ())
-        if wallBetween(from, to) then return end
+        if not to or to:isSolid() or to:isSolidTrans() or wallBetween(from, to) then return end
         friend:setForceX(x); friend:setForceY(y)      -- setX alone is undone by the game's next update
     end)
 end
@@ -603,33 +603,34 @@ end
 local function updatePushing(player, rider, isRiding)
     local now, moving, pushes = getTimestampMs(), player:isPlayerMoving(), rider.pushing
     local function canPush(other)
+        if pushes and other ~= pushes then return false end
         if not other:getVariableBoolean("TrikeActive") or other:getZ() ~= player:getZ() then return false end
-        if not moving then return pushes == other:getUsername() end
+        if not moving then return true end
         local dx, dy, x, y = other:getForwardDirectionX(), other:getForwardDirectionY(), other:getX() - player:getX(), other:getY() - player:getY()
         return isBehind(x * dx + y * dy, math.abs(x * dy - y * dx), pushes and PUSH_LOST or PUSH_REACH) and dx * player:getForwardDirectionX() + dy * player:getForwardDirectionY() > 0.7
             and (pushes or not wallBetween(player:getCurrentSquare(), other:getCurrentSquare()))
     end
-    local pushed = (moving or pushes) and not isRiding and not isDown(player) and not onOtherRide(player) and findOther(player, canPush)
+    local pushed = (moving or pushes) and not isRiding and not isDown(player) and not onOtherRide(player) and not player:getVehicle() and findOther(player, canPush)
     local rolls = pushed and isGait(pushed:getVariableString("TrikePushed"))
     if pushed and not moving then      -- let go
         rider.pushUntil = rider.pushUntil or now + ROLL_OUT_LIMIT * 1000
         if not rolls and rider.rolled and not rider.rollTo then rider.rollTo = placeIn(pushed:getVariableString("TrikePushed")) end
         local to = rider.rollTo
         rolls = now < rider.pushUntil and (to == nil and rolls or to ~= nil and (to.x - pushed:getX()) * pushed:getForwardDirectionX() + (to.y - pushed:getY()) * pushed:getForwardDirectionY() > 0.1)
-        if to then pushed:setVariable("TrikePushed", rolls and rider.sent.TrikePushing or "") end      -- only on this screen, where it is not there yet
+        if to and rolls then pushed:setVariable("TrikePushed", rider.sent.TrikePushing) end      -- only on this screen, where it is not there yet
         if not rolls then pushed = nil end
-    else
-        rider.pushUntil, rider.rollTo, rider.rolled = nil, nil, rolls
     end
+    if rider.rollTo and not (pushed and not moving) then pushes:setVariable("TrikePushed", "") end      -- the roll-out is over
+    if moving or not pushed then rider.pushUntil, rider.rollTo, rider.rolled = nil, nil, moving and rolls end
     set(player, "TrikePushes", pushed and moving and pushed:getUsername() or "")
     if not pushed then
-        rider.pushing, rider.grab, rider.pushUntil, rider.rollTo = nil, nil, nil, nil
+        rider.pushing, rider.grab = nil, nil
         set(player, "TrikePushing", "")
         return
     end
     if moving then set(player, "TrikePushing", not rolls and "heave" or (player:isRunning() or player:isSprinting()) and "Run" or "walk") end
     if not pushes then
-        rider.pushing = pushed:getUsername()
+        rider.pushing = pushed
         rider.grab = { x = player:getX() - pushed:getX() + pushed:getForwardDirectionX() * ARMS_LENGTH, y = player:getY() - pushed:getY() + pushed:getForwardDirectionY() * ARMS_LENGTH }
     end
     local left = math.max(0, 1 - GRAB_SPEED * GameTime.getInstance():getTimeDelta())
@@ -642,6 +643,7 @@ local function updatePushed(player, rider, canBe)
     local pushing = friend and friend:getVariableString("TrikePushing")
     local gait = friend and (pushing == "heave" and rider.pushed or pushing == "Run" and "Run" or "walk") or nil
     if friend then
+        if rider.helper and rider.helper ~= friend then rider.helper:setVariable("TrikeLetGo", false) end      -- another friend took over
         rider.helper, rider.helperUntil = friend, nil
     elseif rider.helper then
         rider.helperUntil = math.min(rider.helperUntil or getTimestampMs() + ROLL_OUT_LIMIT * 1000, getTimestampMs() + (rider.helper:getVariableString("TrikePushing") == "" and LET_GO_SECONDS or ROLL_OUT_LIMIT) * 1000)
