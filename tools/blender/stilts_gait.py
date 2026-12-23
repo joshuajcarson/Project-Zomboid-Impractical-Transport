@@ -51,7 +51,7 @@ write_clip("Bob_StiltsIdle", {f: pose(f / 90, stride=0.0, roll=0.5) for f in ran
 
 # over a low fence: one tall step with each foot, as far as the game's own vault carries (OVER, the Translation_Data of Bob_VaultOver_End)
 OVER, OVER_FRAMES = 0.75, 40
-step = lambda phase: pose(phase, stride=OVER / 4 / STRIDE, lift=0.02, out=68)      # at this stride the planted pole stands still while the body passes over it
+step = lambda phase: pose(phase, stride=OVER / 4 / STRIDE, lift=0.02, out=68)      # at this stride the planted pole ends the step where it began it (it slides a little in between)
 write_clip("Bob_StiltsOverStart", {0: pose(0.0), 8: step(0.0)}, 8, 0)
 write_clip("Bob_StiltsOver", {f: step(f / OVER_FRAMES) for f in range(OVER_FRAMES + 1)}, OVER_FRAMES, OVER)
 
