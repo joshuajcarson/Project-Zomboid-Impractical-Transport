@@ -23,6 +23,7 @@ Everything the pose check had listed, so `KNOWN` is empty. Timing, travel, event
 - **`look_up` before `arm`,** except in the skates' glide: there the arms were tuned with the head last and the owner liked the result.
 - **Stilts over a fence:** each leg swings round the side from the hip, in one stiff piece with its pole (68 degrees), since the shin cannot fold with a pole strapped to it. The tip gets 0.54 units up; a low fence is about 0.5 (both estimated against where the engine stops a walker, not seen in the game). The first leg passes the fence at 0.43 to 0.52, about its top; the second is still on its way up there and goes through part of it, as before, only higher.
 - **Tricycle and standing by the pogo:** the hands are turned 45 degrees round the grips, which gives the arms slack; the toes follow the leg on the pedals.
+- **The pushed rider hops on the saddle and the legs swing** (UX review of the push: the rider hardly moved). The hop is at most 2 cm walking and 3.5 running, because the friend's hands lie on the shoulders and do not follow.
 - **Checked** on renders before and after from two sides, not in the game (rows R25 to R27 in the human queue).
 
 ## A check for impossible poses (2026-12-23)

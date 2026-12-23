@@ -19,18 +19,20 @@ SEAT_LIFT = (at(Vector(tricycle.SEAT)).z + 0.05 * METRE) - rig.hip_z            
 REAR_AXLE = at((0.0, -0.22, 0.11))
 
 
-def pose(phase, tip=0.0, torso=0.0, feet_out=None):
+def pose(phase, tip=0.0, torso=0.0, feet_out=None, bounce=0.0):
     """phase: pedal angle in turns, the right pedal is ahead at 0. tip: degrees the tricycle and rider pitch back about the rear axle (front wheel up);
-    torso: extra degrees the rider's upper body tilts back; feet_out: the feet are off the pedals and stuck out, swinging at this phase."""
+    torso: extra degrees the rider's upper body tilts back; feet_out: the feet are off the pedals and stuck out, swinging at this phase;
+    bounce: metres the rider hops on the saddle, twice a turn of feet_out, and the legs with them. Small: the friend's hands lie on the shoulders and do not follow."""
     tipped = lean(rig.pitch_axis, -tip); body = tipped @ lean(rig.pitch_axis, LEAN - torso)
     turn, hand = rig.turn(body), rig.turn(body @ lean(rig.pitch_axis, -45))      # the hands lie over the grips instead of hanging from them, which also leaves the arms some slack
     T = lambda v: REAR_AXLE + tipped @ (v - REAR_AXLE)                          # a point of the tricycle or rider after the tip
-    rig.start(T(rig.pelvis + up * SEAT_LIFT + fwd * (-0.02 * METRE)), turn)
+    hop = bounce * abs(math.sin(2 * math.pi * feet_out)) if bounce else 0
+    rig.start(T(rig.pelvis + up * (SEAT_LIFT + hop * METRE) + fwd * (-0.02 * METRE)), turn)
     for lr, sgn in (("L", 1), ("R", -1)):
         ang = -2 * math.pi * (phase + (0.0 if lr == "R" else 0.5))              # clockwise seen from the rider's right: the top of the circle moves forward
         pedal = (-sgn * (tricycle.PEDAL_X + 0.02), tricycle.HUB[1] + tricycle.CRANK * math.cos(ang), tricycle.HUB[2] + tricycle.CRANK * math.sin(ang) + 0.02)
         grip = T(at((-sgn * tricycle.GRIP[0], tricycle.GRIP[1], tricycle.GRIP[2])))
-        if feet_out is not None: pedal = (-sgn * 0.30, 0.52, 0.30 + 0.05 * math.sin(2 * math.pi * (feet_out + (0.0 if lr == "R" else 0.5))))
+        if feet_out is not None: pedal = (-sgn * 0.30, 0.52, 0.30 + 2 * hop + (0.03 + 2.5 * bounce) * math.sin(2 * math.pi * (feet_out + (0.0 if lr == "R" else 0.5))))
         rig.leg(lr, T(at(pedal)) + up * rig.ankle, body @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), rig.turn(body @ lean(rig.pitch_axis, -22)) if feet_out is None else None)      # the toes up, as the leg points forward
         if feet_out is not None: rig.bend(f"Bip01_{lr}_Foot", lean(rig.pitch_axis, 10))      # off the pedals the ankles hang loose, toes up and a little forward
         rig.arm(lr, grip - rig.grip(lr, hand), body @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), hand)
@@ -59,7 +61,7 @@ def pusher(phase, stride):
 for gait, frames in PUSH_CYCLE.items():
     distance = travel(PUSH_SPEED[gait], frames)
     shake = lambda f: math.sin(2 * math.pi * 3 * f / frames)
-    write_clip(f"Bob_TrikePushed{gait}", {f: pose(0.0, tip=1.5 + 1.2 * shake(f), torso=8, feet_out=f / frames) for f in range(frames + 1)}, frames, distance)
+    write_clip(f"Bob_TrikePushed{gait}", {f: pose(0.0, tip=1.5 + 1.2 * shake(f), torso=8, feet_out=f / frames, bounce=0.02 if gait == "" else 0.035) for f in range(frames + 1)}, frames, distance)
     write_clip(f"Bob_TrikePush{gait}", {f: pusher(f / frames, 0.22 if gait == "" else 0.27) for f in range(frames + 1)}, frames, distance)
 
 # before it rolls: quick short steps that get nowhere
