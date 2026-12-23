@@ -1,104 +1,56 @@
 # Workshop page: draft for the public release (#27)
 
-Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner picks a title, an opening and the pictures; only then does the page change.
+Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner wrote the opening line and wants the deadpan delivery kept up, and reviews the copy before anything is published. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
 
-Recommendation: title 1, opening A, GIF 1 as the preview image.
-
-## Title and tagline
-The title may be 128 bytes long. The tagline is the first line of the description.
-
-1. **`[B42/MP] Impractical Transport`**, "Five ways to arrive later." (recommended: the name stays, and players look for the build and "MP" in the title)
-2. **`Impractical Transport: Worse Than Walking [B42/MP]`**, "On purpose."
-3. **`[B42/MP] Impractical Transport!`**, "The apocalypse is no reason to walk like everybody else."
+## Title
+**`[B42/MP] Impractical Transport`**: the name stays, and players look for the build and "MP" in the title. At most 128 bytes. Not decided yet.
 
 ## Description
-Paste one opening, then the shared ending. `(GIF n)` marks where a picture goes: replace it with `[img]address[/img]`, or delete the line. With the ending, each stays well under Steam's 8000 bytes.
+Opening and ending together stay well under Steam's 8000 bytes. `(GIF n)` marks where a picture goes: replace it with `[img]address[/img]`, or delete the line.
 
-### Opening A: the brochure (recommended)
+Tone: a serious product brochure for terrible products. It never winks, never says "funny" or "silly", uses no exclamation marks of its own (the record is what the game says), and every joke is also a true statement about the mod. The opening line stays word for word, comma included: the pause is the joke.
+
+### Opening
 ```
-[b]Five ways to arrive later.[/b]
-
-The dead walk. You have found a tricycle.
-
-Impractical Transport adds five rides to Build 42. They are slow, they tire you out, and they throw you off, each in its own way. On good pavement the roller skates can keep up with a pedestrian. That is the high point of the range.
+[b]Survival isn't enough. It's time to live. It's time, to pogo.[/b]
 
 (GIF 1)
+
+Impractical Transport adds five rides to Build 42. They are slow, they tire you out, and each throws you off in its own way. On good pavement the roller skates can keep up with a pedestrian. That is the high point of the range.
 
 [h2]The range[/h2]
 [table]
 [tr][th]Ride[/th][th]Pace, against walking[/th][th]How it ends[/th][/tr]
 [tr][td]Pogo stick[/td][td]less than half[/td][td]A somersault, onto your back. Zombies hear every bounce.[/td][/tr]
-[tr][td]Tricycle[/td][td]about a quarter[/td][td]The pedals slip and you go over backwards. Rated for ages 3 to 5.[/td][/tr]
+[tr][td]Tricycle[/td][td]about a quarter[/td][td]Over backwards. Rated for ages 3 to 5.[/td][/tr]
 [tr][td]Unicycle[/td][td]about a fifth[/td][td]You teeter, then you fall like a tree.[/td][/tr]
-[tr][td]Roller skates[/td][td]about the same on pavement, a third on dirt[/td][td]Side splits. Stopping is the hard part.[/td][/tr]
-[tr][td]Stilts[/td][td]about a fifth[/td][td]From higher up.[/td][/tr]
+[tr][td]Roller skates[/td][td]about the same on pavement, a third on dirt[/td][td]Side splits. Stopping is not included.[/td][/tr]
+[tr][td]Stilts[/td][td]about a fifth[/td][td]The same as the others, from higher up.[/td][/tr]
 [/table]
 
-[h2]Features, if you insist[/h2]
+[h2]Features[/h2]
 [list]
-[*][b]Read, eat and drink while riding.[/b] You are three times as likely to fall, and a fall ends the chapter.
-[*][b]The tricycle has a horn[/b], on the car horn's key. Zombies hear it from as far away as a car's.
-[*][b]A friend can push the tricycle.[/b] It is much faster than pedalling, and you fall off far more often.
-[*][b]On stilts you step over low fences.[/b] You do not fit into cars, and you meet every door frame with your face.
-[*][b]On skates[/b], stairs and fences often end on the floor, and now and then so does swinging a weapon.
-[*][b]The game keeps your record.[/b] After a fall it tells you how long you lasted. "47 seconds without falling!"
+[*][b]Read, eat and drink while riding.[/b] You are three times as likely to fall. A fall ends the chapter.
+[*][b]The tricycle has a horn.[/b] It is on the car horn's key. Zombies hear it from as far away as a car's. They do not mind that it is a tricycle.
+[*][b]A friend can push the tricycle.[/b] It is much faster than pedalling. You fall off far more often. The friend is not harmed.
+[*][b]Stilts step over low fences.[/b] They do not fit into cars. You will meet every door frame personally.
+[*][b]You can fight on skates.[/b] Now and then it ends on the floor. Stairs and fences do so more often.
+[*][b]Your record is kept.[/b] After a fall you are told how long you lasted. "47 seconds without falling!"
 [/list]
 (GIF 2) (GIF 3) (GIF 4)
 ```
 
-### Opening B: the short one
-```
-[b]Worse than walking, on purpose.[/b]
-
-A pogo stick, a tricycle, a unicycle, roller skates and stilts, for a grown survivor with somewhere to be.
-
-(GIF 1)
-
-[list]
-[*][b]Pogo stick:[/b] the quick one, at almost half of walking speed. Every bounce is a dinner bell.
-[*][b]Tricycle:[/b] made for a child. It has a horn. Zombies come to the horn. A friend can push you, which is faster and worse.
-[*][b]Unicycle:[/b] half the wheels, twice the falls.
-[*][b]Roller skates:[/b] about walking speed on pavement, a struggle on sand, and no plan for stopping.
-[*][b]Stilts:[/b] low fences are no obstacle. Doors, windows and cars are.
-[/list]
-
-You can read a book while riding. You should not.
-
-(GIF 2) (GIF 3) (GIF 4)
-```
-
-### Opening C: the survivor's log
-```
-[b]Day 9.[/b] Found a pogo stick in a toy store. Slower than walking, but I feel taller. Everything dead within thirty paces heard me feel taller.
-
-[b]Day 10.[/b] Tricycle. My knees are beside my ears. Pressed the horn once. Will not press the horn again.
-
-[b]Day 11.[/b] Pressed the horn again.
-
-[b]Day 12.[/b] Read a book on the unicycle. Fell off the unicycle. Lost my place.
-
-[b]Day 13.[/b] Roller skates. Went well until I had to stop.
-
-[b]Day 14.[/b] Stilts. Stepped over a fence like a king. Then there was a door.
-
-(GIF 1)
-
-Impractical Transport adds five rides to Build 42: a pogo stick, a tricycle, a unicycle, roller skates and stilts. They are slow, tiring and hard to stay on. On good pavement the skates can keep up with a pedestrian; nothing else here can, unless a friend pushes your tricycle, and then you fall off far more often.
-
-(GIF 2) (GIF 3) (GIF 4)
-```
-
-### Shared ending
+### Ending
 ```
 [h2]Where to find them[/h2]
-Toy stores, sports stores and kids' bedrooms, and now and then a garage or a storage crate. The unicycle and the stilts are rare. A few toy stores and daycares have a ride lying on the floor.
+Toy stores, sports stores and kids' bedrooms, and now and then a garage or a storage crate. The previous owners have no further use for them. The unicycle and the stilts are rare. A few toy stores and daycares have a ride lying on the floor, where its last rider left it.
 Hold the pogo stick, tricycle or unicycle in both hands and walk. Wear the skates or stilts as shoes.
 
 [h2]Good to know[/h2]
 [list]
-[*]Running and sprinting work. You are faster, and you fall more.
+[*]You can run. You are faster, and you fall sooner.
 [*]Rain, sand, snow, bushes and tiredness all make it worse.
-[*]You cannot aim or swing from a pogo stick, tricycle or unicycle. On skates and stilts you can.
+[*]You cannot aim or swing from a pogo stick, tricycle or unicycle. Both hands are busy. On skates and stilts you can.
 [/list]
 
 [h2]Options[/h2]
@@ -147,13 +99,13 @@ For all: noon, dry, no panels on screen, a clean and colourful outfit (the teste
 
 | # | Scene and joke | Place, angle, length | Command |
 |---|---|---|---|
-| 1 | **Tricycle: over backwards.** A grown survivor pedals with great dignity, tips over with the feet up, gets back on. Also the preview image. | Parking lot, facing the camera, 4 s, cut so that it loops from riding to riding | `python scripts/check_visuals.py Tricycle fall at=parking_lot`, then cut. It starts standing still; two seconds of pedalling before the fall are missing |
+| 1 | **Pogo stick: living.** A grown survivor bounces along with great dignity, turns a somersault, gets back on. It pays off the opening line. Also the preview image. The owner already said the fall looks great. | Parking lot, facing the camera, 4 s, cut so that it loops from riding to riding | `python scripts/check_visuals.py PogoStick fall at=parking_lot`, then cut. It starts standing still; two seconds of bouncing before the fall are missing |
 | 2 | **The horn.** One honk on an empty street. A pause. Every zombie turns round. | A street with 5 to 10 zombies, zoomed out, rider facing the camera, 4 s | Missing: a scene with zombies. `live.py bot smokehonk` honks. The GIF has no sound, so the caption has to say "horn" |
 | 3 | **Unicycle with a book.** Rides along reading, falls like a tree, the book is gone. | Parking lot, riding towards the camera, 4 s | `python scripts/check_visuals.py Unicycle read at=parking_lot` films one second of it. Missing: a longer take that ends in the fall (`smokestumble`) |
 | 4 | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, seen from the side, 4 s | `python scripts/check_visuals.py Stilts fence` films it from behind, since the only fence in `test_places.json` lies to the west. Missing: a fence to cross sideways |
-| 5 | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both seen from the side, 4 s | Missing: a scene for two players. Needs `claude/trike-push` and a second client |
+| 5 | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both seen from the side, 4 s | Missing: a scene for two players (issue 62) |
 | 6 | **Skates: side splits.** Glides like a professional, stops, does not stop. | Parking lot, facing the camera, 4 s | `python scripts/check_visuals.py RollerSkates fall at=parking_lot`; the gliding before it is missing, as in 1 |
-| Spare | **Pogo somersault**, if 2 or 5 cannot be filmed. The owner already said it looks great. | Parking lot, facing the camera, 4 s | `python scripts/check_visuals.py PogoStick fall at=parking_lot` |
+| Spare | **Tricycle: over backwards.** A grown survivor pedals with great dignity, tips over with the feet up, gets back on. | Parking lot, facing the camera, 4 s, cut so that it loops from riding to riding | `python scripts/check_visuals.py Tricycle fall at=parking_lot`, then cut. It starts standing still; two seconds of pedalling before the fall are missing |
 
 1 to 4 go into the description, 5 and 6 into the gallery.
 
@@ -186,12 +138,12 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 | Time without falling | `updateStreak`; told from ten seconds on |
 | Fall rate from never to three times; everyone their own | `ImpracticalTransportOptions.lua`: 0 to 300% |
 | No aiming or swinging on held rides | `blockAiming` |
+| The friend who pushes is not harmed | `updatePushing` has no fall and no endurance cost for them |
 | Places to find them | `ImpracticalTransportLoot.lua`, `ImpracticalTransportPlaced.lua` |
 | Beside the three RedChili mods | journal, "First release work" and "Snow, a looser skater"; `OTHER_RIDES` |
 
 To settle before the page goes public:
 - **Paces** come from single readings of walking. Measure every ride with `scripts/real_keys_speed.py` and correct the table.
-- **The push** is true only once `claude/trike-push` is merged. If it is not, delete its lines (A: one point; B: the tricycle's last sentence; C: "unless a friend...").
 - **Single player** has never been checked, by the journal. The page does not promise it, but most readers will assume it.
 - **Beside other mods** was last run before later changes to the skater's arms, the falls and the push. Run it again with `PZ_EXTRA_MODS`.
 - **Sounds** have not been heard by anybody (queue R1, R2), so the text says who hears them, never what they sound like.
