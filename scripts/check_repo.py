@@ -1,9 +1,9 @@
 """Repo checks that need no game (run by CI and before every push):
   python scripts/check_repo.py
-XML well-formed, Lua compiles (Lua 5.1 through lupa), .X files have the DirectX header, every anim node names a clip that exists, no conflict markers, and the mod's items point at textures that exist. Exit 0 = pass."""
+XML well-formed, Lua compiles (Lua 5.1 through lupa), .X files have the DirectX header, every anim node names a clip that exists, no conflict markers, the mod's items point at textures that exist, and no clip has a pose a body cannot take (check_poses.py). Exit 0 = pass."""
 import ast, pathlib, re, subprocess, sys
 import xml.etree.ElementTree as ET
-import check_assets
+import check_assets, check_poses
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MEDIA = ROOT / "Contents/mods/ImpracticalTransport/42/media"
@@ -53,7 +53,7 @@ for lst, body in re.findall(r"^    (\w+) = \{(.*)\},?\s*$", loot, re.M):
     lst in known_lists or bad(f"ImpracticalTransportLoot.lua: list {lst} is not in scripts/loot_list_names.txt")
     for item in re.findall(r"(\w+) = [\d.]+", body): item in our_items or bad(f"ImpracticalTransportLoot.lua: item {item} is not in ImpracticalTransport_items.txt")
 
-problems += check_assets.repo_problems()
+problems += check_assets.repo_problems() + check_poses.repo_problems()
 
 print("\n".join(problems) if problems else "repo checks ok")
 sys.exit(1 if problems else 0)
