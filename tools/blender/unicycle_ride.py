@@ -26,7 +26,7 @@ def pose(phase, hold=0.0, drift=None, sway=SWAY, wave=WAVE):
     for lr, sgn in (("L", 1), ("R", -1)):
         ang = -2 * math.pi * (phase + (0.0 if lr == "R" else 0.5))              # clockwise seen from the rider's right: the top of the circle moves forward
         pedal = (-sgn * (unicycle.PEDAL_X + 0.02), unicycle.HUB[1] + unicycle.CRANK * math.cos(ang), unicycle.HUB[2] + unicycle.CRANK * math.sin(ang) + 0.02)
-        hand = at((-sgn * 0.44, 0.05, 0.92)) + side * (wave * math.sin(a * sgn)) + up * (wave * math.cos(a + (0 if lr == "L" else math.pi / 2)))
+        hand = rig.shoulder(lr) + at((-sgn * 0.24, 0.12, -0.12)) + side * (wave * math.sin(a * sgn)) + up * (wave * math.cos(a + (0 if lr == "L" else math.pi / 2)))      # nearer than the arm is long, or the elbow locks and snaps
         if lr == "R": hand = (1 - hold) * hand + hold * (at((-sgn * unicycle.GRIP[0], unicycle.GRIP[1], unicycle.GRIP[2])) - rig.grip(lr, TURN))
         rig.leg(lr, at(pedal) + up * rig.ankle, LEAN @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), TURN)
         rig.arm(lr, hand, LEAN @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), TURN)
@@ -40,7 +40,7 @@ for gait, frames in CYCLE.items():
 write_clip("Bob_UniIdle", {f: pose(0.0, drift=f / 60) for f in range(61)}, 60, 0)
 
 # slip: the rider rocks and both arms flail while the wheel goes on at half pace (a unicycle loses its balance, it does not stall)
-write_clip("Bob_UniSlip", {f: pose(f / 24, sway=0.07 * METRE, wave=0.16 * METRE) for f in range(25)}, 24, travel(SPEED[""], 24) * 0.5)
+write_clip("Bob_UniSlip", {f: pose(f / 24, sway=0.07 * METRE, wave=0.11 * METRE) for f in range(25)}, 24, travel(SPEED[""], 24) * 0.5)
 
 MOUNT_FRAMES, STEP = 32, 24
 balanced, seated = pose(0.0), pose(0.0, hold=1.0); parked = rig.bones["Bip01_Prop1"].matrix.copy()

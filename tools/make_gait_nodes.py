@@ -1,9 +1,9 @@
 """Writes every anim node of the transports into media/AnimSets/player (all but the hand-made bumped/fall_stilts.xml). The clips come from tools/blender/.
   python tools/make_gait_nodes.py
-A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; actions (laid
+A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it); actions (laid
 over the others while the rider reads or eats). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
-"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup"), SkatesCoast and SkatesCoastGait; the rest are the engine's own.
+"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall); the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib
 PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets/player"
@@ -18,6 +18,8 @@ TRANSPORTS = {
     "Skates": dict(ride="Bob_SkateGlide", idle="Bob_SkateIdle", steps=(0.05, 0.55), turn="Bob_SkateTurn", tiers=TIERS + ("F", "S"), coast="Bob_SkateCoast"),
     "Stilts": dict(ride="Bob_StiltsWalk", idle="Bob_StiltsIdle", steps=(0.02, 0.52), turn="Bob_StiltsTurn", mounts=True),
 }
+# How a ride throws its rider (tools/blender/falls.py): the side they land on, and when in the clip they hit the ground and cry out. Stilts have fall_stilts.xml.
+FALLS = {"Pogo": ("Back", 0.64), "Trike": ("Back", 0.60), "Uni": ("Front", 0.71), "Skates": ("Front", 0.28)}
 # What a rider can do meanwhile: the game's own clips (named, not copied), but only the left arm and the head, the right hand stays on the transport.
 MEANWHILE = {"read": "Bob_IdleReadBook", "eat": "Bob_IdleEating1Hand", "drink": "Bob_DrinkFromBottle"}
 LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
@@ -70,6 +72,14 @@ for name, t in TRANSPORTS.items():
             for level, tier in tiers:
                 stem = f"coast_{low}{'_run' if gait else ''}"
                 write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20)
+
+for name, (lands_on, hit) in FALLS.items():      # the events are the ones of the game's own fall nodes: the engine waits for them
+    write("bumped", f"fall_{name.lower()}", f"Bob_{name}Fall", {"RideFall": name, "BumpDone": False, "BumpFall": True}, RIDE, 0.10, once=True,
+          events=[(f"FallOn{lands_on}", 0.5, "true"), ("PlaySound", hit, "FallLight"), ("PlayerVoiceSound", hit, "PainFromFallLow"), ("SetVariable", "End", "BumpFallAnimFinished=true")])
+
+# The vehicle lies beside the rider until they take it up. Skates and stilts are on the feet: the game's own get-up does.
+for name in ("Pogo", "Trike", "Uni"):
+    write("getup", f"getup_{name.lower()}", f"Bob_{name}GetUp", {"RideGetUp": name}, RIDE, 0.10, once=True)
 
 # Off the stilts the rider lies on the belly: the game's own clip gets them up.
 write("idle", "getup_stilts", "Bob_GetUp_Front", {"StiltsActive": False, "StiltsTransition": "getup"}, TRANSITION, 0.10, once=True)

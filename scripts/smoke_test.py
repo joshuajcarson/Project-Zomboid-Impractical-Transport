@@ -3,7 +3,7 @@
   python scripts/smoke_test.py server          + boot a dev server with the mod, scan its log for errors
   python scripts/smoke_test.py play [--keep]   + a rendered client logs in and rides every transport; --keep leaves the game open for the other helpers and for you
                                                --keys also presses REAL keys: run, sprint, riding on while reading, stilts at a fence, skates on stairs, in a fight and in the rain (needs the game window in front, do not touch the keyboard)
-                                               --lose instead removes one clip from the client's copy, as the game's lost-animation bug does, and checks that the ride recovers
+                                               --lose instead removes a riding and a fall clip from the client's copy, as the game's lost-animation bug does, and checks that the rider recovers
 PZ_EXTRA_MODS=<mod folder>;<mod folder> (those with the 42.x folders in them) loads other mods next to ours, to see whether they get along.
 Any stage takes --no-static (load the game anyway, to see what it says about missing assets). Stages run in order and stop at the first failure. Exit 0 = pass.
 Stop everything afterwards: python <RL repo>/scripts/cleanup.py"""
@@ -112,7 +112,7 @@ def ride_speed(item, walking, most):
 def check_held(item, name, walking):
     """On, ride, slip, fall, on again, off. name: the Lua's name of the profile."""
     low = name.lower(); mount = f"mount_{low}/Bob_{name}Mount"
-    game.give(item); game.bot("smokenode", 4000)
+    game.give(item); game.bot("smokenode", 6000)
     start = len(game.log()); game.ride(item)
     expect_log(start, mount, f"the {item} mount clip never played")
     ride_speed(item, walking, 0.97)
@@ -121,11 +121,43 @@ def check_held(item, name, walking):
         expect_log(start, f"slip_{low}/Bob_{name}Slip", f"the {item} slip clip never played")
     start = len(game.log()); game.walk(-12); time.sleep(2); game.bot("smokestumble"); time.sleep(8); game.stop()
     expect_log(start, "ImpracticalTransport stumble", "the forced fall never ran")
+    expect_log(start, f"fall_{low}/Bob_{name}Fall", f"the {item} fall clip never played")
+    expect_log(start, f"getup_{low}/Bob_{name}GetUp", f"the {item} get-up clip never played, so the ride sinks into the floor")
     expect_log(start, mount, f"the rider did not mount the {item} again after a fall")
+    start = len(game.log()); game.bot("smokesit", 1); time.sleep(4); sat = game.bot("smokewhere"); game.bot("smokesit", 0); time.sleep(5)
+    "state=sitonground" in sat or fail(f"the test could not make the rider sit down: {sat}")
+    f"getup_{low}/" in game.log()[start:] and fail(f"getting up from sitting plays the {item}'s get-up after a fall")
     start = len(game.log()); game.put_away(item)      # like a player: a real unequip action has to finish while the transport's nodes are active
     expect_log(start, f"dismount_{low}/Bob_{name}Dismount", f"the {item} dismount clip never played")
     game.bot("smokehands") == "hands empty" or fail("unequip action never finished: hands still full")
     game.take(item); game.nothing_left()
+
+def check_streak():
+    """A fall tells how long the rider had kept going; the best is kept with the character, on the server too."""
+    def fall():
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(8)
+        told = re.search(r"ImpracticalTransport streak (\d+) best (\w+): (.*)", game.log()[start:]) or fail("a fall did not tell the time without falling")
+        told[3].startswith(f"{told[1]} seconds") or fail(f"the time without falling reads badly: {told[3]}")
+        return int(told[1]), told[2]
+    with game.riding("RollerSkates"):
+        game.bot("smokestumble"); time.sleep(8)      # a clean start
+        begun = time.time(); game.walk(16); time.sleep(14); lasted = time.time() - begun; start = len(game.log()); seconds, _ = fall()
+        expect_log(start, "fall_skates/Bob_SkatesFall", "the skates' fall clip never played")
+        game.stop(); game.walk(-16); time.sleep(12); again, best = fall(); game.stop()
+    kept = game.server("lua", "return tostring(getOnlinePlayers():get(0):getModData().ImpracticalTransportBest.Skates)")["msg"]
+    print(f"without falling: told {seconds} s after {lasted:.1f} s, best {best}, kept by the server: {kept}")
+    abs(seconds - lasted) <= 2.5 or fail("the time without falling is wrong")
+    best.isdigit() and int(best) >= seconds or fail("the best time was not remembered")
+    str(max(int(best), again)) in kept or fail("the server does not know the best time, so it would be lost on leaving")
+    game.give("PogoStick"); game.ride("PogoStick"); game.walk(14); time.sleep(13); game.stop(); game.put_away("PogoStick"); game.take("PogoStick")
+    start = len(game.log()); game.bot("smokefall"); time.sleep(6)
+    "ImpracticalTransport streak" in game.log()[start:] and fail("a fall on foot told the time of an earlier ride")
+
+def check_dropped():
+    """The ride is gone in the middle of a fall: the fall goes on, it does not start again as the game's own."""
+    game.give("Unicycle"); game.ride("Unicycle"); game.bot("smokenode", 900); start = len(game.log())
+    game.bot("smokestumble"); time.sleep(0.4); game.take("Unicycle"); time.sleep(5)
+    expect_log(start, "getup_uni/", "losing the ride in a fall broke the fall off"); game.nothing_left()
 
 def check_bounces():
     """The mod logs a landing per 0.8 s hop (the sound itself is an anim event and cannot be counted without ears)."""
@@ -182,7 +214,9 @@ def check_stilts(walking):
     game.bot("smokenode", 4000); start = len(game.log())
     with game.riding("Stilts"):
         expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
-        ride_speed("Stilts", walking, 0.7); start = len(game.log())
+        ride_speed("Stilts", walking, 0.7)
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(8); expect_log(start, "fall_stilts/Bob_FallLanding_HeavyFall", "the stilts' fall clip never played")
+        start = len(game.log())
     began = {node: int(t) for t, node in reversed(re.findall(r"NODE \d+ t=(\d+) (\S+?)/", game.log()[start:]))}      # when each node first played
     down = (began.get("getup_stilts", 0) - began.get("dismount_stilts", 0)) / 1000; print(f"off the stilts in {down:.1f} s, then up from the ground")
     1.9 < down < 4 or fail("getting off the stilts was cut short, or did not go down to the ground and up again")
@@ -222,6 +256,8 @@ def check_stride():
 def check_lost_clip():
     """With --lose, which makes the game's lost-animation bug happen: the ride must go on with another clip."""
     with game.riding("PogoStick"):
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(15); expect_log(start, "lost the animation of fall_pogo", "the lost fall clip went unnoticed")
+        "state=idle" in game.bot("smokewhere") or fail("the rider still lies there after losing the fall clip")
         start, x = len(game.log()), game.pos()["x"]; game.walk(8); time.sleep(8); game.stop()
         expect_log(start, "lost the animation of walk_pogo", "the lost clip went unnoticed")
         game.pos()["x"] > x + 1 or fail("the rider is still stuck after losing the clip")
@@ -241,12 +277,12 @@ def check_sprint_keys():
 
 def stage_play():
     if "--lose" in sys.argv:
-        (RL / ".pzclient/mods" / MOD_ID / "42/media/anims_X/Bob/Bob_PogoHop.X").unlink()
+        for clip in ("PogoHop", "PogoFall"): (RL / ".pzclient/mods" / MOD_ID / f"42/media/anims_X/Bob/Bob_{clip}.X").unlink()
         join(); check_lost_clip(); return
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_bounces(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
+    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_snow()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")

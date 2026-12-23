@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A stilts fall is a drop from a second-storey floor: the game's own hard-landing clip (Bob_FallLanding_HeavyFall, face down) instead of the stumble.
-     Same conditions as vanilla's walkBumpFallFront plus StiltsActive and a higher priority; ImpracticalTransport.stumble() adds the pain and the endurance cost. -->
+     Same conditions as vanilla's walkBumpFallFront plus RideFall and a higher priority; ImpracticalTransport.stumble() adds the pain and the endurance cost. -->
 <animNode>
 	<m_Name>fall_stilts</m_Name>
 	<m_AnimName>Bob_FallLanding_HeavyFall</m_AnimName>
@@ -11,9 +11,9 @@
 	<m_EarlyTransitionOut>true</m_EarlyTransitionOut>
 	<m_SpeedScale>0.80</m_SpeedScale>
 	<m_Conditions>
-		<m_Name>StiltsActive</m_Name>
-		<m_Type>BOOL</m_Type>
-		<m_Value>true</m_Value>
+		<m_Name>RideFall</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>Stilts</m_StringValue>
 	</m_Conditions>
 	<m_Conditions>
 		<m_Name>BumpDone</m_Name>

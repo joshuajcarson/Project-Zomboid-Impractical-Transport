@@ -1,4 +1,4 @@
-"""The game's survivor as a posable skeleton, for the scripts that make the clips (pogo_hop, tricycle_ride, unicycle_ride, skates_glide, stilts_gait).
+"""The game's survivor as a posable skeleton, for the scripts that make the clips (pogo_hop, tricycle_ride, unicycle_ride, skates_glide, stilts_gait, falls).
   rig = Rig()                             loads the body and the standing pose of Bob_Idle
   rig.start(pelvis, turn)                 every bone back to rest, then the pelvis at a world position, turned
   rig.leg("L", target, knee, turn)        ankle to a world position; the knee bends towards `knee` (a world direction)
@@ -29,18 +29,16 @@ def lean(axis, degrees): return Matrix.Rotation(math.radians(degrees), 3, axis)
 class Rig:
     def __init__(self):
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        self.obj, _, bind, _ = zx.import_body(BODY)
+        self.obj, _, self.bind, _ = zx.import_body(BODY)
         bpy.context.view_layer.update()
         self.bones = self.obj.pose.bones
         self.order = [b.name for b in self.obj.data.bones]          # parents come before children
         # The models' attachments were measured against the hands of Bob_Idle, so riders must keep that hand orientation and the props' offset from the hand.
-        zx.import_animation(BODY.parents[2] / "anims_X/Bob/Bob_Idle.X", self.obj, bind, "Bob_Idle", fps=FPS)
-        bpy.context.scene.frame_set(0); bpy.context.view_layer.update()
+        self._show("Bob/Bob_Idle.X")
         self.idle_hand = {hand: self.bones[hand].matrix.to_3x3().copy() for hand in PROP}
         self.prop_offset = {hand: self.bones[hand].matrix.inverted() @ self.bones[prop].matrix for hand, prop in PROP.items()}
         self.idle = self.local_pose()                               # standing: where mount clips start and dismount clips end
-        self.obj.animation_data_clear()
-        for p in self.bones: p.rotation_mode = "QUATERNION"
+        self._hide()
         self.rest = {b.name: b.matrix_local.copy() for b in self.obj.data.bones}
         self.to_world, self.to_armature = self.obj.matrix_world, self.obj.matrix_world.inverted()
         world = lambda bone: self.to_world @ self.rest[bone].translation
@@ -50,6 +48,23 @@ class Rig:
         if (world("Bip01_L_Hand") - world("Bip01_R_Hand")).dot(self.side) < 0: self.side = -self.side
         self.pitch_axis = self.up.cross(self.fwd)                   # a positive turn about it tips the rider forward (`side` may be flipped, do not use it)
         self.pelvis, self.hip_z, self.ankle = world("Bip01"), world("Bip01_L_Thigh").z, world("Bip01_L_Foot").z
+
+    def _show(self, clip):
+        """The first frame of one of the game's clips, or of any clip by its full path."""
+        zx.import_animation(BODY.parents[2] / "anims_X" / clip, self.obj, self.bind, "shown", fps=FPS)
+        bpy.context.scene.frame_set(0); bpy.context.view_layer.update()
+
+    def _hide(self):
+        self.obj.animation_data_clear()
+        for p in self.bones: p.rotation_mode = "QUATERNION"
+
+    def lying(self, side):
+        """How a fallen character lies, side = "Back" or "Front": where fall clips end, because the engine goes on from there."""
+        return self.first_pose(next((BODY.parents[2] / "anims_X/Zombie").glob(f"Zombie_Idle_FloorOn{side}.[xX]")))
+
+    def first_pose(self, clip):
+        """The pose a clip file starts with, the held model included."""
+        self._show(clip); pose = self.local_pose(); self._hide(); return pose
 
     def turn(self, rotation):
         """A world rotation in the armature's axes."""
@@ -121,12 +136,20 @@ class Rig:
         pose["Bip01"].translation = pose["Bip01"].translation + to_parent @ (-self.fwd * back)
         return pose
 
-    def with_model_at(self, pose, model):
-        """The pose with the held model left at `model` (a matrix of Bip01_Prop1) however the hand moves: the rider gets on and off, the vehicle stays."""
+    def take(self, pose):
+        """Puts the skeleton in a pose that local_pose gave."""
         for bone in self.order:
             parent = self.bones[bone].parent
             self.bones[bone].matrix = (parent.matrix @ pose[bone]) if parent else pose[bone].copy()
             bpy.context.view_layer.update()
+
+    def held(self, pose):
+        """The matrix of Bip01_Prop1, which with_model_at takes, in a pose."""
+        self.take(pose); return self.bones["Bip01_Prop1"].matrix.copy()
+
+    def with_model_at(self, pose, model):
+        """The pose with the held model left at `model` (a matrix of Bip01_Prop1) however the hand moves: the rider gets on and off, the vehicle stays."""
+        self.take(pose)
         self.bones["Bip01_Prop1"].matrix = model; bpy.context.view_layer.update()
         return pose | {"Bip01_Prop1": self.bones["Bip01_Prop1"].parent.matrix.inverted() @ model}
 
