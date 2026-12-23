@@ -181,10 +181,10 @@ local function isDown(player)
         return DOWN[state] or (state == "bumped" and player:isBumpFall())
     end, false)
 end
+ImpracticalTransport.isDown = isDown
 
 -- While a timed action such as unequip, drop or place runs, step off the transport's nodes so the action's own animation can finish.
 -- Walking actions (click-to-move) don't count: they are plain movement. Nor does what a rider can do on the move, but it distracts.
--- Somebody on the ground gets up first: stepping off in the middle of that would throw them back onto the belly.
 local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
 local MEANWHILE = { ISReadABook = true, ISEatFoodAction = true, ISDrinkFluidAction = true }
 local function currentAction(player)
@@ -417,7 +417,7 @@ local function updateLostClips(player, rider, name, tier)
 end
 
 -- RideFall: whose fall the next one would be, set before it begins, whoever causes it; one that has begun goes on even if the ride is gone.
--- RideGetUp: whose get-up follows such a fall. The engine also gets up from chairs, beds and fences: those are not ours.
+-- RideGetUp: whose get-up follows such a fall, or on stilts a drop that ends face down. The engine also gets up from chairs, beds and fences: those are not ours.
 local function updateFall(player, rider, ridden)
     local down, fall, getUp = isDown(player), rider.sent.RideFall or "", rider.sent.RideGetUp or ""
     if down and fall ~= "" then updateLostClips(player, rider, fall) end
@@ -475,6 +475,7 @@ local function updateRiding(player, rider, profile)
     end
     local isHeld = profile ~= nil and not profile.worn
     local thrown = isHeld and (isDown(player) or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
+    -- Somebody on the ground gets up first: ending the ride in the middle of that would throw them back onto the belly.
     local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player)) and not rider.lost[profile.name]
     if riding ~= rider.riding then
         clearTimed(player, rider)

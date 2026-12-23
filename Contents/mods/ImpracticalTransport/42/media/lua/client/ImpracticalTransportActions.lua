@@ -20,6 +20,12 @@ function ISUnequipAction:new(character, item, maxTimeInit, reason)
     o.ipDismount = stepsOff and not o.fromHotbar
     return o
 end
+-- Nobody takes a transport off while falling or getting up: without it their get-up would begin again on the ground.
+local vanillaUnequipWait = ISUnequipAction.waitToStart
+function ISUnequipAction:waitToStart()
+    if self.item and ImpracticalTransport.PROFILES[self.item:getFullType()] and ImpracticalTransport.isDown(self.character) then return true end
+    return vanillaUnequipWait(self)
+end
 local vanillaUnequipStart = ISUnequipAction.start
 function ISUnequipAction:start()
     if self.ipDismount then

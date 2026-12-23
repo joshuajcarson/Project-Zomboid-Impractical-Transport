@@ -221,7 +221,10 @@ def check_stilts(walking):
         expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a fall the rider floats up to the height of the stilts instead of clambering")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(6); fallen = game.log()[start:]
         "SMOKEBUSY done" in fallen and "clamber_stilts/" in fallen and "onfront/" not in fallen or fail("an action while the rider clambers up throws them back to the ground")
-        start = len(game.log()); at = game.pos(); game.bot("tp", at["x"], at["y"], 2); time.sleep(9)
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(1.5); game.bot("smokeunwear", "Stilts"); time.sleep(11); taken = game.log()[start:]
+        order = [taken.find(node + "/") for node in ("clamber_stilts", "dismount_stilts", "getup_stilts")]
+        -1 < order[0] < order[1] < order[2] and "onfront/" not in taken or fail("stilts taken off right after a fall: the rider does not get up first and then step off")
+        game.ride("Stilts"); time.sleep(2); start = len(game.log()); at = game.pos(); game.bot("tp", at["x"], at["y"], 2); time.sleep(9)
         expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a drop the rider floats up to the height of the stilts instead of clambering")
         start = len(game.log())
     began = {node: int(t) for t, node in reversed(re.findall(r"NODE \d+ t=(\d+) (\S+?)/", game.log()[start:]))}      # when each node first played
