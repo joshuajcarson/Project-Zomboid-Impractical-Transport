@@ -3,6 +3,7 @@
   rig.start(pelvis, turn)                 every bone back to rest, then the pelvis at a world position, turned
   rig.leg("L", target, knee, turn)        ankle to a world position; the knee bends towards `knee` (a world direction); without `turn` the foot follows the shin
   rig.arm("L", target, elbow, turn)       the same for a hand, which keeps the orientation it has in Bob_Idle, or without `turn` follows the forearm
+  rig.within("L", target)                 for a hand in the air: the target, drawn in where the arm would have to be straight for it
   rig.hold_props(...)                     the bones that held models hang off
   rig.place_model(model, where)           the held model exactly there (a world matrix), whatever the hands do
   rig.bend(bone, rotation)                a twist or bend of the back, the neck or a shoulder; before the limbs that hang off it
@@ -18,6 +19,7 @@ from pogo_stick import GAME_UNITS_PER_METRE as METRE
 
 TIERS = {"": 1.0, "T1": 0.6, "T2": 0.3}      # clip name suffix -> share of the full travel; the Lua picks the tier (loose ground, a tired rider)
 TILES_PER_TRAVEL_SECOND = 1.45               # measured with the pogo: tiles/s in the game per (Translation_Data travel / clip seconds)
+ANKLE, WRIST = (15, 130), 105                # degrees the joints go: toes against the shin (0 = pointed), hand against forearm (scripts/check_poses.py has the game's own limits)
 PROP = {"Bip01_R_Hand": "Bip01_Prop1", "Bip01_L_Hand": "Bip01_Prop2"}      # held models are attached to these bones, not to the hands
 
 
@@ -88,6 +90,13 @@ class Rig:
         """From the hand bone to the model it holds, in the world: put the hand at (grip point - this)."""
         hand = f"Bip01_{lr}_Hand"
         return self.to_world.to_3x3() @ (turn @ self.idle_hand[hand]) @ self.prop_offset[hand].translation
+
+    def within(self, lr, target):
+        """Never quite straight, and slowing down towards it: an elbow that reaches full stretch locks, and snaps when it leaves it."""
+        joints = [self.rest[f"Bip01_{lr}_{bone}"].translation for bone in ("UpperArm", "Forearm", "Hand")]
+        arm = (joints[1] - joints[0]).length + (joints[2] - joints[1]).length; soft, most = 0.85 * arm, 0.97 * arm
+        reach = target - self.shoulder(lr); d = reach.length
+        return target if d <= soft else self.shoulder(lr) + reach / d * (soft + (most - soft) * (1 - math.exp((soft - d) / (most - soft))))
 
     def shoulder(self, lr): return self.to_world @ self.bones[f"Bip01_{lr}_UpperArm"].matrix.translation
 
@@ -162,15 +171,27 @@ class Rig:
         u = (target - hip).normalized(); target = hip + u * d
         a = (upper * upper - lower * lower + d * d) / (2 * d); h = math.sqrt(max(upper * upper - a * a, 0))
         joint = hip + u * a + (pole - pole.dot(u) * u).normalized() * h
-        self._aim(root, mid, (joint - hip).normalized(), hip)
-        self._aim(mid, end, (target - joint).normalized(), joint)
+        hinge = (pole - pole.dot(u) * u).cross(u).normalized()
+        self._aim(root, mid, (joint - hip).normalized(), hinge, hip)
+        self._aim(mid, end, (target - joint).normalized(), hinge, joint)
         if end_rotation is None: end_rotation = self.bones[mid].matrix.to_3x3() @ rest[mid].to_3x3().inverted() @ rest[end].to_3x3()
+        else: end_rotation = self._joint_limit(end, end_rotation, (target - joint).normalized(), hinge)
         self.bones[end].matrix = Matrix.Translation(target) @ end_rotation.to_4x4()
         bpy.context.view_layer.update()
 
-    def _aim(self, bone, child, direction, head):
-        """Bone axes in this skeleton are arbitrary (the limb is not along Y), so the limb's direction is read from the bind pose."""
-        rm = self.rest[bone].to_3x3()
-        along = (rm.inverted() @ (self.rest[child].translation - self.rest[bone].translation)).normalized()
-        self.bones[bone].matrix = Matrix.Translation(head) @ ((rm @ along).rotation_difference(direction).to_matrix() @ rm).to_4x4()
+    def _joint_limit(self, end, rotation, limb, hinge):
+        """The rotation asked for a foot or a hand, or the nearest one its joint can take against the shin or forearm it hangs on."""
+        tip = end.replace("Hand", "Finger1").replace("Foot", "Toe0"); points = rotation @ self.rest[end].to_3x3().inverted() @ (self.rest[tip].translation - self.rest[end].translation)
+        if end.endswith("Hand"): over, axis = max(0, math.degrees(limb.angle(points)) - WRIST), points.cross(limb)
+        else:
+            front = limb.cross(hinge); now = math.degrees(math.atan2(points.dot(front), points.dot(limb)))
+            over, axis = min(max(now, ANKLE[0]), ANKLE[1]) - now, limb.cross(front)
+        return lean(axis, over) @ rotation if over else rotation
+
+    def _aim(self, bone, child, direction, hinge, head):
+        """Points the limb along `direction` and turns it about its own length so that it bends about `hinge`. The game's knees and elbows bend about the y axis of
+        their bones; any other turn wrings the skin, or puts the kneecap at the back."""
+        def axes(along, y): y = (y - y.dot(along) * along).normalized(); return Matrix((along, y, along.cross(y))).transposed()
+        along = (self.rest[bone].to_3x3().inverted() @ (self.rest[child].translation - self.rest[bone].translation)).normalized()
+        self.bones[bone].matrix = Matrix.Translation(head) @ (axes(direction, hinge) @ axes(along, Vector((0, 1, 0))).inverted()).to_4x4()
         bpy.context.view_layer.update()
