@@ -14,6 +14,7 @@ An ordinary upload after a merge is step 7 of the skill `land-pr` ("Upload" belo
 From an up-to-date `main`: `python scripts/upload.py <Steam account name> "<what changed>"`. It builds the package and sends the mod files with SteamCMD; the page's text, pictures, tags and visibility stay as they are. The owner logs in to SteamCMD by hand once (`steamcmd`, then `login <account>`), and again when the script says so. Never put the account name or a password in the repo.
 
 ## Upload by hand (page text, pictures, tags or visibility)
+The draft of the public page (text, pictures, Steam's limits) is in [workshop-page.md](workshop-page.md).
 1. Copy `dist/ImpracticalTransport` into `%USERPROFILE%\Zomboid\Workshop\` (so `...\Workshop\ImpracticalTransport\workshop.txt` exists). Do not edit it in place; rebuild instead.
 2. Start the game (Steam running, logged in), Main Menu > Workshop > Create/Update Item, pick `ImpracticalTransport`, check the preview and description, accept the Steam Workshop legal agreement (first upload only), Upload.
 3. `workshop.txt` holds the item's `id=` (3861038810, first uploaded 2026-12-22), so an upload updates that item, and `visibility=friendsOnly`. Change it there to `public` when ready. If you change title, tags or visibility in the game's upload screen, copy them back from `Zomboid\Workshop\ImpracticalTransport\workshop.txt`.
