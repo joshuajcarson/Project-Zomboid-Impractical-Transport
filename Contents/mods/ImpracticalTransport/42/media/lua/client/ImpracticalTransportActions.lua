@@ -49,6 +49,12 @@ function ISWearClothing:waitToStart()
     return vanillaWearWait(self)
 end
 
+local vanillaWearStart = ISWearClothing.start
+function ISWearClothing:start()
+    if ImpracticalTransport.refuseSecond(self.character, self.item) then return self:forceStop() end
+    vanillaWearStart(self)
+end
+
 -- The arms of any other action would swing a held transport round the rider, so it is out of sight meanwhile, like everything in the hands when looting
 -- a container. Not if the action has already said what the hands show (pills, a magazine), and not in a fall: the transport lies beside the rider then.
 -- Nor does a transport show in the hand that takes it: its place is under the rider, once the mount clip plays.
@@ -97,6 +103,7 @@ function ISEquipWeaponAction:new(character, item, maxTimeInit, primary, twoHands
 end
 local vanillaEquipStart = ISEquipWeaponAction.start
 function ISEquipWeaponAction:start()
+    if ImpracticalTransport.refuseSecond(self.character, self.item) then return self:forceStop() end
     local onOrOff = ImpracticalTransport.isMounted(self.character) or ImpracticalTransport.isDown(self.character)
     if self.ipDismount and onOrOff and not self:isAlreadyEquipped(self.item) then
         self.item:setJobType(self.jobType)

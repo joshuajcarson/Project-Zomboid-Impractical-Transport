@@ -1,6 +1,7 @@
 {
     "IGUI_ImpracticalTransport_Bonk": "Bonk!",
     "IGUI_ImpracticalTransport_TooTallForCar": "Too tall for this car",
+    "IGUI_ImpracticalTransport_OneAtATime": "One ride at a time",
     "IGUI_ImpracticalTransport_StreakSeconds": "%1 seconds without falling!",
     "IGUI_ImpracticalTransport_StreakMinutes": "%1 min %2 s without falling!",
     "IGUI_ImpracticalTransport_PersonalBest": "Personal best!",

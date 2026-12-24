@@ -11,7 +11,7 @@ Each item says how it could be done. Built (see the `RollerSkates` profile in th
 2. **Wet and bad pavement.** Rain, cracks, debris: more slips. Dry road is the only good case.
 3. **Stairs, ramps, curbs, door thresholds.** Stairs: refuse to climb or always fall; curbs and thresholds: a trip chance when crossing between ground types or through doorways.
 4. **Fences, windows, climbing, vaulting.** Block the action with a message ("take your skates off") or make it a guaranteed fall; hook the vanilla climb/vault timed actions the same way the unequip wrapper hooks `ISUnequipAction`.
-5. **Driving and other transports.** Entering a vehicle with skates on: slow or a stumble; driving: harder (hook the vehicle enter action, maybe a steering or braking penalty through vehicle variables); the held transports (pogo, tricycle, unicycle) cannot be used with skates on (equip refused or an immediate fall).
+5. **Driving and other transports.** Entering a vehicle with skates on: slow or a stumble; driving: harder (hook the vehicle enter action, maybe a steering or braking penalty through vehicle variables); the held transports (pogo, tricycle, unicycle) cannot be used with skates or stilts on, nor the other way round: refused with a word (`refuseSecond`, #72).
 6. **Noise.** Rolling on pavement is loud: add a sound (`addSound`) while moving so zombies are drawn in; no sneaking, no stealth.
 7. **Fighting.** Melee and shoving while on skates cause a stumble; being hit knocks the rider over more easily; no kicking or stomping.
 8. **Load.** Heavy packs or injured legs raise the fall chance sharply (the encumbrance check already exists in the harness).
