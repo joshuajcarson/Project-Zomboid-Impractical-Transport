@@ -461,8 +461,9 @@ end
 commands.smokemenu = function(p, a)
     local item = p:getInventory():getFirstTypeRecurse(a.a)
     if not item then return false, "not in inventory" end
-    ISInventoryPaneContextMenu.equipWeapon(item, true, true, p:getPlayerNum())
-    return true, "from " .. tostring(item:getContainer():getType())
+    local from = tostring(item:getContainer():getType())
+    ISInventoryPaneContextMenu.OnTwoHandsEquip({ item }, p:getPlayerNum())      -- it says primary = false
+    return true, "from " .. from
 end
 
 -- smokepill|Type: take one

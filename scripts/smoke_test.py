@@ -244,6 +244,7 @@ def check_one_ride():
     for first, second in (("Stilts", "PogoStick"), ("Tricycle", "RollerSkates")):
         game.give(second)
         game.give(first); game.ride(first); game.ride(second)
+        if first == "Stilts": game.bot("smokemenu", second); time.sleep(5)      # the menu's equip is another way in
         held, worn = "." in game.pos()["weapon"], game.bot("smokeworn")
         (held, worn) == (first == "Tricycle", "Stilts" if first == "Stilts" else "") or fail(f"{second} taken while on {first}: held {held}, worn {worn!r}")
         game.put_away(first); game.ride(second)
