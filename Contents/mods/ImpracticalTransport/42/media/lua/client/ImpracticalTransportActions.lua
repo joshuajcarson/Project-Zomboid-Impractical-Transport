@@ -51,11 +51,13 @@ end
 
 -- The arms of any other action would swing a held transport round the rider, so it is out of sight meanwhile, like everything in the hands when looting
 -- a container. Not if the action has already said what the hands show (pills, a magazine), and not in a fall: the transport lies beside the rider then.
+-- Nor does a transport show in the hand that takes it: its place is under the rider, once the mount clip plays.
 for _, setter in ipairs({ "setOverrideHandModels", "setOverrideHandModelsString" }) do
     local vanillaSetter = ISBaseTimedAction[setter]
-    ISBaseTimedAction[setter] = function(self, ...)
+    ISBaseTimedAction[setter] = function(self, first, second, reset)
         self.ipHandsSet = true
-        vanillaSetter(self, ...)
+        if self.Type == "ISEquipWeaponAction" and first and first == self.item and ImpracticalTransport.PROFILES[first:getFullType()] then first, second = nil, nil end
+        vanillaSetter(self, first, second, reset)
     end
 end
 local vanillaSetActionAnim = ISBaseTimedAction.setActionAnim
@@ -64,6 +66,7 @@ function ISBaseTimedAction:setActionAnim(action, displayItemModels)
     local held = self.character and self.character:getPrimaryHandItem()
     if held and ImpracticalTransport.PROFILES[held:getFullType()] and not self.ipHandsSet and not ImpracticalTransport.isDown(self.character) then
         self:setOverrideHandModels(nil, nil)
+        self.ipHidden = true
     end
 end
 -- Several things moved at once are one action: vanilla shows the hands again and starts the arms anew for each.

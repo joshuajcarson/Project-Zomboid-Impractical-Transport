@@ -183,13 +183,16 @@ def check_swap():
     for action in ("ISInventoryTransferAction", "ISEquipWeaponAction"): expect_log(start, f"ARMS {action} hidden", "the arms of an action swing the ride round the rider")
     game.chat(f'/additem "{game.USER}" Base.PillsVitamins'); time.sleep(2); start = len(game.log()); game.bot("smokepill", "PillsVitamins"); time.sleep(5); arms = re.findall(r"ARMS ISTakePillAction (\w+)", game.log()[start:]); game.chat("/removeitem Base.PillsVitamins 0")
     arms == ["show"] or fail(f"taking a pill on a ride: the hands should show the pills once, and nothing else: {arms}")
-    things = ("Base.Pencil", "Base.Eraser", "Base.Spoon")
+    things = ("Base.Hammer", "Base.Eraser", "Base.Spoon")      # the hammer takes long enough to fall in the middle
     for thing in things: game.chat(f'/additem "{game.USER}" {thing}'); time.sleep(1)
     start = len(game.log())
     for _ in ("in", "out"): game.bot("smokestow", *things); time.sleep(6)      # and out again: /removeitem does not reach into a bag
     hidden = game.log()[start:].count("ARMS ISInventoryTransferAction hidden")
+    game.bot("smokesight"); start = len(game.log()); game.bot("smokestow", *things); time.sleep(0.5); game.bot("smokestumble"); time.sleep(11)
+    sight = re.findall(r"SIGHT \d+ (\w+ \w+)", game.log()[start:]); game.bot("smokestow", *things); time.sleep(6)
     for thing in things: game.chat(f"/removeitem {thing} 0"); time.sleep(1)
     hidden == 6 or fail(f"three things moved in one go, twice: the ride is hidden for {hidden} of the 6")
+    sight and sight[0] == "true up" and "false down" in sight and sight[-1].startswith("false") or fail(f"a fall while things are moved: the ride should be hidden, lie beside the rider, and be in sight at the end: {sight}")
     game.put_away("PogoStick"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()
 
 def check_skates(walking):

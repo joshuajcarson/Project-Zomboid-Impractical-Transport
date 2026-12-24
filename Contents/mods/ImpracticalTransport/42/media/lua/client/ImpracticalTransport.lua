@@ -472,6 +472,25 @@ function ImpracticalTransport.isMounted(player)
     return rider.riding == true or rider.mountUntil ~= nil
 end
 
+-- The actions hide a held ride while their arms move (ImpracticalTransportActions.lua). This is for the moments around it: the arms are still on their way
+-- back when the mount clip starts, a fall in the middle of an action leaves the ride beside the rider, and after the get-up the action goes on.
+local ARMS_BACK_SECONDS = 0.15      -- the engine takes another tenth of a second to draw or hide something in the hand
+local function updateSight(player, rider, isHeld)
+    local action, down = currentAction(player), isDown(player)
+    if isHeld and down and action.ipHidden then
+        action.ipHidden = nil
+        action:setOverrideHandModels(player:getPrimaryHandItem(), nil)
+        action.ipHandsSet = nil
+    end
+    local taken = action.Type == "ISEquipWeaponAction" and action.item and PROFILES[action.item:getFullType()]      -- a ride on its way into the hand
+    local besideIt = isBusy(player) and not rider.riding and not rider.mountUntil and (action.ipHidden or taken or isHeld and not action.ipHandsSet)
+    local hidden = not down and (besideIt or isHeld and rider.sightAt ~= nil and getTimestampMs() < rider.sightAt)
+    if hidden ~= (rider.hidden or false) or hidden and not player:isHideWeaponModel() then
+        rider.hidden = hidden
+        player:setHideWeaponModel(hidden)
+    end
+end
+
 -- Gets the rider on or off, playing the mount or dismount clip; true while riding.
 local function updateRiding(player, rider, profile)
     updateItem(player, rider, profile)
@@ -486,6 +505,7 @@ local function updateRiding(player, rider, profile)
     if riding ~= rider.riding then
         clearTimed(player, rider)
         setRiding(player, rider, riding)
+        rider.sightAt = riding and isHeld and not rider.thrown and getTimestampMs() + ARMS_BACK_SECONDS * 1000 or nil
         local stepsOff = not riding and profile and currentAction(player).ipDismount
         if riding and (isHeld or rider.putOn) or stepsOff then      -- any other action has arms of its own and hides a held ride: no clip for that
             rider.putOn = nil
@@ -497,6 +517,8 @@ local function updateRiding(player, rider, profile)
         rider.mountUntil = nil
         set(player, rider.kind .. "Transition", "")
     end
+    rider.thrown = thrown
+    updateSight(player, rider, isHeld)
     return riding
 end
 

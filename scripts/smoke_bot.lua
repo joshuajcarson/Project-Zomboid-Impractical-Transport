@@ -104,6 +104,7 @@ commands.smokeui = function(p, a) ISUIHandler.setVisibleAllUI(true); return true
 
 -- smokegait|walk|run|sprint: hold that gait every update (stands in for the run/sprint keys, which the bot cannot press)
 local gaitHandler
+local sightLogged
 commands.smokegait = function(p, a)
     local gait = (a and a.a) or "walk"
     if gaitHandler then Events.OnPlayerUpdate.Remove(gaitHandler); gaitHandler = nil end
@@ -461,6 +462,19 @@ commands.smokepill = function(p, a)
     if not item then return false, "not in inventory" end
     ISTimedActionQueue.add(ISTakePillAction:new(p, item))
     return true, "queued"
+end
+
+-- smokesight: from now on log when what is in the hands goes out of sight and comes back, outside of the arms' own say: "SIGHT <ms> true" is hidden
+commands.smokesight = function(p, a)
+    if sightLogged ~= nil then return true, "on" end
+    sightLogged = false
+    Events.OnPlayerUpdate.Add(function(player)
+        local hidden = player:isLocalPlayer() and player:isHideWeaponModel()
+        if hidden == sightLogged then return end
+        sightLogged = hidden
+        print("SIGHT " .. getTimestampMs() .. " " .. tostring(hidden) .. " " .. (ImpracticalTransport.isDown(player) and "down" or "up"))
+    end)
+    return true, "on"
 end
 
 -- smokearms: from now on log whose arms hide what is in the hands: "ARMS <action> hidden", or what they show
