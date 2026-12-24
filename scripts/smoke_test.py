@@ -190,6 +190,17 @@ def check_swap():
     hidden = game.log()[start:].count("ARMS ISInventoryTransferAction hidden")
     for thing in things: game.chat(f"/removeitem {thing} 0"); time.sleep(1)
     hidden == 6 or fail(f"three things moved in one go, twice: the ride is hidden for {hidden} of the 6")
+    game.bot("smokesight"); game.chat(f'/additem "{game.USER}" Base.Spoon'); time.sleep(1)
+    for prop, right in ((), ["hidden", "show", "hidden"]), (("Base.Spoon",), ["hidden", "show"]):      # with something of its own in hand the action keeps that
+        start = len(game.log()); game.bot("smokefiddle", 9, *prop); time.sleep(1); game.bot("smokestumble"); time.sleep(13); log = game.log()[start:]
+        arms, sight = re.findall(r"ARMS SmokeFiddle (\w+)", log), re.findall(r"SIGHT \d+ (\w+)", log)
+        arms == right and sight[-1:] == ["false"] or fail(f"a fall in the middle of an action {prop}: the hands should go {right} and the ride be in sight at the end: {arms} {sight}")
+    sight = lambda start: re.findall(r"SIGHT \d+ (\w+)", game.log()[start:])
+    start = len(game.log()); game.bot("smokeequipaction", "Spoon"); time.sleep(0.5); game.bot("smokecancel"); time.sleep(4)
+    "true" not in sight(start) or fail(f"a swap cancelled on the way off the ride makes it blink: {sight(start)}")
+    game.chat("/removeitem Base.Spoon 0"); time.sleep(1)
+    game.put_away("PogoStick"); start = len(game.log()); game.ride("PogoStick")
+    sight(start) == ["true", "false"] or fail(f"the ride flashes in the hand before the rider mounts (hidden once, then in sight): {sight(start)}")
     game.put_away("PogoStick"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()
 
 def check_skates(walking):
@@ -302,6 +313,16 @@ def check_stride():
         time.sleep(1); x = game.pos()["x"]; x < 8017.8 or fail(f"the stilts did not step over the fence (x={x})")
         game.teleport("dirt_field")
 
+def check_window():
+    """The game itself hides what is in the hands while a window is opened: the ride must not come back before that is over."""
+    game.bot("smokesight"); game.teleport("low_fence"); x, y = map(int, game.bot("smokewindow", "where").split()[:2]); game.bot("tp", x + 0.5, y + 0.5); time.sleep(5)
+    game.give("PogoStick"); game.ride("PogoStick")      # not game.riding: the daycare's own tricycle would count as left behind
+    for _ in ("open", "close"):
+        start = len(game.log()); game.bot("smokewindow"); time.sleep(5)
+        sight = re.findall(r"SIGHT \d+ (\w+) (\w+)", game.log()[start:])
+        sight and sight[0][0] == "true" and sight[-1][0] == "false" and ("false", "openwindow") not in sight and ("false", "closewindow") not in sight or fail(f"at a window the ride comes back too early, or not at all: {sight}")
+    game.put_away("PogoStick"); game.take("PogoStick"); game.teleport("dirt_field"); game.nothing_left()
+
 def check_placed():
     """The tricycle in the Rosewood daycare lies there once, and its mark comes back from the chunk's file with it: the test server is killed, so whatever is not in that file is lost."""
     square = "local s = getSquare(8002, 11518, 0) if not s then return 'not loaded' end "
@@ -343,7 +364,7 @@ def stage_play():
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_push(); check_snow(); check_placed()
+    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")

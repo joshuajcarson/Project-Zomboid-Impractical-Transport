@@ -472,6 +472,43 @@ function ImpracticalTransport.isMounted(player)
     return rider.riding == true or rider.mountUntil ~= nil
 end
 
+-- The actions hide a held ride while their arms move (ImpracticalTransportActions.lua). This is for the moments around it: the arms are still on their way
+-- back when the mount clip starts, a fall in the middle of an action leaves the ride beside the rider, and after the get-up the action goes on.
+-- What an action says the hands show beats the engine's switch (setHideWeaponModel), so in a fall the action itself has to show the ride and hide it again.
+local ARMS_BACK_SECONDS = 0.15      -- the engine takes another tenth of a second to draw or hide something in the hand
+local OWN_SWITCH = { "window", "wall", "rope", "ladder" }      -- the game's states with such names turn the switch on once, and off when they end; climbfence does not
+local function ownsSwitch(player)
+    local state = guarded("sight", function() return player:getActionStateName():lower() end, "")
+    for _, part in ipairs(OWN_SWITCH) do
+        if state:find(part, 1, true) then return true end
+    end
+    return false
+end
+local function updateSight(player, rider, isHeld)
+    local action, down = currentAction(player), isDown(player)
+    if isHeld and down and action.ipHidden then
+        action:setOverrideHandModels(player:getPrimaryHandItem(), nil)
+        action.ipLies = true
+    elseif action.ipLies and not down then
+        action:setOverrideHandModels(nil, nil)
+        action.ipHidden, action.ipLies = true, nil
+    end
+    local taken = action.Type == "ISEquipWeaponAction" and action.item and PROFILES[action.item:getFullType()] ~= nil      -- a ride on its way into the hand
+    rider.besideIt = isBusy(player) and not down and not rider.riding and not rider.mountUntil
+    local hidden = rider.besideIt and (action.ipHidden or taken or isHeld and not action.ipHandsSet) or not down and (isHeld and rider.sightAt ~= nil and getTimestampMs() < rider.sightAt)
+    if hidden ~= (rider.hidden or false) and not ownsSwitch(player) then
+        rider.hidden = hidden
+        player:setHideWeaponModel(hidden)
+    end
+end
+-- The engine shows the hands again at the end of every action, after the player's update: without this the ride is there for one picture.
+Events.OnTick.Add(function()
+    for i = 0, getNumActivePlayers() - 1 do
+        local player = getSpecificPlayer(i)
+        if player and riderOf(player).hidden and not player:isHideWeaponModel() and not ownsSwitch(player) then player:setHideWeaponModel(true) end
+    end
+end)
+
 -- Gets the rider on or off, playing the mount or dismount clip; true while riding.
 local function updateRiding(player, rider, profile)
     updateItem(player, rider, profile)
@@ -486,6 +523,7 @@ local function updateRiding(player, rider, profile)
     if riding ~= rider.riding then
         clearTimed(player, rider)
         setRiding(player, rider, riding)
+        rider.sightAt = riding and isHeld and rider.besideIt and getTimestampMs() + ARMS_BACK_SECONDS * 1000 or nil      -- not after a swap cancelled on the way off: that never hid it
         local stepsOff = not riding and profile and currentAction(player).ipDismount
         if riding and (isHeld or rider.putOn) or stepsOff then      -- any other action has arms of its own and hides a held ride: no clip for that
             rider.putOn = nil
@@ -497,6 +535,7 @@ local function updateRiding(player, rider, profile)
         rider.mountUntil = nil
         set(player, rider.kind .. "Transition", "")
     end
+    updateSight(player, rider, isHeld)
     return riding
 end
 

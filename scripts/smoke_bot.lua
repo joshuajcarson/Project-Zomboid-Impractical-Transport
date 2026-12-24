@@ -104,6 +104,7 @@ commands.smokeui = function(p, a) ISUIHandler.setVisibleAllUI(true); return true
 
 -- smokegait|walk|run|sprint: hold that gait every update (stands in for the run/sprint keys, which the bot cannot press)
 local gaitHandler
+local sightLogged
 commands.smokegait = function(p, a)
     local gait = (a and a.a) or "walk"
     if gaitHandler then Events.OnPlayerUpdate.Remove(gaitHandler); gaitHandler = nil end
@@ -461,6 +462,59 @@ commands.smokepill = function(p, a)
     if not item then return false, "not in inventory" end
     ISTimedActionQueue.add(ISTakePillAction:new(p, item))
     return true, "queued"
+end
+
+-- smokesight: from now on log when what is in the hands goes out of sight and comes back, outside of the arms' own say: "SIGHT <ms> true <state of the player>" is hidden
+commands.smokesight = function(p, a)
+    if sightLogged ~= nil then return true, "on" end
+    sightLogged = false
+    Events.OnTick.Add(function()      -- not OnPlayerUpdate: what the end of an action changes comes after that, and is what the picture shows
+        local player = getSpecificPlayer(0)
+        local hidden = player ~= nil and player:isHideWeaponModel()
+        if hidden == sightLogged then return end
+        sightLogged = hidden
+        print("SIGHT " .. getTimestampMs() .. " " .. tostring(hidden) .. " " .. tostring(player:getActionStateName()))
+    end)
+    return true, "on"
+end
+
+-- smokecancel: stop whatever the rider is doing, as Esc or a step does
+commands.smokecancel = function(p, a) ISTimedActionQueue.clear(p); return true, "cancelled" end
+
+-- smokefiddle|seconds|Type: an action that moves the arms for so long, whatever happens, and then shows that item in the left hand (none: nothing)
+commands.smokefiddle = function(p, a)
+    SmokeFiddle = SmokeFiddle or ISBaseTimedAction:derive("SmokeFiddle")
+    function SmokeFiddle:isValid() return true end
+    function SmokeFiddle:start()
+        self.till = getTimestampMs() + tonumber(a.a) * 1000
+        self:setActionAnim("Loot")
+        if self.prop then self:setOverrideHandModels(nil, self.prop) end
+    end
+    function SmokeFiddle:update() if getTimestampMs() > self.till then self:forceComplete() end end
+    local action = ISBaseTimedAction.new(SmokeFiddle, p)
+    action.prop, action.maxTime, action.stopOnWalk, action.stopOnRun, action.stopOnAim = a.b and p:getInventory():getFirstTypeRecurse(a.b), 100000, false, false, false
+    ISTimedActionQueue.add(action)
+    return true, "hands busy"
+end
+
+-- smokewindow|where: the square of the nearest window within 30 squares, and whether it is on its north side; without "where" open or close it as its menu does
+commands.smokewindow = function(p, a)
+    local best, near
+    for dx = -30, 30 do
+        for dy = -30, 30 do
+            local sq = getCell():getGridSquare(p:getX() + dx, p:getY() + dy, 0)
+            for i = 0, (sq and sq:getObjects():size() or 0) - 1 do
+                local object = sq:getObjects():get(i)
+                if instanceof(object, "IsoWindow") and not object:isSmashed() and not object:isPermaLocked() and (not near or dx * dx + dy * dy < near) then best, near = object, dx * dx + dy * dy end
+            end
+        end
+    end
+    if not best then return false, "no window" end
+    local sq = best:getSquare()
+    if a.a == "where" then return true, sq:getX() .. " " .. sq:getY() .. " " .. tostring(best:getNorth()) end
+    best:setIsLocked(false)
+    ISTimedActionQueue.add(ISOpenCloseWindow:new(p, best))
+    return true, best:IsOpen() and "closing" or "opening"
 end
 
 -- smokearms: from now on log whose arms hide what is in the hands: "ARMS <action> hidden", or what they show
