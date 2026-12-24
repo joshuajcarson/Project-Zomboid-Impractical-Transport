@@ -477,20 +477,20 @@ commands.smokesight = function(p, a)
     return true, "on"
 end
 
--- smokebusy|seconds|Type: an action that moves the arms for so long, whatever happens, and then shows that item in the left hand (none: nothing)
-commands.smokebusy = function(p, a)
-    SmokeBusy = SmokeBusy or ISBaseTimedAction:derive("SmokeBusy")
-    function SmokeBusy:isValid() return true end
-    function SmokeBusy:start()
+-- smokefiddle|seconds|Type: an action that moves the arms for so long, whatever happens, and then shows that item in the left hand (none: nothing)
+commands.smokefiddle = function(p, a)
+    SmokeFiddle = SmokeFiddle or ISBaseTimedAction:derive("SmokeFiddle")
+    function SmokeFiddle:isValid() return true end
+    function SmokeFiddle:start()
         self.till = getTimestampMs() + tonumber(a.a) * 1000
         self:setActionAnim("Loot")
         if self.prop then self:setOverrideHandModels(nil, self.prop) end
     end
-    function SmokeBusy:update() if getTimestampMs() > self.till then self:forceComplete() end end
-    local action = ISBaseTimedAction.new(SmokeBusy, p)
+    function SmokeFiddle:update() if getTimestampMs() > self.till then self:forceComplete() end end
+    local action = ISBaseTimedAction.new(SmokeFiddle, p)
     action.prop, action.maxTime, action.stopOnWalk, action.stopOnRun, action.stopOnAim = a.b and p:getInventory():getFirstTypeRecurse(a.b), 100000, false, false, false
     ISTimedActionQueue.add(action)
-    return true, "busy"
+    return true, "hands busy"
 end
 
 -- smokewindow|where: the square of the nearest window within 30 squares, and whether it is on its north side; without "where" open or close it as its menu does

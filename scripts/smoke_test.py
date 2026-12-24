@@ -192,8 +192,8 @@ def check_swap():
     hidden == 6 or fail(f"three things moved in one go, twice: the ride is hidden for {hidden} of the 6")
     game.bot("smokesight"); game.chat(f'/additem "{game.USER}" Base.Spoon'); time.sleep(1)
     for prop, right in ((), ["hidden", "show", "hidden"]), (("Base.Spoon",), ["hidden", "show"]):      # with something of its own in hand the action keeps that
-        start = len(game.log()); game.bot("smokebusy", 9, *prop); time.sleep(1); game.bot("smokestumble"); time.sleep(13); log = game.log()[start:]
-        arms, sight = re.findall(r"ARMS SmokeBusy (\w+)", log), re.findall(r"SIGHT \d+ (\w+)", log)
+        start = len(game.log()); game.bot("smokefiddle", 9, *prop); time.sleep(1); game.bot("smokestumble"); time.sleep(13); log = game.log()[start:]
+        arms, sight = re.findall(r"ARMS SmokeFiddle (\w+)", log), re.findall(r"SIGHT \d+ (\w+)", log)
         arms == right and sight[-1:] == ["false"] or fail(f"a fall in the middle of an action {prop}: the hands should go {right} and the ride be in sight at the end: {arms} {sight}")
     game.chat("/removeitem Base.Spoon 0"); time.sleep(1)
     game.put_away("PogoStick"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()

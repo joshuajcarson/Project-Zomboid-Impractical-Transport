@@ -23,6 +23,8 @@ except ImportError:
     compile_lua = None
     problems.append("lupa is not installed (pip install -r requirements-dev.txt): the Lua syntax check cannot run")
 if compile_lua:
+    names = re.findall(r"^commands\.(\w+) =", (ROOT / "scripts/smoke_bot.lua").read_text(encoding="utf-8"), re.M)
+    for name in {n for n in names if names.count(n) > 1}: bad(f"scripts/smoke_bot.lua: two commands are called {name}, the later one replaces the other")
     for f in [*MEDIA.rglob("*.lua"), ROOT / "scripts/smoke_bot.lua"]:
         result = compile_lua(f.read_text(encoding="utf-8"))      # a function when it compiles; (nil, message) when it does not
         isinstance(result, tuple) and bad(f"{f.relative_to(ROOT)}: Lua syntax: {result[1]}")
