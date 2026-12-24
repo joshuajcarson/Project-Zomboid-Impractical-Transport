@@ -451,6 +451,17 @@ commands.smokemenu = function(p, a)
     return true, "from " .. tostring(item:getContainer():getType())
 end
 
+-- smokearms: from now on log whose arms hide what is in the hands: "ARMS <action> hidden" or "shown"
+commands.smokearms = function(p, a)
+    if armsLogged then return true, "on" end
+    armsLogged = ISBaseTimedAction.setOverrideHandModels
+    function ISBaseTimedAction:setOverrideHandModels(first, second, reset)
+        armsLogged(self, first, second, reset)
+        print("ARMS " .. tostring(self.Type) .. (first == nil and " hidden" or " shown"))
+    end
+    return true, "on"
+end
+
 -- smokeuse|read or eat|Type: what the item's menu does, taking it out of a bag first
 commands.smokeuse = function(p, a)
     local item = p:getInventory():getFirstTypeRecurse(a.b)

@@ -1,11 +1,11 @@
--- Timed actions of the game that go differently for a rider: putting a transport away, taking something else in hand, moving things between bags,
--- putting clothes on, reading and eating on the move, getting into a car.
+-- Timed actions of the game that go differently for a rider: putting a transport away, taking something else in hand, putting clothes on, anything
+-- that moves the arms, reading and eating on the move, getting into a car.
 -- A replaced `new` must keep vanilla's parameter names: a client sends the server the fields of the action that are called like them.
 require "ImpracticalTransport"
+require "TimedActions/ISBaseTimedAction"
 require "TimedActions/ISUnequipAction"
 require "TimedActions/ISWearClothing"
 require "TimedActions/ISEquipWeaponAction"
-require "TimedActions/ISInventoryTransferAction"
 require "TimedActions/ISReadABook"
 require "TimedActions/ISEatFoodAction"
 require "TimedActions/ISDrinkFluidAction"
@@ -48,15 +48,15 @@ function ISWearClothing:waitToStart()
     return vanillaWearWait(self)
 end
 
--- Rummaging arms would swing a held transport round the rider, so it is out of sight meanwhile, like everything in the hands when looting a container.
-local function hideRide(action)
-    local held = action.character:getPrimaryHandItem()
-    if held and ImpracticalTransport.PROFILES[held:getFullType()] then action:setOverrideHandModels(nil, nil) end
-end
-local vanillaTransferAnim = ISInventoryTransferAction.startActionAnim
-function ISInventoryTransferAction:startActionAnim()
-    vanillaTransferAnim(self)
-    hideRide(self)
+-- The arms of any other action would swing a held transport round the rider, so it is out of sight meanwhile, like everything in the hands when looting
+-- a container. An action that shows something else in the hands says so after this. In a fall the transport lies beside the rider and stays there.
+local vanillaSetActionAnim = ISBaseTimedAction.setActionAnim
+function ISBaseTimedAction:setActionAnim(action, displayItemModels)
+    vanillaSetActionAnim(self, action, displayItemModels)
+    local held = self.character and self.character:getPrimaryHandItem()
+    if held and ImpracticalTransport.PROFILES[held:getFullType()] and not ImpracticalTransport.MEANWHILE[self.Type] and not ImpracticalTransport.isDown(self.character) then
+        self:setOverrideHandModels(nil, nil)
+    end
 end
 
 -- Taking something else in hand while on a held transport: the rider steps off it like when putting it away. From the belt it stays a quick draw, and
@@ -75,14 +75,13 @@ function ISEquipWeaponAction:new(character, item, maxTimeInit, primary, twoHands
 end
 local vanillaEquipStart = ISEquipWeaponAction.start
 function ISEquipWeaponAction:start()
-    if self:isAlreadyEquipped(self.item) then return vanillaEquipStart(self) end
-    if self.ipDismount and ImpracticalTransport.isMounted(self.character) then
+    local onOrOff = ImpracticalTransport.isMounted(self.character) or ImpracticalTransport.isDown(self.character)
+    if self.ipDismount and onOrOff and not self:isAlreadyEquipped(self.item) then
         self.item:setJobType(self.jobType)
         self.item:setJobDelta(0.0)
         return
     end
     vanillaEquipStart(self)
-    hideRide(self)
 end
 
 -- Reading, eating and drinking go on while riding (ImpracticalTransport.isDistracted raises the fall rate). On a held transport the right hand and the

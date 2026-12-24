@@ -187,6 +187,7 @@ ImpracticalTransport.isDown = isDown
 -- Walking actions (click-to-move) don't count: they are plain movement. Nor does what a rider can do on the move, but it distracts.
 local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
 local MEANWHILE = { ISReadABook = true, ISEatFoodAction = true, ISDrinkFluidAction = true }
+ImpracticalTransport.MEANWHILE = MEANWHILE
 local function currentAction(player)
     local ok, queue = pcall(function() return ISTimedActionQueue.getTimedActionQueue(player).queue end)
     return ok and queue[1] or {}
