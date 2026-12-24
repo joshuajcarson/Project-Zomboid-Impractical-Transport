@@ -493,7 +493,7 @@ local function updateSight(player, rider, isHeld)
         action:setOverrideHandModels(nil, nil)
         action.ipHidden, action.ipLies = true, nil
     end
-    local taken = action.Type == "ISEquipWeaponAction" and action.item and PROFILES[action.item:getFullType()]      -- a ride on its way into the hand
+    local taken = action.Type == "ISEquipWeaponAction" and action.item and PROFILES[action.item:getFullType()] ~= nil      -- a ride on its way into the hand
     local besideIt = isBusy(player) and not rider.riding and not rider.mountUntil and (action.ipHidden or taken or isHeld and not action.ipHandsSet)
     local hidden = not down and (besideIt or isHeld and rider.sightAt ~= nil and getTimestampMs() < rider.sightAt)
     if (hidden ~= (rider.hidden or false) or hidden and not player:isHideWeaponModel()) and not ownsSwitch(player) then
