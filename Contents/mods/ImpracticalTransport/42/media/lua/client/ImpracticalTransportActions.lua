@@ -1,5 +1,5 @@
--- Timed actions of the game that go differently for a rider: putting a transport away, taking something else in hand, putting clothes on,
--- reading and eating on the move, getting into a car.
+-- Timed actions of the game that go differently for a rider: putting a transport away, taking something else in hand, moving things between bags,
+-- putting clothes on, reading and eating on the move, getting into a car.
 -- A replaced `new` must keep vanilla's parameter names: a client sends the server the fields of the action that are called like them.
 require "ImpracticalTransport"
 require "TimedActions/ISUnequipAction"

@@ -443,6 +443,14 @@ commands.smokestow = function(p, a)
     return true, "stowing"
 end
 
+-- smokemenu|Type: "Equip Two Hands" of the item's menu, which takes it out of a bag first
+commands.smokemenu = function(p, a)
+    local item = p:getInventory():getFirstTypeRecurse(a.a)
+    if not item then return false, "not in inventory" end
+    ISInventoryPaneContextMenu.equipWeapon(item, true, true, p:getPlayerNum())
+    return true, "from " .. tostring(item:getContainer():getType())
+end
+
 -- smokeuse|read or eat|Type: what the item's menu does, taking it out of a bag first
 commands.smokeuse = function(p, a)
     local item = p:getInventory():getFirstTypeRecurse(a.b)
