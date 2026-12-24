@@ -57,6 +57,7 @@ for _, setter in ipairs({ "setOverrideHandModels", "setOverrideHandModelsString"
     ISBaseTimedAction[setter] = function(self, first, second, reset)
         self.ipHandsSet = true
         if self.Type == "ISEquipWeaponAction" and first and first == self.item and ImpracticalTransport.PROFILES[first:getFullType()] then first, second = nil, nil end
+        if first or second then self.ipHidden, self.ipLies = nil, nil end      -- the action's own, which stays in the hands in a fall too
         vanillaSetter(self, first, second, reset)
     end
 end
