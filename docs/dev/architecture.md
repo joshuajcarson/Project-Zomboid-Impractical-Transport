@@ -40,7 +40,7 @@ A pose offset given to `Bip01` is in the frame of its parent `Dummy01`, which is
 | `live.py` | one bot, server or chat command, or a teleport to a test place |
 | `shoot.py` | screenshots, bursts, contact sheets, gifs |
 | `check_visuals.py` | films mounting, riding, slips, falls and dismounting, as contact sheets and as GIFs to send to the owner; anywhere, also in snow |
-| `film_vanilla.py` | films the base game's own swing, fence and falls, to compare ours with |
+| `film_vanilla.py` | films the base game's own moves (falls, climbs, sitting, looting), to compare ours with; its list says which goes beside which of ours |
 | `ground_speed.py` | every transport on every ground class, measured against expected |
 | `real_keys_speed.py` | walk, run and sprint with real keys, with extra weight if wanted |
 | `attach_tune.py` | tries attachment values live (below) |
