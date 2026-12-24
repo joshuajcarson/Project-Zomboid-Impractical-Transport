@@ -256,7 +256,7 @@ Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new cha
 -- Our anim variables reach the other players through the engine: it sends those on its sync list whenever they are set, to whoever is near. So set them only
 -- when they change ("" is what they start as), and repeat them now and then for players who came near later.
 local RESEND_SECONDS = 5
-for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing", "TrikePushes" }) do addVariableToSyncList(variable) end
+for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing", "TrikePushes", "LeftHandMask" }) do addVariableToSyncList(variable) end
 for _, profile in pairs(PROFILES) do
     for _, variable in ipairs({ "Active", "Tier", "Transition", "Stall", "Coast", "CoastGait" }) do addVariableToSyncList(profile.name .. variable) end
 end
@@ -389,6 +389,22 @@ local function updateFight(player, rider, profile)
     if not over or isDown(player) then return end
     log("fought")
     if accident(profile.fightFall) then ImpracticalTransport.stumble(player, profile) end
+end
+
+-- Aiming on stilts: the game's own clips stand on the ground, so ours keep the legs and the height (maskingleft/aim_stilts, strafe_stilts). That layer is the
+-- game's own, for a bag or a torch in the left hand: it gets its value back afterwards, and a little late, or the rider dips on the way out of the aim.
+local AIM_ENDS_SECONDS = 0.4
+local function updateAim(player, rider, onStilts)
+    local now, mask = getTimestampMs(), player:getVariableString("LeftHandMask")
+    if player:isAiming() then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
+    if onStilts and now < (rider.aimUntil or 0) then
+        if mask ~= "stilts" then rider.handMask = mask end
+        if mask ~= "stilts" then player:setVariable("LeftHandMask", "stilts") end
+        rider.sent.LeftHandMask = "stilts"      -- so that it is repeated for players who come near later
+    elseif rider.sent.LeftHandMask then
+        rider.sent.LeftHandMask = nil
+        if mask == "stilts" then player:setVariable("LeftHandMask", rider.handMask or "") end
+    end
 end
 
 -- None of these is a weapon: no aiming, no swinging while one is in hand (the weapon poses would hold it at odd angles).
@@ -748,6 +764,7 @@ Events.OnPlayerUpdate.Add(function(player)
     updateStreak(player, rider)
     updateFall(player, rider, ridden)
     local isRiding = updateRiding(player, rider, profile)
+    updateAim(player, rider, isRiding and profile.tall)
     updatePushing(player, rider, isRiding)
     updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil)
     if not isRiding then rider.square = nil; return end
