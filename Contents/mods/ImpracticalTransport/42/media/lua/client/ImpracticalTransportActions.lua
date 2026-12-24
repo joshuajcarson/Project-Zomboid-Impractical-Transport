@@ -57,7 +57,11 @@ for _, setter in ipairs({ "setOverrideHandModels", "setOverrideHandModelsString"
     ISBaseTimedAction[setter] = function(self, first, second, reset)
         self.ipHandsSet = true
         if self.Type == "ISEquipWeaponAction" and first and first == self.item and ImpracticalTransport.PROFILES[first:getFullType()] then first, second = nil, nil end
-        if first or second then self.ipHidden, self.ipLies = nil, nil end      -- the action's own, which stays in the hands in a fall too
+        if first or second then
+            self.ipHidden, self.ipLies = nil, nil      -- the action's own, which stays in the hands in a fall too
+        elseif self.ipLies and ImpracticalTransport.isDown(self.character) then
+            return      -- looting goes on during the fall and would hide the transport that lies there
+        end
         vanillaSetter(self, first, second, reset)
     end
 end

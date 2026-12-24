@@ -310,7 +310,7 @@ def check_stride():
 
 def check_window():
     """The game itself hides what is in the hands while a window is opened: the ride must not come back before that is over."""
-    game.teleport("low_fence"); x, y = map(int, game.bot("smokewindow", "where").split()[:2]); game.bot("tp", x + 0.5, y + 0.5); time.sleep(5)
+    game.bot("smokesight"); game.teleport("low_fence"); x, y = map(int, game.bot("smokewindow", "where").split()[:2]); game.bot("tp", x + 0.5, y + 0.5); time.sleep(5)
     game.give("PogoStick"); game.ride("PogoStick")      # not game.riding: the daycare's own tricycle would count as left behind
     for _ in ("open", "close"):
         start = len(game.log()); game.bot("smokewindow"); time.sleep(5)

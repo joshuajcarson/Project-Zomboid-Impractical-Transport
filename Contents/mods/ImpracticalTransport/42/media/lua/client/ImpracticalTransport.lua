@@ -476,7 +476,7 @@ end
 -- back when the mount clip starts, a fall in the middle of an action leaves the ride beside the rider, and after the get-up the action goes on.
 -- What an action says the hands show beats the engine's switch (setHideWeaponModel), so in a fall the action itself has to show the ride and hide it again.
 local ARMS_BACK_SECONDS = 0.15      -- the engine takes another tenth of a second to draw or hide something in the hand
-local OWN_SWITCH = { "window", "wall", "rope", "forceopen" }      -- the game's states with such names turn the switch on once, and off when they end
+local OWN_SWITCH = { "window", "wall", "rope", "ladder" }      -- the game's states with such names turn the switch on once, and off when they end; climbfence does not
 local function ownsSwitch(player)
     local state = guarded("sight", function() return player:getActionStateName():lower() end, "")
     for _, part in ipairs(OWN_SWITCH) do
