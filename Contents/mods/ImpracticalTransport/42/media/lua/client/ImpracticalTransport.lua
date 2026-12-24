@@ -243,6 +243,7 @@ end
 --   pushing: the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
 --   pushUntil, rollTo: they let go, and stay with the tricycle until then or that place
 --   pushed: the gait a friend pushes this player at, nil for none; helper, helperUntil: that friend, and until when they are kept standing after letting go
+--   aimUntil, handMask: the legs stay on the stilts until then, and the engine's own LeftHandMask meanwhile
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
 local riders = {}
 local function riderOf(player)
@@ -256,7 +257,10 @@ Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new cha
 -- Our anim variables reach the other players through the engine: it sends those on its sync list whenever they are set, to whoever is near. So set them only
 -- when they change ("" is what they start as), and repeat them now and then for players who came near later.
 local RESEND_SECONDS = 5
-for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing", "TrikePushes", "LeftHandMask" }) do addVariableToSyncList(variable) end
+-- The engine's own LeftHandMask, spelled our way: it sets that one every tick for a knife next to a zombie, and what is on the list is sent every time it is set.
+-- The list minds the case, the variables do not: so ours are sent and the engine's are not.
+local HAND_MASK = "leftHandMask"
+for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing", "TrikePushes", HAND_MASK }) do addVariableToSyncList(variable) end
 for _, profile in pairs(PROFILES) do
     for _, variable in ipairs({ "Active", "Tier", "Transition", "Stall", "Coast", "CoastGait" }) do addVariableToSyncList(profile.name .. variable) end
 end
@@ -395,15 +399,17 @@ end
 -- game's own, for a bag or a torch in the left hand: it gets its value back afterwards, and a little late, or the rider dips on the way out of the aim.
 local AIM_ENDS_SECONDS = 0.4
 local function updateAim(player, rider, onStilts)
-    local now, mask = getTimestampMs(), player:getVariableString("LeftHandMask")
+    local now, mask = getTimestampMs(), player:getVariableString(HAND_MASK)
     if player:isAiming() then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
     if onStilts and now < (rider.aimUntil or 0) then
-        if mask ~= "stilts" then rider.handMask = mask end
-        if mask ~= "stilts" then player:setVariable("LeftHandMask", "stilts") end
-        rider.sent.LeftHandMask = "stilts"      -- so that it is repeated for players who come near later
-    elseif rider.sent.LeftHandMask then
-        rider.sent.LeftHandMask = nil
-        if mask == "stilts" then player:setVariable("LeftHandMask", rider.handMask or "") end
+        if mask ~= "stilts" then
+            rider.handMask = mask ~= "RaiseHand" and mask or ""      -- that one the engine sets again itself, for as long as it holds
+            player:setVariable(rider.sent[HAND_MASK] and "LeftHandMask" or HAND_MASK, "stilts")      -- sent once, not every time the engine's is replaced
+        end
+        rider.sent[HAND_MASK] = "stilts"      -- so that it is repeated for players who come near later
+    elseif rider.sent[HAND_MASK] then
+        rider.sent[HAND_MASK] = nil
+        if mask == "stilts" then player:setVariable(HAND_MASK, rider.handMask or "") end
     end
 end
 
@@ -764,7 +770,7 @@ Events.OnPlayerUpdate.Add(function(player)
     updateStreak(player, rider)
     updateFall(player, rider, ridden)
     local isRiding = updateRiding(player, rider, profile)
-    updateAim(player, rider, isRiding and profile.tall)
+    updateAim(player, rider, isRiding and profile.tall and not rider.climb)
     updatePushing(player, rider, isRiding)
     updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil)
     if not isRiding then rider.square = nil; return end

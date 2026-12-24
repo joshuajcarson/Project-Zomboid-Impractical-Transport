@@ -261,9 +261,13 @@ def check_stilts(walking):
     with game.riding("Stilts"):
         expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
         ride_speed("Stilts", walking, 0.7)
-        with game.aiming(): aimed = game.bot("smokewhere")
-        time.sleep(1.5); after = game.bot("smokewhere")
-        "Node: aim_stilts" in aimed and "aim_stilts" not in after or fail(f"aiming on stilts puts the rider on the ground, or the legs stay behind afterwards: {aimed} / {after}")
+        game.bot("smokemask", "holdingbagleft")
+        with game.aiming():
+            aimed = game.bot("smokewhere")
+            with game.keys(0x1F): time.sleep(1); walked = game.bot("smokewhere")      # S
+        time.sleep(1.5); after = game.bot("smokemask"); game.bot("smokemask", "none")
+        "Node: aim_stilts" in aimed and "Node: strafe_stilts" in walked or fail(f"aiming on stilts puts the rider on the ground: {aimed} / {walked}")
+        after == "holdingbagleft" or fail(f"after aiming on stilts the arm does not hold the bag again: {after!r}")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(8); expect_log(start, "fall_stilts/Bob_FallLanding_HeavyFall", "the stilts' fall clip never played")
         expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a fall the rider floats up to the height of the stilts instead of clambering")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(6); fallen = game.log()[start:]
