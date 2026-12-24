@@ -56,7 +56,7 @@ def off(f):
     if f <= 10: return rig.with_model_at(blend(balanced, seated, smooth(f / 10)), parked)
     w = smooth((f - 10) / (STEP - 10)); tip, ground = lean(rig.pitch_axis, -DRAW * w), at((0, unicycle.HUB[1], 0))
     rig.take(blend(seated, behind, w)); rig.bend("Bip01_Spine1", lean(rig.pitch_axis, BEND * w))
-    turn = rig.turn(tip @ LEAN); hand = ground + tip @ (at(unicycle.GRIP) - ground) - rig.grip("R", turn)
+    turn = rig.turn(tip @ lean(rig.pitch_axis, -45 * w) @ LEAN); hand = ground + tip @ (at(unicycle.GRIP) - ground) - rig.grip("R", turn)
     assert (hand - rig.shoulder("R")).length < REACH, "the hand cannot stay on the saddle"
     rig.arm("R", hand, -fwd * 0.3 - side * 0.6 - up * 0.6, turn)
     about = Matrix.Translation(ground) @ tip.to_4x4() @ Matrix.Translation(-ground)

@@ -435,12 +435,43 @@ commands.smokeface = function(p, a)
     return true, "facing"
 end
 
--- smokestow|Type: from the pack into the bag on the back
+-- smokestow|Type|Type|Type: from the pack into the bag on the back, up to three in one go; what is in that bag comes out
 commands.smokestow = function(p, a)
-    local item, bag = p:getInventory():getFirstTypeRecurse(a.a), p:getClothingItem_Back()
-    if not item or not bag then return false, "no item or no bag" end
-    ISTimedActionQueue.add(ISInventoryTransferAction:new(p, item, item:getContainer(), bag:getInventory()))
+    local bag = p:getClothingItem_Back()
+    for _, type in ipairs({ a.a, a.b, a.c }) do
+        local item = p:getInventory():getFirstTypeRecurse(type)
+        if not item or not bag then return false, "no item or no bag" end
+        local from, inside = item:getContainer(), bag:getInventory()
+        ISTimedActionQueue.add(ISInventoryTransferAction:new(p, item, from, from == inside and p:getInventory() or inside))
+    end
     return true, "stowing"
+end
+
+-- smokemenu|Type: "Equip Two Hands" of the item's menu, which takes it out of a bag first
+commands.smokemenu = function(p, a)
+    local item = p:getInventory():getFirstTypeRecurse(a.a)
+    if not item then return false, "not in inventory" end
+    ISInventoryPaneContextMenu.equipWeapon(item, true, true, p:getPlayerNum())
+    return true, "from " .. tostring(item:getContainer():getType())
+end
+
+-- smokepill|Type: take one
+commands.smokepill = function(p, a)
+    local item = p:getInventory():getFirstTypeRecurse(a.a)
+    if not item then return false, "not in inventory" end
+    ISTimedActionQueue.add(ISTakePillAction:new(p, item))
+    return true, "queued"
+end
+
+-- smokearms: from now on log whose arms hide what is in the hands: "ARMS <action> hidden", or what they show
+commands.smokearms = function(p, a)
+    if armsLogged then return true, "on" end
+    armsLogged = ISBaseTimedAction.setOverrideHandModels
+    function ISBaseTimedAction:setOverrideHandModels(first, second, reset)
+        armsLogged(self, first, second, reset)
+        print("ARMS " .. tostring(self.Type) .. (first == nil and second == nil and " hidden" or " show " .. tostring(first) .. " " .. tostring(second)))
+    end
+    return true, "on"
 end
 
 -- smokeuse|read or eat|Type: what the item's menu does, taking it out of a bag first

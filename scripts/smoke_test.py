@@ -177,7 +177,20 @@ def check_swap():
     any(node.startswith("dismount_pogo") for node in nodes) and not any("+EquipItem" in node for node in nodes) or fail("the rider does not step off the pogo stick first: the arms swing it over the head")
     began = {node: int(t) for t, node in reversed(re.findall(r"NODE \d+ t=(\d+) (\S+?)/", game.log()[start:]))}; off = (began.get("mount_trike", 0) - began["dismount_pogo"]) / 1000
     0.7 < off < 1.9 or fail(f"from stepping off the pogo stick to getting on the tricycle took {off:.1f} s instead of 1.2")
-    game.put_away("Tricycle"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()
+    game.bot("smokestow", "PogoStick"); time.sleep(5); game.bot("smokenode", 1200); game.bot("smokearms"); start = len(game.log()); game.bot("smokemenu", "PogoStick"); time.sleep(11); nodes = re.findall(r"NODE \d+ t=\d+ (\S+?)\.?\s", game.log()[start:])
+    print("swap from the bag:", " ".join(nodes)); nodes and nodes[-1].startswith("idle_pogo") or fail("the pogo stick taken out of the bag is not ridden")
+    any(node.startswith("dismount_") for node in nodes) and fail("a dismount clip plays in the air while the rider digs in the bag")
+    for action in ("ISInventoryTransferAction", "ISEquipWeaponAction"): expect_log(start, f"ARMS {action} hidden", "the arms of an action swing the ride round the rider")
+    game.chat(f'/additem "{game.USER}" Base.PillsVitamins'); time.sleep(2); start = len(game.log()); game.bot("smokepill", "PillsVitamins"); time.sleep(5); arms = re.findall(r"ARMS ISTakePillAction (\w+)", game.log()[start:]); game.chat("/removeitem Base.PillsVitamins 0")
+    arms == ["show"] or fail(f"taking a pill on a ride: the hands should show the pills once, and nothing else: {arms}")
+    things = ("Base.Pencil", "Base.Eraser", "Base.Spoon")
+    for thing in things: game.chat(f'/additem "{game.USER}" {thing}'); time.sleep(1)
+    start = len(game.log())
+    for _ in ("in", "out"): game.bot("smokestow", *things); time.sleep(6)      # and out again: /removeitem does not reach into a bag
+    hidden = game.log()[start:].count("ARMS ISInventoryTransferAction hidden")
+    for thing in things: game.chat(f"/removeitem {thing} 0"); time.sleep(1)
+    hidden == 6 or fail(f"three things moved in one go, twice: the ride is hidden for {hidden} of the 6")
+    game.put_away("PogoStick"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()
 
 def check_skates(walking):
     with game.riding("RollerSkates"):
