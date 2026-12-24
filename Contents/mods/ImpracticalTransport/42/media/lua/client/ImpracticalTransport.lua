@@ -330,6 +330,14 @@ function ImpracticalTransport.failToEnterCar(player)
     return true
 end
 
+-- Before a transport is taken in hand or put on; true: refused, since one for the hands and one for the feet do not go together.
+function ImpracticalTransport.refuseSecond(player, item)
+    local wanted, ridden = PROFILES[item:getFullType()], ImpracticalTransport.getProfile(player)
+    if not wanted or not ridden or not wanted.worn == not ridden.worn then return false end
+    say(player, "OneAtATime")
+    return true
+end
+
 -- The rider climbs over or through something: off a held transport and on again after it, which updateRiding does; on skates it can end in a fall.
 local function updateClimb(player, rider, profile)
     local state, last = climbing(player), rider.climb

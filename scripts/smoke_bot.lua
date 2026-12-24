@@ -264,6 +264,15 @@ commands.smokewear = function(p, a)
     return true, "queued"
 end
 
+-- smokeworn: which of our rides is on the feet, or nothing
+commands.smokeworn = function(p, a)
+    for i = 0, p:getWornItems():size() - 1 do
+        local item = p:getWornItems():get(i):getItem()
+        if item:getFullType():find("ImpracticalTransport.", 1, true) then return true, item:getType() end
+    end
+    return true, ""
+end
+
 -- smokeunwear|Type: take a worn clothing item off like a player (a real unequip action)
 commands.smokeunwear = function(p, a)
     local item = p:getInventory():getFirstTypeRecurse((a and a.a) or "")
