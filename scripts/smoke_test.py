@@ -195,7 +195,12 @@ def check_swap():
         start = len(game.log()); game.bot("smokefiddle", 9, *prop); time.sleep(1); game.bot("smokestumble"); time.sleep(13); log = game.log()[start:]
         arms, sight = re.findall(r"ARMS SmokeFiddle (\w+)", log), re.findall(r"SIGHT \d+ (\w+)", log)
         arms == right and sight[-1:] == ["false"] or fail(f"a fall in the middle of an action {prop}: the hands should go {right} and the ride be in sight at the end: {arms} {sight}")
+    sight = lambda start: re.findall(r"SIGHT \d+ (\w+)", game.log()[start:])
+    start = len(game.log()); game.bot("smokeequipaction", "Spoon"); time.sleep(0.5); game.bot("smokecancel"); time.sleep(4)
+    "true" not in sight(start) or fail(f"a swap cancelled on the way off the ride makes it blink: {sight(start)}")
     game.chat("/removeitem Base.Spoon 0"); time.sleep(1)
+    game.put_away("PogoStick"); start = len(game.log()); game.ride("PogoStick")
+    sight(start) == ["true", "false"] or fail(f"the ride flashes in the hand before the rider mounts (hidden once, then in sight): {sight(start)}")
     game.put_away("PogoStick"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()
 
 def check_skates(walking):

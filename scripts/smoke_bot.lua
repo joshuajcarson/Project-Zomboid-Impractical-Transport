@@ -468,14 +468,18 @@ end
 commands.smokesight = function(p, a)
     if sightLogged ~= nil then return true, "on" end
     sightLogged = false
-    Events.OnPlayerUpdate.Add(function(player)
-        local hidden = player:isLocalPlayer() and player:isHideWeaponModel()
+    Events.OnTick.Add(function()      -- not OnPlayerUpdate: what the end of an action changes comes after that, and is what the picture shows
+        local player = getSpecificPlayer(0)
+        local hidden = player ~= nil and player:isHideWeaponModel()
         if hidden == sightLogged then return end
         sightLogged = hidden
         print("SIGHT " .. getTimestampMs() .. " " .. tostring(hidden) .. " " .. tostring(player:getActionStateName()))
     end)
     return true, "on"
 end
+
+-- smokecancel: stop whatever the rider is doing, as Esc or a step does
+commands.smokecancel = function(p, a) ISTimedActionQueue.clear(p); return true, "cancelled" end
 
 -- smokefiddle|seconds|Type: an action that moves the arms for so long, whatever happens, and then shows that item in the left hand (none: nothing)
 commands.smokefiddle = function(p, a)
