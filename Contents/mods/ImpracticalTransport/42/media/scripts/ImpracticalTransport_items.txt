@@ -63,6 +63,7 @@ module ImpracticalTransport
         BodyLocation = base:shoes,
         ClothingItem = RollerSkates,
         BloodLocation = Shoes,
+        CanHaveHoles = false,
         Weight = 1.5,
         Tags = ImpracticalTransport;
     }
@@ -77,6 +78,7 @@ module ImpracticalTransport
         BodyLocation = base:shoes,
         ClothingItem = Stilts,
         BloodLocation = Shoes,
+        CanHaveHoles = false,
         Weight = 3.0,
         Tags = ImpracticalTransport;
     }

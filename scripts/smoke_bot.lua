@@ -501,6 +501,14 @@ commands.smokefiddle = function(p, a)
         if self.prop then self:setOverrideHandModels(nil, self.prop) end
     end
     function SmokeFiddle:update() if getTimestampMs() > self.till then self:forceComplete() end end
+    function SmokeFiddle:perform()      -- "OVER true": what is in the hands is out of sight in the first picture after it
+        ISBaseTimedAction.perform(self)
+        local function over()
+            Events.OnTick.Remove(over)
+            print("OVER " .. tostring(p:isHideWeaponModel()))
+        end
+        Events.OnTick.Add(over)
+    end
     local action = ISBaseTimedAction.new(SmokeFiddle, p)
     action.prop, action.maxTime, action.stopOnWalk, action.stopOnRun, action.stopOnAim = a.b and p:getInventory():getFirstTypeRecurse(a.b), 100000, false, false, false
     ISTimedActionQueue.add(action)

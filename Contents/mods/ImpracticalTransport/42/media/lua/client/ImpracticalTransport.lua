@@ -192,8 +192,8 @@ local function currentAction(player)
     return ok and queue[1] or {}
 end
 local function isBusy(player)
-    local action = currentAction(player).Type
-    return action ~= nil and not WALKING[action] and not MEANWHILE[action]
+    local action = currentAction(player)
+    return action.Type ~= nil and not WALKING[action.Type] and not MEANWHILE[action.Type] and not action.ipRefused
 end
 local function isDistracted(player) return MEANWHILE[currentAction(player).Type] == true end
 
@@ -331,10 +331,11 @@ function ImpracticalTransport.failToEnterCar(player)
 end
 
 -- Before a transport is taken in hand or put on; true: refused, since one for the hands and one for the feet do not go together.
-function ImpracticalTransport.refuseSecond(player, item)
-    local wanted, ridden = PROFILES[item:getFullType()], ImpracticalTransport.getProfile(player)
+function ImpracticalTransport.refuseSecond(player, action)
+    local wanted, ridden = PROFILES[action.item:getFullType()], ImpracticalTransport.getProfile(player)
     if not wanted or not ridden or not wanted.worn == not ridden.worn then return false end
     say(player, "OneAtATime")
+    action.ipRefused = true      -- it is still there for a moment: the ride goes on meanwhile
     return true
 end
 
@@ -513,7 +514,10 @@ end
 Events.OnTick.Add(function()
     for i = 0, getNumActivePlayers() - 1 do
         local player = getSpecificPlayer(i)
-        if player and riderOf(player).hidden and not player:isHideWeaponModel() and not ownsSwitch(player) then player:setHideWeaponModel(true) end
+        local rider, profile = player and riderOf(player), player and ImpracticalTransport.getProfile(player)
+        -- an action with an item of its own is over: the ride in the hand stays hidden until the next update
+        if rider and rider.besideIt and currentAction(player).Type == nil and profile and not profile.worn then rider.hidden = true end
+        if rider and rider.hidden and not player:isHideWeaponModel() and not ownsSwitch(player) then player:setHideWeaponModel(true) end
     end
 end)
 
