@@ -7,6 +7,22 @@ Items: `PogoStick`, `Tricycle`, `Unicycle`, `RollerSkates`, `Stilts`.
 
 What I already checked in game (2026-11-01, screenshots, so you can skip the obvious): the unicycle with the rider facing the screen has a vertical wheel and fork and an upright rider (A1 looks fixed), both arms out (A4), legs beside the tyre without pedals (A3), the mount goes stand, hand on the seat, then settles on the saddle (A5, the final arm looked bent up from behind: check it from the front), the dismount shows the unicycle swinging in the hand while it is put away (A6). The pedal direction (A2) is clockwise by the clip's maths but I could not read it from 10 fps frames, so it is yours to confirm. The smoke test passes for all three transports. The game is left running with the unicycle equipped.
 
+## Loot run: toy stores to walk into (2026-12-24)
+For a playthrough where you find the rides like any player. As admin, paste the command into the chat: it puts you outside a door. Expect zombies, most of all in the malls. A shelf is filled once, when somebody first comes near, so pick a place your save has not been to since the mod was on.
+
+| Place | Command | Inside | Rides seen on the shelves of the test save |
+|---|---|---|---|
+| Toy store on the street, Louisville (easiest) | `/teleportto 12586,1311,0` | The door is right there; a unicycle always lies inside | 21 of 49 shelves and counters |
+| Toy store, Riverside | `/teleportto 6478,5311,0` | The door is right there; a pogo stick always lies inside | Not counted: that save was there before the mod |
+| Mall, Brandenburg | `/teleportto 2003,6373,0` | A hall; the toy store is at 2009,6367, a gift shop beside it; a pogo stick always lies inside | 6 of 22, gift shop 6 of 19 |
+| Mall south of Louisville, west | `/teleportto 13347,3041,0` | A hall; toy store at 13328,3046, sports store beside it | 13 of 47, sports store 6 of 40 |
+| Mall south of Louisville, big | `/teleportto 13932,5744,0` | The food court; toy store at 13923,5788, about 45 squares south; a unicycle always lies inside | 7 of 29 |
+
+| # | What to check | Pass looks like | Result |
+|---|---------------|-----------------|--------|
+| L1 | Loot one toy store without looking anything up | You find a ride or two and it feels like luck, not like a warehouse. Tell me if it is too many: about 1 shelf in 3 had one | |
+| L2 | Take what you find and leave on it | You notice by yourself how to get on, and want to | |
+
 ## Round 4 (2026-12-21): first release
 The harness has no sound, so nobody has heard any of these yet. Everything below was seen working in game or in the logs; what is asked is how it feels.
 

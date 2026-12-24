@@ -528,6 +528,55 @@ commands.smokearms = function(p, a)
     return true, "on"
 end
 
+-- smokefloor|Type|Type|Type: lay these on the ground; without a type pick up everything within a square, as the menus do
+commands.smokefloor = function(p, a)
+    p:setTimedActionInstantCheat(false)
+    if a.a then
+        for _, kind in ipairs({ a.a, a.b, a.c }) do ISInventoryPaneContextMenu.dropItem(p:getInventory():getFirstTypeRecurse(kind), p:getPlayerNum()) end
+        return true, "laying down"
+    end
+    local lying = {}
+    for dx = -1, 1 do
+        for dy = -1, 1 do
+            local sq = getCell():getGridSquare(p:getX() + dx, p:getY() + dy, p:getZ())
+            for i = 0, (sq and sq:getWorldObjects():size() or 0) - 1 do lying[#lying + 1] = sq:getWorldObjects():get(i) end
+        end
+    end
+    if #lying == 0 then return false, "nothing on the ground" end
+    for _, object in ipairs(lying) do      -- not onGrabAllWItems: what was laid down a moment ago has no container yet
+        local item = object:getItem()
+        ISTimedActionQueue.add(ISInventoryTransferAction:new(p, item, item:getContainer() or ISInventoryPage.floorContainer[1], p:getInventory()))
+    end
+    return true, "picking up " .. #lying
+end
+
+-- smokemove|window, tallfence, ladder or seat: go to the nearest one within 15 squares and climb it or sit down, as its menu does
+commands.smokemove = function(p, a)
+    p:setTimedActionInstantCheat(false)
+    local best, near, act
+    for dx = -15, 15 do
+        for dy = -15, 15 do
+            local sq = getCell():getGridSquare(p:getX() + dx, p:getY() + dy, 0)
+            for i = 0, (sq and sq:getObjects():size() or 0) - 1 do
+                local object, does = sq:getObjects():get(i), nil
+                if a.a == "window" and instanceof(object, "IsoWindow") and object:canClimbThrough(p) then
+                    does = function() ISWorldObjectContextMenu.onClimbThroughWindow(nil, object, p:getPlayerNum()) end
+                elseif a.a == "tallfence" and object:isTallHoppable() then
+                    does = function() ISWorldObjectContextMenu.onClimbOverFence(nil, object, nil, p:getPlayerNum()) end
+                elseif a.a == "ladder" and p:getClimbLadder(sq) then
+                    does = function() ISTimedActionQueue.add(ISWalkToTimedAction:new(p, sq)); ISTimedActionQueue.add(ISClimbLadderAction:new(p, false, p:getClimbLadder(sq))) end
+                elseif a.a == "seat" and object:getSprite() and tostring(object:getSprite():getName()):find("furniture_seating_indoor", 1, true) then
+                    does = function() ISWorldObjectContextMenu.onRest(object, p:getPlayerNum()) end
+                end
+                if does and (not near or dx * dx + dy * dy < near) then near, act, best = dx * dx + dy * dy, does, sq:getX() .. "," .. sq:getY() end
+            end
+        end
+    end
+    if not act then return false, "no " .. a.a end
+    act()
+    return true, a.a .. " at " .. best
+end
+
 -- smokeuse|read or eat|Type: what the item's menu does, taking it out of a bag first
 commands.smokeuse = function(p, a)
     local item = p:getInventory():getFirstTypeRecurse(a.b)

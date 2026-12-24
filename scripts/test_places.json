@@ -43,5 +43,20 @@
     "x": 10555,
     "y": 10255,
     "note": "grass, trees, sidewalk (smokescan)"
+  },
+  "tall_fence": {
+    "x": 8015.5,
+    "y": 11537.5,
+    "note": "Rosewood daycare: a tall chain-link fence on the north edge of this square"
+  },
+  "ladder": {
+    "x": 8001.5,
+    "y": 11528.5,
+    "note": "Rosewood daycare: the ladder to the roof starts on this square"
+  },
+  "dining_room": {
+    "x": 7920.5,
+    "y": 11457.5,
+    "note": "Rosewood: a house's dining room, a chair at 7919,11456"
   }
 }
