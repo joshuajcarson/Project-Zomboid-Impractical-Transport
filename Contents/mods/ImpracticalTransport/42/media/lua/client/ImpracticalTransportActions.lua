@@ -49,12 +49,19 @@ function ISWearClothing:waitToStart()
 end
 
 -- The arms of any other action would swing a held transport round the rider, so it is out of sight meanwhile, like everything in the hands when looting
--- a container. An action that shows something else in the hands says so after this. In a fall the transport lies beside the rider and stays there.
+-- a container. Not if the action has already said what the hands show (pills, a magazine), and not in a fall: the transport lies beside the rider then.
+for _, setter in ipairs({ "setOverrideHandModels", "setOverrideHandModelsString" }) do
+    local vanillaSetter = ISBaseTimedAction[setter]
+    ISBaseTimedAction[setter] = function(self, ...)
+        self.ipHandsSet = true
+        vanillaSetter(self, ...)
+    end
+end
 local vanillaSetActionAnim = ISBaseTimedAction.setActionAnim
 function ISBaseTimedAction:setActionAnim(action, displayItemModels)
     vanillaSetActionAnim(self, action, displayItemModels)
     local held = self.character and self.character:getPrimaryHandItem()
-    if held and ImpracticalTransport.PROFILES[held:getFullType()] and not ImpracticalTransport.MEANWHILE[self.Type] and not ImpracticalTransport.isDown(self.character) then
+    if held and ImpracticalTransport.PROFILES[held:getFullType()] and not self.ipHandsSet and not ImpracticalTransport.isDown(self.character) then
         self:setOverrideHandModels(nil, nil)
     end
 end

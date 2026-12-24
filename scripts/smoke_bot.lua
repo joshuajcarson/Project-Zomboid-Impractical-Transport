@@ -451,13 +451,21 @@ commands.smokemenu = function(p, a)
     return true, "from " .. tostring(item:getContainer():getType())
 end
 
--- smokearms: from now on log whose arms hide what is in the hands: "ARMS <action> hidden" or "shown"
+-- smokepill|Type: take one
+commands.smokepill = function(p, a)
+    local item = p:getInventory():getFirstTypeRecurse(a.a)
+    if not item then return false, "not in inventory" end
+    ISTimedActionQueue.add(ISTakePillAction:new(p, item))
+    return true, "queued"
+end
+
+-- smokearms: from now on log whose arms hide what is in the hands: "ARMS <action> hidden", or what they show
 commands.smokearms = function(p, a)
     if armsLogged then return true, "on" end
     armsLogged = ISBaseTimedAction.setOverrideHandModels
     function ISBaseTimedAction:setOverrideHandModels(first, second, reset)
         armsLogged(self, first, second, reset)
-        print("ARMS " .. tostring(self.Type) .. (first == nil and " hidden" or " shown"))
+        print("ARMS " .. tostring(self.Type) .. (first == nil and second == nil and " hidden" or " show " .. tostring(first) .. " " .. tostring(second)))
     end
     return true, "on"
 end

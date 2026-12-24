@@ -181,6 +181,8 @@ def check_swap():
     print("swap from the bag:", " ".join(nodes)); nodes and nodes[-1].startswith("idle_pogo") or fail("the pogo stick taken out of the bag is not ridden")
     any(node.startswith("dismount_") for node in nodes) and fail("a dismount clip plays in the air while the rider digs in the bag")
     for action in ("ISInventoryTransferAction", "ISEquipWeaponAction"): expect_log(start, f"ARMS {action} hidden", "the arms of an action swing the ride round the rider")
+    game.chat(f'/additem "{game.USER}" Base.PillsVitamins'); time.sleep(2); start = len(game.log()); game.bot("smokepill", "PillsVitamins"); time.sleep(5); arms = re.findall(r"ARMS ISTakePillAction (\w+)", game.log()[start:]); game.chat("/removeitem Base.PillsVitamins 0")
+    arms == ["show"] or fail(f"taking a pill on a ride: the hands should show the pills once, and nothing else: {arms}")
     game.put_away("PogoStick"); game.take("PogoStick"); game.take("Tricycle"); game.nothing_left()
 
 def check_skates(walking):
