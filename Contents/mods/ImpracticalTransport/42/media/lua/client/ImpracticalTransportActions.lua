@@ -3,6 +3,7 @@
 -- A replaced `new` must keep vanilla's parameter names: a client sends the server the fields of the action that are called like them.
 require "ImpracticalTransport"
 require "TimedActions/ISBaseTimedAction"
+require "TimedActions/ISInventoryTransferAction"
 require "TimedActions/ISUnequipAction"
 require "TimedActions/ISWearClothing"
 require "TimedActions/ISEquipWeaponAction"
@@ -64,6 +65,12 @@ function ISBaseTimedAction:setActionAnim(action, displayItemModels)
     if held and ImpracticalTransport.PROFILES[held:getFullType()] and not self.ipHandsSet and not ImpracticalTransport.isDown(self.character) then
         self:setOverrideHandModels(nil, nil)
     end
+end
+-- Several things moved at once are one action: vanilla shows the hands again and starts the arms anew for each.
+local vanillaTransferAnim = ISInventoryTransferAction.startActionAnim
+function ISInventoryTransferAction:startActionAnim()
+    self.ipHandsSet = nil
+    vanillaTransferAnim(self)
 end
 
 -- Taking something else in hand while on a held transport: the rider steps off it like when putting it away. From the belt it stays a quick draw, and

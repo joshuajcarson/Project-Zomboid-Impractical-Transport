@@ -435,11 +435,15 @@ commands.smokeface = function(p, a)
     return true, "facing"
 end
 
--- smokestow|Type: from the pack into the bag on the back
+-- smokestow|Type|Type|Type: from the pack into the bag on the back, up to three in one go; what is in that bag comes out
 commands.smokestow = function(p, a)
-    local item, bag = p:getInventory():getFirstTypeRecurse(a.a), p:getClothingItem_Back()
-    if not item or not bag then return false, "no item or no bag" end
-    ISTimedActionQueue.add(ISInventoryTransferAction:new(p, item, item:getContainer(), bag:getInventory()))
+    local bag = p:getClothingItem_Back()
+    for _, type in ipairs({ a.a, a.b, a.c }) do
+        local item = p:getInventory():getFirstTypeRecurse(type)
+        if not item or not bag then return false, "no item or no bag" end
+        local from, inside = item:getContainer(), bag:getInventory()
+        ISTimedActionQueue.add(ISInventoryTransferAction:new(p, item, from, from == inside and p:getInventory() or inside))
+    end
     return true, "stowing"
 end
 
