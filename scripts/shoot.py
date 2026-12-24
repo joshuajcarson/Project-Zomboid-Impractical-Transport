@@ -76,15 +76,15 @@ def sheet(pictures, out, columns=4, half=230):
 def gif(folder, out, fps=8, half=None):
     """half: keep only this many pixels around the rider, for a clip small enough to send."""
     frames = [Image.open(f).convert("RGB") for f in sorted(pathlib.Path(folder).glob("[0-9][0-9][0-9].png"))]
-    if half: x, y = frames[0].width // 2, frames[0].height // 2 - half // 6; frames = [f.crop((x - half, y - half, x + half, y + half)).resize((360, 360)) for f in frames]
+    if half: x, y = frames[0].width // 2, max(half, min(frames[0].height - half, frames[0].height // 2 - half // 6)); frames = [f.crop((x - half, y - half, x + half, y + half)).resize((360, 360)) for f in frames]
     frames = [f.convert("P", palette=Image.ADAPTIVE) for f in frames]
     frames[0].save(out, save_all=True, append_images=frames[1:], duration=int(1000 / fps), loop=0)
 
 
-def film(folder, pictures, fps, columns=6, half=None):
+def film(folder, pictures, fps, columns=6, half=None, sheet_half=230):
     """A burst with its contact sheet and GIF beside the folder."""
     folder = pathlib.Path(folder); burst(folder, pictures, fps)
-    sheet(sorted(folder.glob("*.png")), folder.with_suffix(".png"), columns); gif(folder, folder.with_suffix(".gif"), fps, half)
+    sheet(sorted(folder.glob("*.png")), folder.with_suffix(".png"), columns, sheet_half); gif(folder, folder.with_suffix(".gif"), fps, half)
 
 
 if __name__ == "__main__":
