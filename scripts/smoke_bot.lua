@@ -564,7 +564,7 @@ commands.smokemove = function(p, a)
                 elseif a.a == "tallfence" and object:isTallHoppable() then
                     does = function() ISWorldObjectContextMenu.onClimbOverFence(nil, object, nil, p:getPlayerNum()) end
                 elseif a.a == "ladder" and p:getClimbLadder(sq) then
-                    does = function() ISTimedActionQueue.add(ISWalkToTimedAction:new(p, sq)); ISTimedActionQueue.add(ISClimbLadderAction:new(p, false, p:getClimbLadder(sq))) end
+                    does = function() ISWorldObjectContextMenu.onClimbLadder(sq, false, p, p:getClimbLadder(sq)) end
                 elseif a.a == "seat" and object:getSprite() and tostring(object:getSprite():getName()):find("furniture_seating_indoor", 1, true) then
                     does = function() ISWorldObjectContextMenu.onRest(object, p:getPlayerNum()) end
                 end

@@ -23,9 +23,15 @@ FPS, HALF = 12, 460
 def film(scene, seconds, act, wide=False):
     """wide: one zoom step further out and nearly the whole window, for a climb, where the rider leaves the middle of the picture."""
     if wide: game.bot("smokeview", -1); time.sleep(1)
-    shoot.raise_window(); threading.Thread(target=act).start()
+    failed = []
+    def run():
+        try: act()
+        except SystemExit as e: failed.append(e)      # a thread swallows it, and the film would show a rider who does nothing
+    shoot.raise_window(); acting = threading.Thread(target=run); acting.start()
     shoot.film(OUT / f"vanilla_{scene}", int(seconds * FPS), FPS, columns=8, half=480 if wide else HALF, sheet_half=345 if wide else 230)
+    acting.join()
     if wide: game.bot("smokeview", 6)
+    if failed: sys.exit(f"{scene}: {failed[0]}: delete vanilla_{scene}*, it shows nothing")
 
 
 def then(*steps):
