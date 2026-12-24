@@ -3,7 +3,7 @@
 The rider sits on the saddle of tools/blender/unicycle.py, which stands at the world origin; the feet go round a circle about the hub (the model has no pedals:
 they would not turn with the feet), the arms are out for balance."""
 import bpy, math, pathlib, sys
-from mathutils import Vector
+from mathutils import Matrix, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import unicycle
 from clipio import blend, write_clip
@@ -48,8 +48,18 @@ write_clip("Bob_UniSlip", {f: pose(f / 24, sway=0.07 * METRE, wave=0.11 * METRE,
 MOUNT_FRAMES, STEP = 32, 24
 balanced, seated = pose(0.0), pose(0.0, hold=1.0); parked = rig.bones["Bip01_Prop1"].matrix.copy()
 behind = rig.standing(0.30 * METRE)
+REACH = sum((rig.rest[f"Bip01_R_{a}"].translation - rig.rest[f"Bip01_R_{b}"].translation).length for a, b in (("UpperArm", "Forearm"), ("Forearm", "Hand"))) * 0.97
+BEND, DRAW = 24, 10      # degrees
 def off(f):
-    """Getting off, f = 0 .. STEP: the right hand goes to the handle, then the rider steps back off the saddle. Getting on is the same backwards."""
-    return rig.with_model_at(blend(balanced, seated, smooth(f / 10)) if f <= 10 else blend(seated, behind, smooth((f - 10) / (STEP - 10))), parked)
+    """Getting off, f = 0 .. STEP: the right hand goes to the handle and stays there while the rider steps back off the saddle, or the unicycle would stand by itself.
+    The arm is too short for that, so the rider bends forward and draws the saddle after them, the wheel stays where it is. Getting on is the same backwards."""
+    if f <= 10: return rig.with_model_at(blend(balanced, seated, smooth(f / 10)), parked)
+    w = smooth((f - 10) / (STEP - 10)); tip, ground = lean(rig.pitch_axis, -DRAW * w), at((0, unicycle.HUB[1], 0))
+    rig.take(blend(seated, behind, w)); rig.bend("Bip01_Spine1", lean(rig.pitch_axis, BEND * w))
+    turn = rig.turn(tip @ LEAN); hand = ground + tip @ (at(unicycle.GRIP) - ground) - rig.grip("R", turn)
+    assert (hand - rig.shoulder("R")).length < REACH, "the hand cannot stay on the saddle"
+    rig.arm("R", hand, -fwd * 0.3 - side * 0.6 - up * 0.6, turn)
+    about = Matrix.Translation(ground) @ tip.to_4x4() @ Matrix.Translation(-ground)
+    return rig.with_model_at(rig.local_pose(), rig.to_armature @ about @ rig.to_world @ parked)
 write_clip("Bob_UniMount", {f: off(max(0, STEP - f)) for f in range(MOUNT_FRAMES + 1)}, MOUNT_FRAMES, 0)
 write_clip("Bob_UniDismount", {f: off(min(STEP, f)) for f in range(MOUNT_FRAMES + 1)}, MOUNT_FRAMES, 0)
