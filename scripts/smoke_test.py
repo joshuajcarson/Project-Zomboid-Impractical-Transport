@@ -195,6 +195,8 @@ def check_swap():
         start = len(game.log()); game.bot("smokefiddle", 9, *prop); time.sleep(1); game.bot("smokestumble"); time.sleep(13); log = game.log()[start:]
         arms, sight = re.findall(r"ARMS SmokeFiddle (\w+)", log), re.findall(r"SIGHT \d+ (\w+)", log)
         arms == right and sight[-1:] == ["false"] or fail(f"a fall in the middle of an action {prop}: the hands should go {right} and the ride be in sight at the end: {arms} {sight}")
+    start = len(game.log()); game.bot("smokefiddle", 2, "Base.Spoon"); time.sleep(6); log = game.log()[start:]
+    re.findall(r"OVER (\w+)", log) == ["true"] and re.findall(r"SIGHT \d+ (\w+)", log)[-1:] == ["false"] or fail("after an action with an item of its own the ride is in the hand for one picture, or stays out of sight")
     sight = lambda start: re.findall(r"SIGHT \d+ (\w+)", game.log()[start:])
     start = len(game.log()); game.bot("smokeequipaction", "Spoon"); time.sleep(0.5); game.bot("smokecancel"); time.sleep(4)
     "true" not in sight(start) or fail(f"a swap cancelled on the way off the ride makes it blink: {sight(start)}")
@@ -243,8 +245,9 @@ def check_one_ride():
     """A ride for the hands and one for the feet do not go together, whichever comes first."""
     for first, second in (("Stilts", "PogoStick"), ("Tricycle", "RollerSkates")):
         game.give(second)
-        game.give(first); game.ride(first); game.ride(second)
+        game.give(first); game.ride(first); game.bot("smokenode", 600); start = len(game.log()); game.ride(second)
         if first == "Stilts": game.bot("smokemenu", second); time.sleep(5)      # the menu's equip is another way in
+        "mount_" in "".join(re.findall(r"NODE \d+ t=\d+ (\S+)", game.log()[start:])) and fail(f"{first} is mounted again after {second} was refused")
         held, worn = "." in game.pos()["weapon"], game.bot("smokeworn")
         (held, worn) == (first == "Tricycle", "Stilts" if first == "Stilts" else "") or fail(f"{second} taken while on {first}: held {held}, worn {worn!r}")
         game.put_away(first); game.ride(second)

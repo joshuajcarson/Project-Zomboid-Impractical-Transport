@@ -51,7 +51,7 @@ end
 
 local vanillaWearStart = ISWearClothing.start
 function ISWearClothing:start()
-    if ImpracticalTransport.refuseSecond(self.character, self.item) then return self:forceStop() end
+    if ImpracticalTransport.refuseSecond(self.character, self) then return self:forceStop() end
     vanillaWearStart(self)
 end
 
@@ -103,7 +103,7 @@ function ISEquipWeaponAction:new(character, item, maxTimeInit, primary, twoHands
 end
 local vanillaEquipStart = ISEquipWeaponAction.start
 function ISEquipWeaponAction:start()
-    if ImpracticalTransport.refuseSecond(self.character, self.item) then return self:forceStop() end
+    if ImpracticalTransport.refuseSecond(self.character, self) then return self:forceStop() end
     local onOrOff = ImpracticalTransport.isMounted(self.character) or ImpracticalTransport.isDown(self.character)
     if self.ipDismount and onOrOff and not self:isAlreadyEquipped(self.item) then
         self.item:setJobType(self.jobType)
