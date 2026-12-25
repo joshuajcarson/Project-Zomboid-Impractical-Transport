@@ -1,0 +1,12 @@
+Where the sounds of Impractical Transport come from. All are recordings from freesound.org. We cut out single sounds, took away the low
+rumble, faded the ends, set the loudness and turned them into mono .wav files (tools/make_sounds.py in the repository). Thank you!
+
+pogo_bounce    "Using pogo stick.wav" by CGEffex, https://freesound.org/s/94181/
+               Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/, changed as above
+trike_squeak   "tricycle_squeaking.WAV" by wjoojoo, https://freesound.org/s/540467/, CC0
+trike_horn     "Bicycle Horn" by AntumDeluge, https://freesound.org/s/188039/, CC0
+skate_roll     "roller skates.mp3" by ItsFunnyInc, https://freesound.org/s/141462/, CC0
+stilt_clonk    "Cane noises" by MaddieCooper, https://freesound.org/s/739192/, CC0
+uni_creak      "Chair creaking back and forth 01.wav" by unkleceeg, https://freesound.org/s/276473/, CC0
+
+CC0: https://creativecommons.org/publicdomain/zero/1.0/

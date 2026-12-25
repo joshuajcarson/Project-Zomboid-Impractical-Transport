@@ -1,91 +1,46 @@
-"""Synthesises every sound of the mod (original, pure Python stdlib), a few variants of each so that repeats do not sound identical; the sound script lists
-them all and the engine picks one at random.
-  python tools/make_sounds.py        writes Contents/mods/ImpracticalTransport/42/media/sound/<name>_<n>.wav (16-bit mono 22.05 kHz)
-pogo_bounce: a spring "boing" with a thud; trike_squeak: a dry axle; uni_creak: hub tick and saddle creak; skate_roll: hard wheels over cracks;
-stilt_clonk: a wooden pole on the ground; trike_horn: a rubber bulb horn, honk-honk."""
-import math, pathlib, random, struct, wave
+"""Cuts every sound of the mod out of open recordings, a few variants of each so that repeats do not sound identical; the sound script lists them all and
+the engine picks one at random. Who recorded them, and under which license: CREDITS.txt beside them.
+  blender -b --factory-startup -P tools/make_sounds.py -- <folder>      writes Contents/mods/ImpracticalTransport/42/media/sound/<name>_<n>.wav (16-bit mono)
+The folder holds <number>.mp3 for each number below: the player's "hq" preview of freesound.org/s/<number>. Blender is only here to read MP3."""
+import pathlib, sys, wave
+import aud, numpy as np
 OUT = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/sound"
-RATE = 22050
-sine = lambda f, t: math.sin(2 * math.pi * f * t)
+RATE = 44100
+LOUD = int(RATE * 0.05)      # the ear takes about this long to judge how loud something is
+
+# name: recording, lowest Hz to keep (below it is only the room and the hand), how much softer the last variant is, [(start, seconds) of each variant]
+# The game's own footsteps differ by 2 to 5 dB from one to the next.
+SOUNDS = {
+    "pogo_bounce": (94181, 50, 0.35, [(0.85, 0.48), (1.43, 0.48), (2.52, 0.48), (4.81, 0.48)]),
+    "trike_squeak": (540467, 400, 0.4, [(2.80, 0.40), (4.05, 0.40), (17.70, 0.42), (4.85, 0.40)]),
+    "uni_creak": (276473, 150, 0.4, [(4.75, 0.30), (5.98, 0.30), (7.44, 0.30), (8.32, 0.24)]),
+    "skate_roll": (141462, 50, 0.4, [(0.26, 0.42), (0.80, 0.42), (1.77, 0.42), (2.25, 0.40)]),
+    "stilt_clonk": (739192, 50, 0.25, [(4.15, 0.25), (5.40, 0.25), (6.53, 0.25), (7.68, 0.25)]),
+    "trike_horn": (188039, 100, 0, [(0.0, 0.70)]),
+}
 
 
-def times(seconds): return (i / RATE for i in range(int(RATE * seconds)))
+def loudness(x): return np.sqrt(np.convolve(x * x, np.ones(LOUD) / LOUD, "valid").max())
 
 
-def pogo_bounce(rnd):
-    thud_f, ring_f, wob = rnd.uniform(70, 95), rnd.uniform(240, 340), rnd.uniform(18, 30)      # the landing, the spring, the spring's wobble (FM rate)
-    out, noise = [], 0.0
-    for t in times(0.38):
-        thud = sine(thud_f * 1.8 * math.exp(-t * 14) + thud_f, t) * math.exp(-t * 16)
-        ring = sum(math.sin(2 * math.pi * ring_f * k * t + 2.5 * sine(wob, t) * math.exp(-t * 9)) * a * math.exp(-t * d)
-                   for k, a, d in ((1, 0.5, 11), (2.76, 0.3, 16), (5.4, 0.15, 24)))      # inharmonic partials = metal
-        noise = 0.55 * noise + rnd.uniform(-1, 1)      # low-passed noise for the click
-        out.append(1.4 * thud + 0.6 * ring + noise * math.exp(-t * 150) * 0.8)
-    return out
+def cut(x, start, seconds, lowest, hit):
+    a = int(start * RATE)
+    if hit:      # begin 5 ms before the hit, not at the time read off a picture
+        near = x[max(0, a - RATE // 12):a + RATE // 12]; rise = np.sqrt(np.convolve(near * near, np.ones(88) / 88, "same"))
+        a = max(0, a - RATE // 12) + max(0, int(np.argmax(rise > 0.35 * rise.max())) - RATE // 200)
+    y = x[a:a + int(seconds * RATE)]; n = len(y); f = np.fft.rfft(y); f[np.fft.rfftfreq(n, 1 / RATE) < lowest] = 0; y = np.fft.irfft(f, n)
+    up, down = RATE // 250, int(min(0.12, seconds * 0.4) * RATE)
+    y[:up] *= np.linspace(0, 1, up); y[-down:] *= np.linspace(1, 0, down) ** 2
+    return y / loudness(y)
 
-
-def trike_squeak(rnd):
-    """Two chirps, up and down again, whose pitch wavers as metal sticks and slips."""
-    base, phase, out, length = rnd.uniform(1150, 1450), 0.0, [], 0.30
-    for t in times(length):
-        x = t / length
-        phase += base * (1 + 0.35 * math.sin(math.pi * x) + 0.03 * sine(47, t)) / RATE
-        gate = math.sin(math.pi * min(1, x / 0.45)) if x < 0.45 else 0.7 * math.sin(math.pi * (x - 0.5) / 0.5) if x > 0.5 else 0
-        out.append(max(0, gate) * (math.sin(2 * math.pi * phase) + 0.4 * math.sin(4 * math.pi * phase) + 0.2 * math.sin(6 * math.pi * phase)))
-    return out
-
-
-def uni_creak(rnd):
-    """A creak is a train of tiny clicks, each ringing the seat post; it starts with one louder tick of the hub."""
-    ring, rate, out, since = rnd.uniform(620, 820), rnd.uniform(55, 75), [], 0.0
-    for t in times(0.26):
-        since += 1 / RATE
-        if since > 1 / (rate * (1 + 1.2 * t / 0.26)): since = 0.0
-        out.append(0.6 * sine(ring, since) * math.exp(-since * 260) * math.sin(math.pi * t / 0.26) + sine(1900, t) * math.exp(-t * 180))
-    return out
-
-
-def skate_roll(rnd):
-    """Rumble of hard wheels, with the front and rear axle knocking over a crack."""
-    out, low, mid, crack = [], 0.0, 0.0, rnd.uniform(0.05, 0.12)
-    for t in times(0.42):
-        n = rnd.uniform(-1, 1); low = 0.93 * low + 0.07 * n; mid = 0.6 * mid + 0.4 * n
-        knock = sum(math.exp(-(t - at) * 90) * (sine(430, t - at) + 0.6 * mid) for at in (crack, crack + 0.075) if t >= at)
-        out.append(math.sin(math.pi * t / 0.42) * (2.2 * low + 0.25 * mid) + 0.9 * knock)
-    return out
-
-
-def stilt_clonk(rnd):
-    """A hollow wooden knock: a few inharmonic partials that die at once."""
-    f, out, noise = rnd.uniform(210, 270), [], 0.0
-    for t in times(0.20):
-        noise = 0.7 * noise + rnd.uniform(-1, 1)
-        out.append(sum(a * sine(f * k, t) * math.exp(-t * d) for k, a, d in ((1, 1.0, 34), (2.57, 0.6, 48), (4.9, 0.3, 80))) + 0.25 * noise * math.exp(-t * 200))
-    return out
-
-
-def trike_horn(rnd):
-    """Honk-honk: a buzzing reed (many odd harmonics) that sags as the bulb empties."""
-    f0, phase, out = rnd.uniform(300, 330), 0.0, []
-    for t in times(0.62):
-        x = (t % 0.31) / 0.31; blow = min(1, x / 0.06) * min(1, max(0, 0.82 - x) / 0.10)
-        phase += f0 * (1.05 - 0.13 * x + 0.02 * sine(28, t)) / RATE
-        out.append(blow * math.tanh(3 * sum(math.sin(2 * math.pi * k * phase) / k ** 0.7 for k in (1, 2, 3, 5, 7, 9)) / 2))
-    return out
-
-
-# how many variants, and how much softer the last one is than the first: the game's own footsteps differ by 2 to 5 dB from one to the next
-SOUNDS = {pogo_bounce: (4, 0.3), trike_squeak: (4, 0.4), uni_creak: (4, 0.4), skate_roll: (4, 0.2), stilt_clonk: (4, 0.4), trike_horn: (1, 0)}
 
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
-    for make, (variants, softer) in SOUNDS.items():
-        for k in range(1, variants + 1):
-            samples = make(random.Random(k)); n, fade = len(samples), int(RATE * 0.02); peak = max(map(abs, samples))
-            assert n > 1000 and peak > 0
-            level = 0.95 * (1 - softer * (k - 1) / max(1, variants - 1))
-            samples = [v / peak * level * min(1, (n - i) / fade) for i, v in enumerate(samples)]      # the first of every sound is equally loud; the sound script sets the mix
-            with wave.open(str(OUT / f"{make.__name__}_{k}.wav"), "wb") as w:
-                w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
-                w.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for v in samples))
-        print("wrote", make.__name__, variants)
+    folder = pathlib.Path(sys.argv[-1])
+    for name, (number, lowest, softer, cuts) in SOUNDS.items():
+        x = aud.Sound(str(folder / f"{number}.mp3")).rechannel(1).resample(RATE, True).data()[:, 0].astype(float)
+        cuts = [cut(x, *c, lowest, name in ("pogo_bounce", "stilt_clonk")) * (1 - softer * i / max(1, len(cuts) - 1)) for i, c in enumerate(cuts)]
+        full = 0.95 / max(np.abs(c).max() for c in cuts)      # as loud as the file allows; the sound script sets the mix
+        for i, c in enumerate(cuts, 1):
+            with wave.open(str(OUT / f"{name}_{i}.wav"), "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes((c * full * 32767).astype("<i2").tobytes())
+        print("wrote", name, len(cuts))
