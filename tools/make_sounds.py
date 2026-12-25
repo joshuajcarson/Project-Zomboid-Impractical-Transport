@@ -74,15 +74,17 @@ def trike_horn(rnd):
     return out
 
 
-SOUNDS = {pogo_bounce: 4, trike_squeak: 3, uni_creak: 3, skate_roll: 4, stilt_clonk: 4, trike_horn: 1}
+# how many variants, and how much softer the last one is than the first: the game's own footsteps differ by 2 to 5 dB from one to the next
+SOUNDS = {pogo_bounce: (4, 0.3), trike_squeak: (4, 0.4), uni_creak: (4, 0.4), skate_roll: (4, 0.2), stilt_clonk: (4, 0.4), trike_horn: (1, 0)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for make, variants in SOUNDS.items():
+    for make, (variants, softer) in SOUNDS.items():
         for k in range(1, variants + 1):
             samples = make(random.Random(k)); n, fade = len(samples), int(RATE * 0.02); peak = max(map(abs, samples))
             assert n > 1000 and peak > 0
-            samples = [v / peak * 0.95 * min(1, (n - i) / fade) for i, v in enumerate(samples)]      # every file is equally loud; the sound script sets the mix
+            level = 0.95 * (1 - softer * (k - 1) / max(1, variants - 1))
+            samples = [v / peak * level * min(1, (n - i) / fade) for i, v in enumerate(samples)]      # the first of every sound is equally loud; the sound script sets the mix
             with wave.open(str(OUT / f"{make.__name__}_{k}.wav"), "wb") as w:
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE)
                 w.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for v in samples))

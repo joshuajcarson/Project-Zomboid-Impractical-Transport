@@ -439,6 +439,19 @@ commands.smokeoption = function(p, a)
     return true, a.a .. "=" .. ImpracticalTransport.option(a.a)
 end
 
+-- smokehear: from now on logs every step sound of a ride when it is due, "HEAR <ms> coast=<is the skater gliding>" (the test client has no sound)
+local option
+commands.smokehear = function(p, a)
+    if not option then
+        option = ImpracticalTransport.option
+        ImpracticalTransport.option = function(id)
+            if id == "frequency" then print(string.format("HEAR %d coast=%s", getTimestampMs(), tostring(p:getVariableBoolean("SkatesCoast")))) end
+            return option(id)
+        end
+    end
+    return true, "listening"
+end
+
 -- smokeface|dx|dy: turn on the spot towards that direction, as a click does
 commands.smokeface = function(p, a)
     p:faceLocation(p:getX() + tonumber(a.a), p:getY() + tonumber(a.b))

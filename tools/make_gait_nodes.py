@@ -10,10 +10,10 @@ PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/Impractica
 RIDE, SPECIAL, TRANSITION = 80, 85, 90      # priorities: riding and standing; slips, glides, turns, fences and reading; getting on and off
 STATES = {"movement": "", "run": "Run", "sprint": "Run"}      # moving states -> clip suffix of the gait
 TIERS = ("", "T1", "T2")                                      # clip suffix of each <Name>Tier
-# steps: where in the ride clip RideStep is set (the pogo touches down at 0.83, the others go round twice)
+# steps: where in the ride clip RideStep is set (the pogo touches down at 0.83, the tricycle squeaks once a round, the others go round twice)
 TRANSPORTS = {
     "Pogo": dict(ride="Bob_PogoHop", idle="Bob_PogoIdle", states=STATES | {"sprint": "Sprint"}, steps=(0.83,), turn="Bob_PogoTurn", held=True),
-    "Trike": dict(ride="Bob_TrikeRide", idle="Bob_TrikeIdle", steps=(0.05, 0.55), turn="Bob_TrikeTurn", held=True, slip=True),
+    "Trike": dict(ride="Bob_TrikeRide", idle="Bob_TrikeIdle", steps=(0.05,), turn="Bob_TrikeTurn", held=True, slip=True),
     "Uni": dict(ride="Bob_UniRide", idle="Bob_UniIdle", steps=(0.25, 0.75), turn="Bob_UniTurn", held=True, slip=True),
     "Skates": dict(ride="Bob_SkateGlide", idle="Bob_SkateIdle", steps=(0.05, 0.55), turn="Bob_SkateTurn", tiers=TIERS + ("F", "S"), coast="Bob_SkateCoast"),
     "Stilts": dict(ride="Bob_StiltsWalk", idle="Bob_StiltsIdle", steps=(0.02, 0.52), turn="Bob_StiltsTurn", mounts=True),
@@ -73,7 +73,8 @@ for name, t in TRANSPORTS.items():
         for gait in ("", "Run"):
             for level, tier in tiers:
                 stem = f"coast_{low}{'_run' if gait else ''}"
-                write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20)
+                write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20,
+                      events=[("SetVariable", at, "RideStep=true") for at in ((0.3, 0.65) if gait else (0.4,))])      # the wheels still roll; not near the start, where the last push still sounds and the clip comes round again
 
 # A friend pushes a tricycle. The rider needs no key: a clip carries whoever plays it, also in the idle state.
 for state in ("idle", *STATES):

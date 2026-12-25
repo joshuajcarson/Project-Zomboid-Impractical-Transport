@@ -168,6 +168,19 @@ def check_bounces():
     print(f"pogo landings in 6.4 s: {hops} (expected 8)")
     6 <= hops <= 10 or fail("the pogo does not land once per hop")
 
+def check_sounds():
+    """How often a ride sounds. The skates roll on while they glide, and no two steps sound on top of each other."""
+    game.bot("smokehear")
+    def heard(item, seconds):
+        with game.riding(item):
+            game.walk(14); time.sleep(2); start = len(game.log()); time.sleep(seconds); game.bot("stop"); time.sleep(2)
+        return [(int(ms), coast == "true") for ms, coast in re.findall(r"HEAR (\d+) coast=(\w+)", game.log()[start:])]
+    squeaks = len(heard("Tricycle", 8)); print(f"tricycle squeaks in 8 s: {squeaks} (expected 10)")
+    8 <= squeaks <= 12 or fail("the tricycle does not squeak once per turn of the pedals")
+    for _ in range(3):
+        steps = heard("RollerSkates", 3); any(coast for _, coast in steps) or fail("the skates are silent while they glide")
+        min(b - a for (a, _), (b, _) in zip(steps, steps[1:])) >= 190 or fail("two steps of the skates sound on top of each other")
+
 def check_swap():
     """Equipping one transport over another: nothing of the first may keep playing."""
     game.give("PogoStick"); game.give("Tricycle"); game.ride("PogoStick"); game.bot("smokenode", 600); start = len(game.log())
@@ -423,7 +436,7 @@ def stage_play():
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_bounces(); check_streak(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
+    check_dropped(); check_bounces(); check_sounds(); check_streak(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")
