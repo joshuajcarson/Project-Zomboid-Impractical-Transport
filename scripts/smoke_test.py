@@ -262,6 +262,8 @@ def check_stilts(walking):
         expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
         ride_speed("Stilts", walking, 0.7)
         time.sleep(1); game.bot("smokemask") == "stilts" or fail("the legs are not held up before the aim: the rider dips when it starts")
+        game.bot("smokeface", 0, 5); time.sleep(2); game.bot("smokeface", 0, -5); time.sleep(0.2); turned = game.bot("smokewhere"); time.sleep(2)
+        "Node: turn_stilts" in turned and "aim_stilts" not in turned or fail(f"turning on the spot on stilts plays no turning clip, or the legs stand still in it: {turned}")
         game.chat(f'/additem "{game.USER}" Base.Shotgun'); time.sleep(2); game.bot("smokeequipaction", "Shotgun"); time.sleep(4)
         with game.aiming(): game.bot("smokerack"); time.sleep(0.3); racked = game.bot("smokewhere")
         "Rack" in racked and "Node: aim_stilts" in racked or fail(f"racking a shotgun puts the rider on the ground: {racked}")

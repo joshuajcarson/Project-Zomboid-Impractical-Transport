@@ -247,7 +247,7 @@ end
 --   pushing: the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
 --   pushUntil, rollTo: they let go, and stay with the tricycle until then or that place
 --   pushed: the gait a friend pushes this player at, nil for none; helper, helperUntil: that friend, and until when they are kept standing after letting go
---   aimUntil, handMask: the legs stay on the stilts until then, and the engine's own LeftHandMask meanwhile
+--   stirredAt: they last moved, turned or got up; aimUntil, handMask: the legs stay on the stilts until then, and the engine's own LeftHandMask meanwhile
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
 local riders = {}
 local function riderOf(player)
@@ -401,13 +401,14 @@ end
 
 -- Aiming on stilts: the game's own clips stand on the ground, so ours keep the legs and the height (maskingleft/aim_stilts, strafe_stilts). That layer is the
 -- game's own, for a bag or a torch in the left hand: it gets its value back afterwards, and a little late, or the rider dips on the way out of the aim.
-local AIM_ENDS_SECONDS = 0.4
+local AIM_ENDS_SECONDS, STILL_SECONDS = 0.4, 0.45
 local function updateAim(player, rider, onStilts)
     local now, mask = getTimestampMs(), player:getVariableString(HAND_MASK)
     if player:isAiming() then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
-    -- Standing still they are on it already (the same pose, so nothing shows): the engine lowers the rider before we hear of the aim. Not with a bag in the hand.
-    local stands = not player:isPlayerMoving() and not rider.mountUntil and player:getActionStateName():lower() == "idle"
-        and (mask == "" or mask == "stilts" and rider.handMask == "")
+    -- Standing still they are on it already: the engine lowers the rider before we hear of the aim. Not before the idle clip has blended in, or the legs jump;
+    -- not while turning on the spot, whose clip the engine does not play with this layer on; not with a bag in the hand.
+    if player:isPlayerMoving() or player:isTurning() or rider.mountUntil or player:getActionStateName():lower() ~= "idle" then rider.stirredAt = now end
+    local stands = now > (rider.stirredAt or 0) + STILL_SECONDS * 1000 and (mask == "" or mask == "stilts" and rider.handMask == "")
     if onStilts and (stands or now < (rider.aimUntil or 0)) then
         if mask ~= "stilts" then
             rider.handMask = mask ~= "RaiseHand" and mask or ""      -- that one the engine sets again itself, for as long as it holds
