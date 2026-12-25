@@ -5,7 +5,7 @@ Working notes moved out of the README (milestone history, resume notes, human te
 ## Small faults in the sounds (2026-12-25, branch `claude/sound-bugs`, #117)
 - **A skater who ran glided on only as far as after a walk** (0.30 tiles, now 0.70). The game forgets the run in the same tick in which the keys go up, so only the test bot, whose run flag stays, ever got the long glide. The mod remembers a run for 0.3 s. The chance to fall while stopping is as it was, so for a person it is still the walk's: raising it is a question of taste, not a fix.
 - **Stilts tapped twice** when the ground or tiredness changed the clip, since the new clip starts with a step. Taps nearer than 450 ms are skipped (running: 500).
-- **A pushed tricycle squeaks** once per round of its clip, as often as a pedalled one. The rolling of a gliding skater is softer (0.6).
+- **A pushed tricycle squeaks** once per round of its clip, about as often as a pedalled one. The rolling of a gliding skater is softer (0.6).
 - **Lesson:** a gait that the bot forces does not show what happens when keys are released; `check_sprint_keys` does it with real keys.
 
 ## Real recordings for the sounds (2026-12-25, branch `claude/real-sounds`, #118)

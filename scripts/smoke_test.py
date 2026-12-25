@@ -435,13 +435,11 @@ def check_sprint_keys():
             game.teleport("dirt_field")
     print(f"real keys: run {speeds['Run']:.2f}, sprint {speeds['Sprint']:.2f} tiles/s")
     speeds["Sprint"] > speeds["Run"] * 1.1 or fail("holding the sprint key is not clearly faster than run")
-    game.bot("smokecalm", 1)
     with game.riding("RollerSkates"):
         for key in (game.RUN, game.SPRINT):
             shoot.raise_window(); start = len(game.log())
             with game.keys(key, game.W): time.sleep(3)
             time.sleep(2); expect_log(start, "coast run", "a skater who ran glides on only as far as after a walk"); game.teleport("dirt_field")
-    game.bot("smokecalm", 0)
 
 def stage_play():
     if "--lose" in sys.argv:

@@ -79,7 +79,7 @@ for name, t in TRANSPORTS.items():
 # A friend pushes a tricycle. The rider needs no key: a clip carries whoever plays it, also in the idle state.
 for state in ("idle", *STATES):
     for gait in ("walk", "Run"):
-        write(state, f"pushed_trike_{gait.lower()}", f"Bob_TrikePushed{gait.replace('walk', '')}", {"TrikeActive": True, "TrikePushed": gait}, SPECIAL, 0.25, events=[("SetVariable", 0.05, "RideStep=true")])      # the wheels squeak as fast as when pedalled
+        write(state, f"pushed_trike_{gait.lower()}", f"Bob_TrikePushed{gait.replace('walk', '')}", {"TrikeActive": True, "TrikePushed": gait}, SPECIAL, 0.25, events=[("SetVariable", 0.05, "RideStep=true")])      # one squeak a round, about as often as when pedalled
         write(state, f"push_trike_{gait.lower()}", f"Bob_TrikePush{gait.replace('walk', '')}", {"TrikePushing": gait}, SPECIAL, 0.25, twists=False)      # in idle: the keys are released, the tricycle still rolls
     if state != "idle": write(state, "push_trike_heave", "Bob_TrikeHeave", {"isMoving": True, "TrikePushing": "heave"}, SPECIAL, 0.25, twists=False)
 # On the rider's screen the friend is held in place, but the game wants to turn them back to where the network has them: no turning clip over the push, no twisted back.

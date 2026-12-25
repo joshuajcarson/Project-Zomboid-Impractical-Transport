@@ -616,6 +616,7 @@ local function updateCoast(player, rider, profile)
         set(player, profile.name .. "Coast", false)
     elseif rider.wasMoving and not moving and not isDown(player) then
         local gait = now - (rider.ranAt or 0) < 300 and "run" or "walk"      -- the game forgets that they ran as soon as the keys are up
+        -- on purpose not `gait`: with real keys this is the chance after a walk, and players are used to it
         local fallChance = profile.stopFall[player:isRunning() and "run" or "walk"] * (2 - player:getStats():get(CharacterStat.ENDURANCE)) * groundUnder(player, profile).stumble
         if not ImpracticalTransport.calm and accident(fallChance) then
             ImpracticalTransport.stumble(player, profile)
