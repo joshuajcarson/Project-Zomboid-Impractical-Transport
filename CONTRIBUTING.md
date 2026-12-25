@@ -22,6 +22,10 @@ Before every push
 
 - **Merges by itself:** fixes, tests, docs, tuning, clips, new features. What only a person can judge goes into `docs/human-testing-queue.md` and does not stop the merge.
 - **Waits for the owner:** Workshop visibility or page, anything that could lose players' saved data, new permissions or accounts, and these rules and the reviewers. A failed review does not, however often: the change is fixed until the same kind of reviewer passes it.
+- **Also waits for the owner,** put on hold with `gate.py hold "<question>"` by the reviewer or the author, whoever sees it first:
+  1. It goes against something the owner has said (`docs/dev/style-guide.md`, the journal, an issue).
+  2. It weakens the checks to get a change through: a test removed or loosened, a reviewer skipped. Changing a test because the behaviour it describes was meant to change is not that.
+  3. The reviews are stuck: two reviewers want opposite things, or the same problem comes back a third time. The question names the options, not only the change.
 - A result stands as long as the files it is about stay the same, so a docs change does not repeat the game test. A failure stands the same way.
 - The one who wrote a change never records a reviewer's verdict.
 

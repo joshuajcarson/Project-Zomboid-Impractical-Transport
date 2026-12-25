@@ -292,4 +292,4 @@ What is ordered while climbing up on the stilts, when they were put on or after 
 
 ## A review that failed twice no longer waits for the owner (2026-12-25)
 
-The owner's decision, after #108: its two failed rounds were fixed and passed by the same reviewer, so the wait added nothing. A failed review still blocks the merge until that kind of reviewer passes the change.
+The owner's decision, after #108: its two failed rounds were fixed and passed by the same reviewer, so the wait added nothing. A failed review still blocks the merge until that kind of reviewer passes the change. What waits instead, also the owner's decision: a change against something the owner has said, one that weakens the checks, and reviews that are stuck (`CONTRIBUTING.md`).
