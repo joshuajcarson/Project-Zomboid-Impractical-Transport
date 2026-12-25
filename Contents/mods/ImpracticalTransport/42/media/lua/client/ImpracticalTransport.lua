@@ -186,6 +186,9 @@ ImpracticalTransport.isDown = isDown
 -- While a timed action such as unequip, drop or place runs, step off the transport's nodes so the action's own animation can finish.
 -- Walking actions (click-to-move) don't count: they are plain movement. Nor does what a rider can do on the move, but it distracts.
 local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
+-- With a ride on the feet the hands are free for a gun, and it must stay ridden: a shotgun is racked after every shot.
+local GUN = { ISRackFirearm = true, ISReloadWeaponAction = true, ISInsertMagazine = true, ISEjectMagazine = true, ISUnloadBulletsFromFirearm = true,
+    ISLoadBulletsInMagazine = true, ISUnloadBulletsFromMagazine = true }
 local MEANWHILE = { ISReadABook = true, ISEatFoodAction = true, ISDrinkFluidAction = true }
 local function currentAction(player)
     local ok, queue = pcall(function() return ISTimedActionQueue.getTimedActionQueue(player).queue end)
@@ -194,6 +197,7 @@ end
 local function isBusy(player)
     local action = currentAction(player)
     return action.Type ~= nil and not WALKING[action.Type] and not MEANWHILE[action.Type] and not action.ipRefused
+        and not (GUN[action.Type] and (ImpracticalTransport.getProfile(player) or {}).worn)
 end
 local function isDistracted(player) return MEANWHILE[currentAction(player).Type] == true end
 
@@ -401,7 +405,10 @@ local AIM_ENDS_SECONDS = 0.4
 local function updateAim(player, rider, onStilts)
     local now, mask = getTimestampMs(), player:getVariableString(HAND_MASK)
     if player:isAiming() then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
-    if onStilts and now < (rider.aimUntil or 0) then
+    -- Standing still they are on it already (the same pose, so nothing shows): the engine lowers the rider before we hear of the aim. Not with a bag in the hand.
+    local stands = not player:isPlayerMoving() and not rider.mountUntil and player:getActionStateName():lower() == "idle"
+        and (mask == "" or mask == "stilts" and rider.handMask == "")
+    if onStilts and (stands or now < (rider.aimUntil or 0)) then
         if mask ~= "stilts" then
             rider.handMask = mask ~= "RaiseHand" and mask or ""      -- that one the engine sets again itself, for as long as it holds
             player:setVariable(rider.sent[HAND_MASK] and "LeftHandMask" or HAND_MASK, "stilts")      -- sent once, not every time the engine's is replaced
@@ -409,7 +416,7 @@ local function updateAim(player, rider, onStilts)
         rider.sent[HAND_MASK] = "stilts"      -- so that it is repeated for players who come near later
     elseif rider.sent[HAND_MASK] then
         rider.sent[HAND_MASK] = nil
-        if mask == "stilts" then player:setVariable(HAND_MASK, rider.handMask or "") end
+        player:setVariable(HAND_MASK, mask == "stilts" and rider.handMask or mask)      -- also when the engine was first: the others still have ours
     end
 end
 

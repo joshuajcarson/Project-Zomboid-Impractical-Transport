@@ -26,9 +26,9 @@ LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
 NOTHING = ("Bip01_DressBack",)      # a node limited to this bone leaves the pose below it as it is
 
 
-def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True):
+def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}):
     """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number)}; events: (name, "Start", "End" or a share of the clip, value);
-    spin: the clip turns the rider; bones: the only bones the clip moves (with all below them, or with a ! alone); twists=False: the chest does not turn towards where the character wants to go."""
+    spin: the clip turns the rider; bones: the only bones the clip moves (with all below them, or with a ! alone); blends: {the node after: another blend time into that one}; twists=False: the chest does not turn towards where the character wants to go."""
     lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority}</m_ConditionPriority>"]
     if spin: lines += ["<m_DeferredBoneName>Bip01</m_DeferredBoneName>", "<m_deferredBoneAxis>Z</m_deferredBoneAxis>", "<m_useDeferedRotation>true</m_useDeferedRotation>"]
     elif not once: lines.append("<m_deferredBoneAxis>Y</m_deferredBoneAxis>")      # the axis along which the clip carries the rider
@@ -43,6 +43,7 @@ def write(folder, name, clip, conditions, priority, blend, once=False, spin=Fals
     for event, at, value in events:
         when = f"<m_Time>{at}</m_Time>" if isinstance(at, str) else f"<m_TimePc>{at}</m_TimePc>"
         lines += ["<m_Events>", f"\t<m_EventName>{event}</m_EventName>", f"\t{when}", f"\t<m_ParameterValue>{value}</m_ParameterValue>", "</m_Events>"]
+    for after, seconds in blends.items(): lines += ["<m_Transitions>", f"\t<m_Target>{after}</m_Target>", f"\t<m_blendInTime>{seconds:.2f}</m_blendInTime>", "</m_Transitions>"]
     for bone in bones: lines += ["<m_SubStateBoneWeights>", f"\t<boneName>{bone.rstrip('!')}</boneName>", *(["\t<includeDescendants>false</includeDescendants>"] if bone.endswith("!") else []), "</m_SubStateBoneWeights>"]
     text = '<?xml version="1.0" encoding="utf-8"?>\n<animNode>\n' + "".join(f"\t{line}\n" for line in lines) + "</animNode>\n"
     (PLAYER / folder).mkdir(parents=True, exist_ok=True); (PLAYER / folder / f"{name}.xml").write_text(text, encoding="utf-8", newline="\n"); print("wrote", folder, name)
@@ -102,8 +103,9 @@ write("getup", "clamber_stilts", "Bob_StiltsMount", {"RideGetUp": "Stilts", "Sti
 write("idle", "getup_stilts", "Bob_GetUp_Front", {"StiltsActive": False, "StiltsTransition": "getup"}, TRANSITION, 0.10, once=True)
 
 # Aiming and swinging on stilts: the game's own clips for everything above the hips, ours for the legs and the height, on the layer the game has for bags in the left hand.
-for name, clip, moving in (("aim_stilts", "Bob_StiltsIdle", False), ("strafe_stilts", "Bob_StiltsWalk", True)):
-    write("maskingleft", name, clip, {"StiltsActive": True, "LeftHandMask": "stilts", "isMoving": moving}, RIDE, 0.25, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
+# They are there at once: while they blend in, the game's pose below already stands on the ground.
+for name, clip, moving, other in (("aim_stilts", "Bob_StiltsIdle", False, "strafe_stilts"), ("strafe_stilts", "Bob_StiltsWalk", True, "aim_stilts")):
+    write("maskingleft", name, clip, {"StiltsActive": True, "LeftHandMask": "stilts", "isMoving": moving}, RIDE, 0.01, blends={other: 0.25}, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
 
 # Stilts stride over a low fence. The engine waits for the variables these events set, the same ones the game's own climbing nodes set.
 write("climbfence", "over_stilts_start", "Bob_StiltsOverStart", {"StiltsActive": True, "ClimbFenceStarted": False}, SPECIAL, 0.05, once=True,
