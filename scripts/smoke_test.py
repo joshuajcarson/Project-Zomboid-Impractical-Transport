@@ -306,6 +306,7 @@ def check_stilts(walking):
         start = len(game.log()); game.bot("smokestumble"); time.sleep(8); expect_log(start, "fall_stilts/Bob_FallLanding_HeavyFall", "the stilts' fall clip never played")
         expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a fall the rider floats up to the height of the stilts instead of clambering")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(9); fallen = game.log()[start:]
+        "NODE" in fallen[fallen.rfind("clamber_stilts/"):fallen.find("SMOKEBUSY done")] or fail("something ordered in a fall does not wait until the rider has clambered up")
         "SMOKEBUSY done" in fallen and "clamber_stilts/" in fallen and "onfront/" not in fallen or fail("an action while the rider clambers up throws them back to the ground")
         game.chat(f'/additem "{game.USER}" Base.Shoes_Black'); start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokewear", "Shoes_Black"); time.sleep(12); shod = game.log()[start:]
         "clamber_stilts/" in shod and "onfront/" not in shod or fail("other shoes put on while the rider clambers up throw them back to the ground")
