@@ -7,10 +7,12 @@ local HEARING = 60              -- tiles; farther riders are silent, except for 
 local HORN_NOISE = 150          -- tiles in which zombies hear it, the same as a car's horn
 local HORN_SECONDS = 0.7
 
-local heard = {}                -- per player: horn = the last TrikeHorn value, due = part of a step sound still owed (the frequency option)
+local STEP_GAP = 200            -- ms; nearer steps are one clip fading into the next (the last push of the skates and the first roll)
+
+local heard = {}                -- per player: horn = the last TrikeHorn value, step = when the last step was, due = part of a step sound still owed (the frequency option)
 
 local function play(player, sound)
-    local volume = ImpracticalTransport.option("volume")
+    local volume = ImpracticalTransport.option("volume") * getCore():getOptionSoundVolume() / 10      -- the game's own slider does not reach sounds that are files
     if volume <= 0 then return end
     local emitter = player:getEmitter()
     local handle = emitter:playSoundImpl("ImpracticalTransport" .. sound, nil)      -- only here; playSound is also for this client alone, but skips invisible players
@@ -21,10 +23,12 @@ local function listenTo(player, me)
     local key = player:getUsername() .. player:getPlayerNum()
     local ears = heard[key]
     local horn = player:getVariableString("TrikeHorn")
-    if not ears then ears = { horn = horn, due = 0 }; heard[key] = ears end
+    if not ears then ears = { horn = horn, step = 0, due = 0 }; heard[key] = ears end
     if horn ~= ears.horn then ears.horn = horn; play(player, "TrikeHorn") end
     if not player:getVariableBoolean("RideStep") then return end
     player:setVariable("RideStep", false)
+    if getTimestampMs() - ears.step < STEP_GAP then return end
+    ears.step = getTimestampMs()
     if math.abs(player:getX() - me:getX()) > HEARING or math.abs(player:getY() - me:getY()) > HEARING then return end
     for name, sound in pairs(STEP_SOUND) do
         if player:getVariableBoolean(name .. "Active") then

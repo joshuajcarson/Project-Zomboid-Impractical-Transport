@@ -27,9 +27,4 @@
 		<m_TimePc>0.05</m_TimePc>
 		<m_ParameterValue>RideStep=true</m_ParameterValue>
 	</m_Events>
-	<m_Events>
-		<m_EventName>SetVariable</m_EventName>
-		<m_TimePc>0.55</m_TimePc>
-		<m_ParameterValue>RideStep=true</m_ParameterValue>
-	</m_Events>
 </animNode>
