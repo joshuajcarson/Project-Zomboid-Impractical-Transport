@@ -49,6 +49,9 @@ for f in (MEDIA / "scripts").glob("*.txt"):
     for icon in re.findall(r"^\s*Icon\s*=\s*(\w+)", f.read_text(encoding="utf-8"), re.M):
         (MEDIA / "textures" / f"Item_{icon}.png").exists() or bad(f"{f.name}: Icon {icon} has no textures/Item_{icon}.png")
 
+for name, body in re.findall(r"^\s*item\s+(\w+)\s*\{(.*?)\}", (MEDIA / "scripts/ImpracticalTransport_items.txt").read_text(encoding="utf-8"), re.M | re.S):
+    "DisplayCategory" in body or bad(f"item {name} has no DisplayCategory: the inventory calls a held ride a weapon")
+
 # Loot: every list the loot file uses is in our verified names file, every item is one of ours.
 loot = (MEDIA / "lua/server/ImpracticalTransportLoot.lua").read_text(encoding="utf-8")
 known_lists = {l.strip() for l in (ROOT / "scripts/loot_list_names.txt").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}

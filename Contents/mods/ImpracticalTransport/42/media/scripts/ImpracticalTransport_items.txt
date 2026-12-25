@@ -6,6 +6,7 @@ module ImpracticalTransport
     item PogoStick
     {
         Tooltip = Tooltip_ImpracticalTransport_PogoStick,
+        DisplayCategory = Sports,
         ItemType = base:weapon,
         Weight = 2.5,
         Icon = PogoStick,
@@ -23,6 +24,7 @@ module ImpracticalTransport
     item Tricycle
     {
         Tooltip = Tooltip_ImpracticalTransport_Tricycle,
+        DisplayCategory = Sports,
         ItemType = base:weapon,
         Weight = 6.0,
         Icon = Tricycle,
@@ -40,6 +42,7 @@ module ImpracticalTransport
     item Unicycle
     {
         Tooltip = Tooltip_ImpracticalTransport_Unicycle,
+        DisplayCategory = Sports,
         ItemType = base:weapon,
         Weight = 5.0,
         Icon = Unicycle,

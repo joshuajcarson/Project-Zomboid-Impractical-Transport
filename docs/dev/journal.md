@@ -2,6 +2,9 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## The held rides are listed as Sports (2026-12-25, branch `claude/sports-label`)
+The owner saw the tricycle listed as "Weapon" in the inventory: without a `DisplayCategory` the game shows the item's type, and the held rides are weapon items so that they can be held in both hands. They chose the game's own category "Sports" over a new "Transport". Skates and stilts stay Clothing.
+
 ## Small faults in the sounds (2026-12-25, branch `claude/sound-bugs`, #117)
 - **A skater who ran glided on only as far as after a walk** (0.30 tiles, now 0.70). The game forgets the run in the same tick in which the keys go up, so only the test bot, whose run flag stays, ever got the long glide. The mod remembers a run for 0.3 s. The chance to fall while stopping is as it was, so for a person it is still the walk's: raising it is a question of taste, not a fix.
 - **A second shove after every glide,** found by the UX director on film: the clip looped, and started over in the moment before the game had left it (speed 0.1, then 0.8 tiles a second again). `loops=False` in `make_gait_nodes.py` lets it stay on its last pose. The log's "coast distance" is written before that moment, so it never showed it.
