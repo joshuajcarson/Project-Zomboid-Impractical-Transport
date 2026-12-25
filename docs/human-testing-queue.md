@@ -23,6 +23,18 @@ For a playthrough where you find the rides like any player. As admin, paste the 
 | L1 | Loot one toy store without looking anything up | You find a ride or two and it feels like luck, not like a warehouse. Tell me if it is too many: about 1 shelf in 3 had one | |
 | L2 | Take what you find and leave on it | You notice by yourself how to get on, and want to | |
 
+## On stilts (2026-12-25)
+New: the legs stay up while the game's own clips move the arms. How it feels at full speed, and what a second player sees, nobody has judged.
+
+| # | What to check | Pass looks like | Result |
+|---|---------------|-----------------|--------|
+| S1 | Fight: a bat, a knife next to a zombie, a shotgun fired and racked, a reload; tap the aim quickly; walk backwards and sideways while aiming | The rider stays up, no bobbing, the feet do not slide badly | |
+| S2 | The same with a second player watching, also with a torch in the left hand and on stairs | They see the rider on the stilts too, not sunk into the ground | |
+| S3 | Turn on the spot, slowly and quickly | Small steps, not a spin on fixed poles | |
+| S4 | Change a jacket, take a bat in hand, move something into the bag, turn round in the middle of it | Stays up, the arms do not jerk; tell me if the sliding turn bothers you | |
+| S5 | Take several things out of a counter and a high shelf, then lay something on the floor and at once take something from the counter | Stays up at the counter and the shelf; tell me if the short bob at the floor bothers you | |
+| S6 | Put them on and order something else on the way up | The climb ends first; tell me if the wait annoys you, above all with a gun | |
+
 ## Round 4 (2026-12-21): first release
 The harness has no sound, so nobody has heard any of these yet. Everything below was seen working in game or in the logs; what is asked is how it feels.
 

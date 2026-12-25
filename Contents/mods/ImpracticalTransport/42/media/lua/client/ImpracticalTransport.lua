@@ -185,7 +185,8 @@ ImpracticalTransport.isDown = isDown
 
 -- While a timed action such as unequip, drop or place runs, step off the transport's nodes so the action's own animation can finish.
 -- Walking actions (click-to-move) don't count: they are plain movement. Nor does what a rider can do on the move, but it distracts.
-local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
+local WALKING = { ISWalkToTimedAction = true, ISWalkToTimedActionF = true, ISPathFindAction = true }
+ImpracticalTransport.WALKING = WALKING
 -- With a ride on the feet the hands are free for a gun, and it must stay ridden: a shotgun is racked after every shot.
 local GUN = { ISRackFirearm = true, ISReloadWeaponAction = true, ISInsertMagazine = true, ISEjectMagazine = true, ISUnloadBulletsFromFirearm = true,
     ISLoadBulletsInMagazine = true, ISUnloadBulletsFromMagazine = true }
@@ -205,7 +206,7 @@ local function isUpright(player, profile)
 end
 local function isBusy(player)
     local action, profile = currentAction(player), ImpracticalTransport.getProfile(player)
-    return action.Type ~= nil and not WALKING[action.Type] and not MEANWHILE[action.Type] and not action.ipRefused
+    return action.Type ~= nil and not WALKING[action.Type] and not MEANWHILE[action.Type] and not action.ipRefused and not action.ipWaits
         and not (GUN[action.Type] and profile and profile.worn) and not isUpright(player, profile)
 end
 local function isDistracted(player) return MEANWHILE[currentAction(player).Type] == true end
@@ -256,7 +257,7 @@ end
 --   pushing: the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
 --   pushUntil, rollTo: they let go, and stay with the tricycle until then or that place
 --   pushed: the gait a friend pushes this player at, nil for none; helper, helperUntil: that friend, and until when they are kept standing after letting go
---   stirredAt: they last moved, turned, got up or did something off the stilts; aimUntil, handMask: the legs stay on the stilts until then, and the engine's own LeftHandMask meanwhile
+--   stirredAt: they last moved, turned, got up or did something off the stilts; aimUntil: the legs stay on the stilts until then; handMask, handItem: the engine's own LeftHandMask meanwhile, and the item it is for
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
 local riders = {}
 local function riderOf(player)
@@ -413,7 +414,13 @@ end
 local AIM_ENDS_SECONDS, STILL_SECONDS = 0.4, 0.45
 local function updateAim(player, rider, onStilts)
     local now, mask = getTimestampMs(), player:getVariableString(HAND_MASK)
-    if player:getSecondaryHandItem() ~= rider.handItem then rider.handMask = "" end      -- put away or swapped meanwhile: the engine does not tell, with ours in the variable
+    if player:getSecondaryHandItem() ~= rider.handItem then      -- put away or swapped meanwhile: the engine does not tell, with ours in the variable
+        rider.handItem, rider.handMask = player:getSecondaryHandItem(), ""
+        if mask == "stilts" then      -- and what to do with a bucket it only works out while the variable is empty
+            player:setVariable("LeftHandMask", "")      -- not sent: for the others the legs stay up
+            mask = player:getVariableString(HAND_MASK)
+        end
+    end
     if not onStilts then rider.aimUntil = nil end      -- an action that bends down says so a moment late: nothing of it may be left when it ends
     if player:isAiming() or onStilts and not rider.mountUntil and isUpright(player, ImpracticalTransport.getProfile(player)) then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
     -- Standing still they are on it already: the engine lowers the rider before we hear of the aim. Not before the idle clip has blended in, or the legs jump;
@@ -422,7 +429,7 @@ local function updateAim(player, rider, onStilts)
     local stands = now > (rider.stirredAt or 0) + STILL_SECONDS * 1000 and (mask == "" or mask == "stilts" and rider.handMask == "")
     if onStilts and (stands or now < (rider.aimUntil or 0)) then
         if mask ~= "stilts" then
-            rider.handItem, rider.handMask = player:getSecondaryHandItem(), mask ~= "RaiseHand" and mask or ""      -- that one the engine sets again itself, for as long as it holds
+            rider.handMask = mask ~= "RaiseHand" and mask or ""      -- that one the engine sets again itself, for as long as it holds
             player:setVariable(rider.sent[HAND_MASK] and "LeftHandMask" or HAND_MASK, "stilts")      -- sent once, not every time the engine's is replaced
         end
         rider.sent[HAND_MASK] = "stilts"      -- so that it is repeated for players who come near later
@@ -522,6 +529,12 @@ function ImpracticalTransport.isMounted(player)
     return rider.riding == true or rider.mountUntil ~= nil
 end
 
+-- On the way up on the stilts, when they were put on or after a fall: every other clip would end that.
+function ImpracticalTransport.isClimbingUp(player)
+    local rider, profile = riderOf(player), ImpracticalTransport.getProfile(player)
+    return profile ~= nil and profile.tall == true and (rider.riding == true and rider.mountUntil ~= nil or isDown(player) and rider.sent.RideGetUp == profile.name)
+end
+
 -- The actions hide a held ride while their arms move (ImpracticalTransportActions.lua). This is for the moments around it: the arms are still on their way
 -- back when the mount clip starts, a fall in the middle of an action leaves the ride beside the rider, and after the get-up the action goes on.
 -- What an action says the hands show beats the engine's switch (setHideWeaponModel), so in a fall the action itself has to show the ride and hide it again.
@@ -572,7 +585,7 @@ local function updateRiding(player, rider, profile)
     local isHeld = profile ~= nil and not profile.worn
     local thrown = isHeld and (isDown(player) or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
     -- Somebody on the ground gets up first: ending the ride in the middle of that would throw them back onto the belly.
-    local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player)) and not rider.lost[profile.name]
+    local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player) and not (rider.putOn and (isUpright(player, profile) or GUN[currentAction(player).Type]))) and not rider.lost[profile.name]
     if riding ~= rider.riding then
         clearTimed(player, rider)
         setRiding(player, rider, riding)
@@ -781,7 +794,6 @@ Events.OnPlayerUpdate.Add(function(player)
     if not player:isLocalPlayer() then return end
     local rider, profile = riderOf(player), ImpracticalTransport.getProfile(player)
     blockAiming(player, rider, profile ~= nil and not profile.worn)
-    resend(player, rider)
     payEndurance(player, rider)
     if profile then updateClimb(player, rider, profile) end
     local ridden = ImpracticalTransport.getRide(player)
@@ -790,6 +802,7 @@ Events.OnPlayerUpdate.Add(function(player)
     updateFall(player, rider, ridden)
     local isRiding = updateRiding(player, rider, profile)
     updateAim(player, rider, isRiding and profile.tall and not rider.climb)
+    resend(player, rider)      -- after that: it must not send ours over what the engine has just set
     updatePushing(player, rider, isRiding)
     updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil)
     if not isRiding then rider.square = nil; return end

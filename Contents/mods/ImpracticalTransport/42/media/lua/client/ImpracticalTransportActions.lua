@@ -1,5 +1,5 @@
 -- Timed actions of the game that go differently for a rider: putting a transport away, taking something else in hand, putting clothes on, anything
--- that moves the arms, reading and eating on the move, getting into a car.
+-- that moves the arms, reading and eating on the move, getting into a car. On the way up on the stilts every action waits.
 -- A replaced `new` must keep vanilla's parameter names: a client sends the server the fields of the action that are called like them.
 require "ImpracticalTransport"
 require "TimedActions/ISBaseTimedAction"
@@ -53,6 +53,21 @@ local vanillaWearStart = ISWearClothing.start
 function ISWearClothing:start()
     if ImpracticalTransport.refuseSecond(self.character, self) then return self:forceStop() end
     vanillaWearStart(self)
+end
+
+-- Whatever is ordered on the way up on the stilts waits until the rider stands, and is no reason to step off before (ipWaits). Here, because nearly
+-- every action has a waitToStart of its own. Walking there does not wait.
+local vanillaBegin = ISBaseTimedAction.begin
+function ISBaseTimedAction:begin()
+    if ImpracticalTransport.isClimbingUp(self.character) and not ImpracticalTransport.WALKING[self.Type] then
+        self.ipWaits = true
+        local vanillaWait = self.waitToStart
+        self.waitToStart = function(action)
+            action.ipWaits = action.ipWaits and ImpracticalTransport.isClimbingUp(action.character) or nil
+            return action.ipWaits or vanillaWait(action)
+        end
+    end
+    vanillaBegin(self)
 end
 
 -- The arms of any other action would swing a held transport round the rider, so it is out of sight meanwhile, like everything in the hands when looting
