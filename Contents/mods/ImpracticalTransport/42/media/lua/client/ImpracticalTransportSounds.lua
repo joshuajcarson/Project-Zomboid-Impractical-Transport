@@ -7,12 +7,14 @@ local HEARING = 60              -- tiles; farther riders are silent, except for 
 local HORN_NOISE = 150          -- tiles in which zombies hear it, the same as a car's horn
 local HORN_SECONDS = 0.7
 
-local STEP_GAP = 200            -- ms; nearer steps are one clip fading into the next (the last push of the skates and the first roll)
+-- ms; nearer steps are one clip fading into the next: the last push of the skates and the first roll, or a stilt walker whose pace changes with the ground (they run at 500)
+local STEP_GAP, STILTS_GAP = 200, 450
+local COAST_VOLUME = 0.6        -- the wheels of a gliding skater slow down
 
 local heard = {}                -- per player: horn = the last TrikeHorn value, step = when the last step was, due = part of a step sound still owed (the frequency option)
 
-local function play(player, sound)
-    local volume = ImpracticalTransport.option("volume") * getCore():getOptionSoundVolume() / 10      -- the game's own slider does not reach sounds that are files
+local function play(player, sound, share)
+    local volume = share * ImpracticalTransport.option("volume") * getCore():getOptionSoundVolume() / 10      -- the game's own slider does not reach sounds that are files
     if volume <= 0 then return end
     local emitter = player:getEmitter()
     local handle = emitter:playSoundImpl("ImpracticalTransport" .. sound, nil)      -- only here; playSound is also for this client alone, but skips invisible players
@@ -24,16 +26,16 @@ local function listenTo(player, me)
     local ears = heard[key]
     local horn = player:getVariableString("TrikeHorn")
     if not ears then ears = { horn = horn, step = 0, due = 0 }; heard[key] = ears end
-    if horn ~= ears.horn then ears.horn = horn; play(player, "TrikeHorn") end
+    if horn ~= ears.horn then ears.horn = horn; play(player, "TrikeHorn", 1) end
     if not player:getVariableBoolean("RideStep") then return end
     player:setVariable("RideStep", false)
-    if getTimestampMs() - ears.step < STEP_GAP then return end
+    if getTimestampMs() - ears.step < (player:getVariableBoolean("StiltsActive") and STILTS_GAP or STEP_GAP) then return end
     ears.step = getTimestampMs()
     if math.abs(player:getX() - me:getX()) > HEARING or math.abs(player:getY() - me:getY()) > HEARING then return end
     for name, sound in pairs(STEP_SOUND) do
         if player:getVariableBoolean(name .. "Active") then
             ears.due = ears.due + ImpracticalTransport.option("frequency")
-            if ears.due >= 1 then ears.due = ears.due - 1; play(player, sound) end
+            if ears.due >= 1 then ears.due = ears.due - 1; play(player, sound, player:getVariableBoolean("SkatesCoast") and COAST_VOLUME or 1) end
         end
     end
 end

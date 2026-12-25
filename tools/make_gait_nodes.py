@@ -26,13 +26,13 @@ LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
 NOTHING = ("Bip01_DressBack",)      # a node limited to this bone leaves the pose below it as it is
 
 
-def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}):
+def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}, loops=True):
     """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number) or ("STRNEQ", a string)}; events: (name, "Start", "End" or a share of the clip, value);
-    spin: the clip turns the rider; bones: the only bones the clip moves (with all below them, or with a ! alone); blends: {the node after: another blend time into that one}; twists=False: the chest does not turn towards where the character wants to go."""
+    spin: the clip turns the rider; bones: the only bones the clip moves (with all below them, or with a ! alone); blends: {the node after: another blend time into that one}; loops=False: the clip carries the rider and then stays on its last pose (a looping one starts over before its variable is cleared); twists=False: the chest does not turn towards where the character wants to go."""
     lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority}</m_ConditionPriority>"]
     if spin: lines += ["<m_DeferredBoneName>Bip01</m_DeferredBoneName>", "<m_deferredBoneAxis>Z</m_deferredBoneAxis>", "<m_useDeferedRotation>true</m_useDeferedRotation>"]
     elif not once: lines.append("<m_deferredBoneAxis>Y</m_deferredBoneAxis>")      # the axis along which the clip carries the rider
-    if once: lines.append("<m_Looped>false</m_Looped>")
+    if once or not loops: lines.append("<m_Looped>false</m_Looped>")
     if spin or not once: lines.append("<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>")
     if not twists: lines.append("<m_maxTorsoTwist>0.00</m_maxTorsoTwist>")
     if speed: lines.append(f"<m_SpeedScale>{speed:.2f}</m_SpeedScale>")
@@ -74,12 +74,12 @@ for name, t in TRANSPORTS.items():
             for level, tier in tiers:
                 stem = f"coast_{low}{'_run' if gait else ''}"
                 write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20,
-                      events=[("SetVariable", at, "RideStep=true") for at in ((0.3, 0.65) if gait else (0.4,))])      # the wheels still roll; not near the start, where the last push still sounds and the clip comes round again
+                      events=[("SetVariable", at, "RideStep=true") for at in ((0.3, 0.65) if gait else (0.4,))], loops=False)      # the wheels still roll; not near the start, where the last push still sounds
 
 # A friend pushes a tricycle. The rider needs no key: a clip carries whoever plays it, also in the idle state.
 for state in ("idle", *STATES):
     for gait in ("walk", "Run"):
-        write(state, f"pushed_trike_{gait.lower()}", f"Bob_TrikePushed{gait.replace('walk', '')}", {"TrikeActive": True, "TrikePushed": gait}, SPECIAL, 0.25)
+        write(state, f"pushed_trike_{gait.lower()}", f"Bob_TrikePushed{gait.replace('walk', '')}", {"TrikeActive": True, "TrikePushed": gait}, SPECIAL, 0.25, events=[("SetVariable", 0.05, "RideStep=true")])      # one squeak a round, about as often as when pedalled
         write(state, f"push_trike_{gait.lower()}", f"Bob_TrikePush{gait.replace('walk', '')}", {"TrikePushing": gait}, SPECIAL, 0.25, twists=False)      # in idle: the keys are released, the tricycle still rolls
     if state != "idle": write(state, "push_trike_heave", "Bob_TrikeHeave", {"isMoving": True, "TrikePushing": "heave"}, SPECIAL, 0.25, twists=False)
 # On the rider's screen the friend is held in place, but the game wants to turn them back to where the network has them: no turning clip over the push, no twisted back.

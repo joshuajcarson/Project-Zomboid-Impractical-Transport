@@ -2,6 +2,14 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## Small faults in the sounds (2026-12-25, branch `claude/sound-bugs`, #117)
+- **A skater who ran glided on only as far as after a walk** (0.30 tiles, now 0.70). The game forgets the run in the same tick in which the keys go up, so only the test bot, whose run flag stays, ever got the long glide. The mod remembers a run for 0.3 s. The chance to fall while stopping is as it was, so for a person it is still the walk's: raising it is a question of taste, not a fix.
+- **A second shove after every glide,** found by the UX director on film: the clip looped, and started over in the moment before the game had left it (speed 0.1, then 0.8 tiles a second again). `loops=False` in `make_gait_nodes.py` lets it stay on its last pose. The log's "coast distance" is written before that moment, so it never showed it.
+- **Stilts tapped twice** when the ground or tiredness changed the clip, since the new clip starts with a step. Taps nearer than 450 ms are skipped (running: 500).
+- **A pushed tricycle squeaks** once per round of its clip, about as often as a pedalled one. The rolling of a gliding skater is softer (0.6).
+- **The game test failed twice with no key reaching the game:** another program had been used and kept the front, which Windows allows for some minutes after the last input. `raise_window` now waits up to five minutes for the front, and `game.keys` asks for it before pressing anything, so no keys go to somebody's program but one tap of Alt.
+- **Lesson:** a gait that the bot forces does not show what happens when keys are released; `check_sprint_keys` does it with real keys.
+
 ## Real recordings for the sounds (2026-12-25, branch `claude/real-sounds`, #118)
 The owner heard the made-up sounds: right in loudness and rhythm, but too electronic for things that are purely mechanical. They picked one recording per sound from a file that played each at our rhythm.
 - **The rule "only original audio" is gone for open recordings:** CC0 or CC BY, as they are with credit, or as a model for our own where they do not fit the game. Read the license on the recording's own page; every one gets a line in `CREDITS.txt`, CC0 too. The pogo stick (CC BY) must be named; `CREDITS.txt` ships with the mod, the draft of the Workshop page thanks all six.

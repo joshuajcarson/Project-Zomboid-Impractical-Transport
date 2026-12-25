@@ -440,10 +440,10 @@ commands.smokeoption = function(p, a)
 end
 
 -- smokehear: from now on logs every step sound of a ride when it is due, "HEAR <ms> coast=<is the skater gliding>" (the test client has no sound)
-local option
 commands.smokehear = function(p, a)
-    if not option then
-        option = ImpracticalTransport.option
+    if not ImpracticalTransport.smokeHears then      -- once, also after a reload of the bot
+        local option = ImpracticalTransport.option
+        ImpracticalTransport.smokeHears = true
         ImpracticalTransport.option = function(id)
             if id == "frequency" then print(string.format("HEAR %d coast=%s", getTimestampMs(), tostring(p:getVariableBoolean("SkatesCoast")))) end
             return option(id)

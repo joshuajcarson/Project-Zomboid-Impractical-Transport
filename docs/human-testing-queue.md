@@ -36,7 +36,7 @@ New: the legs stay up while the game's own clips move the arms. How it feels at 
 | S6 | Put them on and order something else on the way up | The climb ends first; tell me if the wait annoys you, above all with a gun | |
 
 ## Round 4 (2026-12-21): first release
-The harness has no sound, so nobody has heard any of these yet. Everything below was seen working in game or in the logs; what is asked is how it feels.
+The harness has no sound. The owner has heard the sounds in files, not in the game. Everything below was seen working in game or in the logs; what is asked is how it feels.
 
 | # | Item | What to check | Pass looks like | Result |
 |---|------|---------------|-----------------|--------|
@@ -69,6 +69,11 @@ The harness has no sound, so nobody has heard any of these yet. Everything below
 | R27 | All | Fall and get up again | The somersault, the falling tree and the splits are as good as before | |
 | R28 | Tricycle, two players, the friend's screen | Push at a walk and at a run for 20 tiles, let go five times; let go and at once walk the other way | Your hands stay on the rider; the tricycle neither jerks ahead nor slides sideways; letting go feels like letting go, though you roll along to the stop; you are not dragged along for too long | |
 | R29 | Tricycle, two players | Ten minutes of running pushes | A fall about every 12 s is still funny, not a nuisance | |
+| R30 | All five, with sound | Five minutes each, walking and running, with the real recordings | Mechanical, not electronic, easy to live with. Stilts and unicycle: some taps and creaks are three times as strong as others, natural or uneven? | |
+| R31 | Tricycle, with sound | One squeak a turn; then running; then pushed by a friend | Still loud enough to be funny; no squeak sounds like a beep | |
+| R32 | Skates, with sound | Run on a road for a minute, let go of the keys | No knock that you recognise each time; the rolling dies away with the glide, which is twice as long as it was | |
+| R33 | Pogo stick, with sound | Ten minutes at full volume | The rattle goes with the push-off; funny, not tiring | |
+| R34 | Tricycle, with sound | The horn beside zombies; the game's Sound slider at 0, half and full | A small sad horn, still loud enough; rides and horn follow the slider | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |
