@@ -17,7 +17,7 @@ end
 RL.autoRearm = false
 -- smokeunequipaction: put the held item away the way a player does (a real timed action); smokehands then reports the result in the log
 commands.smokeunequipaction = function(p, a)
-    local item = p:getPrimaryHandItem()
+    local item = p:getPrimaryHandItem() or p:getSecondaryHandItem()
     if not item then return true, "nothing held" end
     local action = ISUnequipAction:new(p, item, 50)
     print("UNEQUIP maxTime=" .. tostring(action.maxTime) .. " dismount=" .. tostring(action.ipDismount) .. " fromHotbar=" .. tostring(action.fromHotbar))
@@ -28,11 +28,11 @@ commands.smokehands = function(p, a)
     return p:getPrimaryHandItem() == nil, "hands " .. (p:getPrimaryHandItem() and "full" or "empty")
 end
 
--- smokeequipaction|Type: equip like a player (a real timed action, which the server validates against ITS copy of the item)
+-- smokeequipaction|Type|left: equip like a player (a real timed action, which the server validates against ITS copy of the item)
 commands.smokeequipaction = function(p, a)
     local item = p:getInventory():getFirstTypeRecurse((a and a.a) or "PogoStick")
     if not item then return false, "not in inventory" end
-    ISTimedActionQueue.add(ISEquipWeaponAction:new(p, item, 50, true, item:isTwoHandWeapon()))
+    ISTimedActionQueue.add(ISEquipWeaponAction:new(p, item, 50, a == nil or a.b ~= "left", item:isTwoHandWeapon()))
     return true, "queued"
 end
 
@@ -361,7 +361,7 @@ commands.smokenode = function(p, a)
         tick = tick + 1
         local d = tostring(player:getAnimationDebug())
         local node, clip = d:match("Node: (%S+)"), d:match("Anim: (%S+)")
-        local key = tostring(node) .. "/" .. tostring(clip) .. (d:find("EquipItem") and "+EquipItem" or "")      -- the arms of an equip action play on top
+        local key = tostring(node) .. "/" .. tostring(clip) .. (d:find("EquipItem") and "+EquipItem" or "") .. (d:find("LootLow") and d:find("aim_stilts") and "+LowHeldUp" or "")      -- the arms of an equip action play on top
         if key ~= last then last = key; print("NODE " .. tick .. " t=" .. getTimestampMs() .. " " .. key) end
         if tick >= left then Events.OnPlayerUpdate.Remove(sample) end
     end
@@ -491,7 +491,7 @@ end
 -- smokecancel: stop whatever the rider is doing, as Esc or a step does
 commands.smokecancel = function(p, a) ISTimedActionQueue.clear(p); return true, "cancelled" end
 
--- smokefiddle|seconds|Type: an action that moves the arms for so long, whatever happens, and then shows that item in the left hand (none: nothing)
+-- smokefiddle|seconds|Type|action: an action that moves the arms for so long, whatever happens, and then shows that item in the left hand (none: nothing); it passes for that action of the game
 commands.smokefiddle = function(p, a)
     SmokeFiddle = SmokeFiddle or ISBaseTimedAction:derive("SmokeFiddle")
     function SmokeFiddle:isValid() return true end
@@ -510,6 +510,7 @@ commands.smokefiddle = function(p, a)
         Events.OnTick.Add(over)
     end
     local action = ISBaseTimedAction.new(SmokeFiddle, p)
+    action.Type = a.c or action.Type
     action.prop, action.maxTime, action.stopOnWalk, action.stopOnRun, action.stopOnAim = a.b and p:getInventory():getFirstTypeRecurse(a.b), 100000, false, false, false
     ISTimedActionQueue.add(action)
     return true, "hands busy"

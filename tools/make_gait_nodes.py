@@ -107,6 +107,10 @@ write("idle", "getup_stilts", "Bob_GetUp_Front", {"StiltsActive": False, "Stilts
 for name, clip, moving, other in (("aim_stilts", "Bob_StiltsIdle", False, "strafe_stilts"), ("strafe_stilts", "Bob_StiltsWalk", True, "aim_stilts")):
     write("maskingleft", name, clip, {"StiltsActive": True, "LeftHandMask": "stilts", "isMoving": moving}, RIDE, 0.01, blends={other: 0.25}, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
 
+# The game's own looting nodes take the whole body and the height, over that layer: these are the same clips without that. Low places are left to the game.
+for name, clip, position, priority in (("loot_stilts", "Bob_IdleLooting_Mid", ("STRNEQ", "Low"), RIDE), ("loothigh_stilts", "Bob_IdleLooting_High", "High", SPECIAL)):
+    write("actions", name, clip, {"StiltsActive": True, "PerformingAction": "Loot", "LootPosition": position}, priority, 0.20, speed=0.8)
+
 # Stilts stride over a low fence. The engine waits for the variables these events set, the same ones the game's own climbing nodes set.
 write("climbfence", "over_stilts_start", "Bob_StiltsOverStart", {"StiltsActive": True, "ClimbFenceStarted": False}, SPECIAL, 0.05, once=True,
       events=[("VaultOverStarted", "Start", ""), ("SetVariable", "End", "ClimbFenceStarted=true")])
