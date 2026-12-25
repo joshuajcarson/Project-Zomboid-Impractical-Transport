@@ -625,9 +625,8 @@ commands.smokerack = function(p, a)
     return true, gun:getType()
 end
 
--- smokemask|value: what the engine plays on the left hand's layer (LeftHandMask), after setting it to value if there is one ("none": nothing)
+-- smokemask: what the engine plays on the left hand's layer (LeftHandMask)
 commands.smokemask = function(p, a)
-    if a and a.a then p:setVariable("LeftHandMask", a.a == "none" and "" or a.a) end
     return true, p:getVariableString("LeftHandMask")
 end
 

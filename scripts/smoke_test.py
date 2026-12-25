@@ -257,9 +257,12 @@ def check_one_ride():
 
 def check_stilts(walking):
     """Up from the ground, walk, and down again to the ground, the way a player puts them on and takes them off."""
-    game.bot("smokenode", 9000); start = len(game.log())
+    game.bot("smokenode", 12000); start = len(game.log())
     with game.riding("Stilts"):
         expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
+        game.put_away("Stilts"); start = len(game.log()); game.bot("smokewear", "Stilts"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(6); climb = game.log()[start:]
+        times = [(node, int(t)) for t, node in re.findall(r"NODE \d+ t=(\d+) (\S+?)/", climb)]; up = [after - t for (node, t), (_, after) in zip(times, times[1:]) if node == "mount_stilts"]
+        "SMOKEBUSY done" in climb and up and max(up) > 2500 or fail(f"something ordered on the way up on the stilts does not wait for it, the rider jumps to full height: {up} ms")
         ride_speed("Stilts", walking, 0.7)
         time.sleep(1); game.bot("smokemask") == "stilts" or fail("the legs are not held up before the aim: the rider dips when it starts")
         game.bot("smokeface", 0, 5); time.sleep(2); game.bot("smokeface", 0, -5); time.sleep(0.2); turned = game.bot("smokewhere"); time.sleep(2)
@@ -277,7 +280,12 @@ def check_stilts(walking):
         "Node: TransferItemOnSelf" in stowed and "Node: aim_stilts" in stowed or fail(f"moving something into the bag puts the rider on the ground: {stowed}")
         game.chat("/removeitem Base.Hammer 0"); time.sleep(1)
         game.bot("smokefiddle", 2, "none", "ISInventoryTransferAction"); time.sleep(0.6); looting = game.bot("smokewhere"); time.sleep(3)
+        game.bot("smokefiddle", 2, "none", "ISInventoryTransferAction"); game.bot("smokeset", "LootPosition", "High"); time.sleep(0.6); high = game.bot("smokewhere"); time.sleep(3); game.bot("smokeset", "LootPosition")
+        "Node: loothigh_stilts" in high or fail(f"looting a high shelf puts the rider on the ground: {high}")
         "Node: loot_stilts" in looting and "Node: aim_stilts" in looting or fail(f"looting at standing height puts the rider on the ground: {looting}")
+        game.chat(f'/additem "{game.USER}" Base.Trousers_Black'); time.sleep(2); game.bot("smokewear", "Trousers_Black"); time.sleep(0.8); dressed = game.bot("smokewhere"); time.sleep(4)
+        "Node: WearClothingLegs" in dressed and "aim_stilts" not in dressed or fail(f"putting trousers on does not step off the stilts: {dressed}")
+        game.chat("/removeitem Base.Trousers_Black 0"); time.sleep(1); game.dress()
         game.chat(f'/additem "{game.USER}" Base.HandTorch'); time.sleep(2); game.bot("smokeequipaction", "HandTorch", "left"); time.sleep(4); torch = game.bot("smokemask")
         torch not in ("", "stilts") or fail("the arm does not hold a torch on stilts")
         with game.aiming():
