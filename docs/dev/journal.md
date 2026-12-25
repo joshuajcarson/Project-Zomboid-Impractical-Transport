@@ -293,3 +293,7 @@ What is ordered while climbing up on the stilts, when they were put on or after 
 ## A review that failed twice no longer waits for the owner (2026-12-25)
 
 The owner's decision, after #108: its two failed rounds were fixed and passed by the same reviewer, so the wait added nothing. A failed review still blocks the merge until that kind of reviewer passes the change. What waits instead, also the owner's decision: a change against something the owner has said, one that weakens the checks, and reviews that are stuck (`CONTRIBUTING.md`).
+
+## The game's sounds beside ours (2026-12-25)
+
+Asked for by the owner: the UX director compares sounds too, with loudness and frequency. `compare_sounds.py` loads the game's own `fmodstudio.dll` and sound banks and lets it write to a file, so nothing is recorded, unpacked or downloaded. First result: our rides are 5 to 18 dB louder than the footsteps they replace. Traps: loading a sound writes blocks of its own, so cut by FMOD's clock, not by counting updates; footsteps make their noise for zombies only now and then, so counting `OnWorldSound` finds half to two thirds of them. The rhythm comes from the clips and was right within 3 % in the game (walking 187 steps a minute, pogo stick 75). Not modelled: distance, walls, rain; zoomed out, the game's footsteps lose another 6 dB. The .wav files hold the game's sounds: never commit or publish them.
