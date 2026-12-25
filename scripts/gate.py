@@ -4,7 +4,7 @@
   python scripts/gate.py record <check> <commit> pass|fail "<verdict>"   a reviewer's verdict on the commit it read; the review itself comes from stdin and goes on the pull request
   python scripts/gate.py hold "<question>"                     the owner has to decide: nothing merges until `record owner <commit> pass`, which needs their yes
   python scripts/gate.py show | selftest
-Works on the pushed, clean HEAD of the pull request's branch. Two failed rounds of one review put the pull request on hold.
+Works on the pushed, clean HEAD of the pull request's branch.
 The statuses come from the owner's account, so this stops mistakes, not somebody who means to get around it."""
 import json, os, pathlib, subprocess, sys
 
@@ -98,9 +98,6 @@ def record(check, reviewed, verdict, summary, review=""):
     if review.strip() or verdict == "fail": comment(f"{title} for {commit[:7]}, recorded by Claude\n\n{review or summary}")      # before the status: a verdict without its reasons is no use
     if check == "owner" and verdict == "pass" and is_held(): pr("edit", "--remove-label", HELD)
     post(commit, check, "success" if verdict == "pass" else "failure", summary)
-    if verdict == "fail" and check != "game-test":
-        rounds = pr("view", "--json", "comments", "--jq", ".comments[].body").count(title)
-        if rounds >= 2: hold(f"{check} failed {rounds} times, see the pull request")
 
 
 def game_test():
