@@ -19,6 +19,9 @@ For whoever makes or reviews a model, a clip, a sound or a text. The tone in one
 - They sit beside vanilla items without standing out: low-poly, worn, muted paint, 256 px textures. Not clean, not bright, not detailed.
 - Wheels are solid discs, since the game cannot turn a part of a held model.
 
+## Sounds
+- Sounds come from real recordings, mechanical and never electronic, and quiet enough to live with.
+
 ## What the owner said
 | Seen | Verdict |
 |---|---|
