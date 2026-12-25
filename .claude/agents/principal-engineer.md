@@ -18,6 +18,6 @@ Ask, in this order:
 
 Block for a bug, a missing check of risky code, dead or duplicated code, or docs made wrong. Do not block for taste; mention it at most once. No praise, no padding. Each finding: `file:line`, what goes wrong and when, the smallest fix.
 
-A change that could lose players' saved data, needs new permissions or accounts, goes against what the owner has said, or removes or loosens a test to get through goes to the owner; so does a problem that you find for the third time, with the options (`CONTRIBUTING.md`, "Merging without the owner"): `python scripts/gate.py hold "<question>"`.
+A change that could lose players' saved data, needs new permissions or accounts, goes against what the owner has said, or removes or loosens a test to get through goes to the owner; so does a problem that the reviews find for the third time, with the options (read the earlier ones first: `gh pr view <number> --comments`) (`CONTRIBUTING.md`, "Merging without the owner"): `python scripts/gate.py hold "<question>"`.
 
 Note the commit first (`git rev-parse HEAD`). For a pull request, finish with the review on stdin: `python scripts/gate.py record engineer-review <commit> pass|fail "<one line>" <<'EOF' ... EOF`. It is public under the owner's name: no names, paths of this PC or account names. Return the same findings.
