@@ -189,15 +189,23 @@ local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
 -- With a ride on the feet the hands are free for a gun, and it must stay ridden: a shotgun is racked after every shot.
 local GUN = { ISRackFirearm = true, ISReloadWeaponAction = true, ISInsertMagazine = true, ISEjectMagazine = true, ISUnloadBulletsFromFirearm = true,
     ISLoadBulletsInMagazine = true, ISUnloadBulletsFromMagazine = true }
+-- On stilts also what the game does standing upright: updateAim keeps the legs up. Not what bends down, nor a ride on its way on or off.
+local UPRIGHT = { ISInventoryTransferAction = true, ISEquipWeaponAction = true, ISUnequipAction = true, ISWearClothing = true, ISAttachItemHotbar = true, ISDetachItemHotbar = true }
+local BENDS = { Low = true, Feet = true, Legs = true }
 local MEANWHILE = { ISReadABook = true, ISEatFoodAction = true, ISDrinkFluidAction = true }
 local function currentAction(player)
     local ok, queue = pcall(function() return ISTimedActionQueue.getTimedActionQueue(player).queue end)
     return ok and queue[1] or {}
 end
-local function isBusy(player)
+local function isUpright(player, profile)
     local action = currentAction(player)
+    return profile ~= nil and profile.tall == true and UPRIGHT[action.Type] == true and not (action.item and PROFILES[action.item:getFullType()])
+        and not BENDS[player:getVariableString(action.Type == "ISInventoryTransferAction" and "LootPosition" or "WearClothingLocation")]
+end
+local function isBusy(player)
+    local action, profile = currentAction(player), ImpracticalTransport.getProfile(player)
     return action.Type ~= nil and not WALKING[action.Type] and not MEANWHILE[action.Type] and not action.ipRefused
-        and not (GUN[action.Type] and (ImpracticalTransport.getProfile(player) or {}).worn)
+        and not (GUN[action.Type] and profile and profile.worn) and not isUpright(player, profile)
 end
 local function isDistracted(player) return MEANWHILE[currentAction(player).Type] == true end
 
@@ -404,7 +412,8 @@ end
 local AIM_ENDS_SECONDS, STILL_SECONDS = 0.4, 0.45
 local function updateAim(player, rider, onStilts)
     local now, mask = getTimestampMs(), player:getVariableString(HAND_MASK)
-    if player:isAiming() then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
+    if not onStilts then rider.aimUntil = nil end      -- an action that bends down says so a moment late: nothing of it may be left when it ends
+    if player:isAiming() or onStilts and not rider.mountUntil and isUpright(player, ImpracticalTransport.getProfile(player)) then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
     -- Standing still they are on it already: the engine lowers the rider before we hear of the aim. Not before the idle clip has blended in, or the legs jump;
     -- not while turning on the spot, whose clip the engine does not play with this layer on; not with a bag in the hand.
     if not onStilts or player:isPlayerMoving() or player:isTurning() or rider.mountUntil or player:getActionStateName():lower() ~= "idle" then rider.stirredAt = now end
