@@ -6,6 +6,7 @@ This is an unofficial fan mod. It is not made, endorsed or supported by The Indi
 
 What is ours and what is not
 - **Ours (MIT, see LICENSE):** the Lua, the Blender and Python tools, the models built from primitives (pogo stick, tricycle, unicycle, roller skates, stilts), their textures and icons, and the animation poses we author.
+- **Recordings by others, free to use (not covered by our MIT licence):** every sound (`media/sound/*.wav`) is cut from a recording on freesound.org. Five are CC0; the pogo stick is CC BY 4.0 by CGEffex, who must be named wherever it goes. All of them, with links and what we changed: [CREDITS.txt](Contents/mods/ImpracticalTransport/42/media/sound/CREDITS.txt), which ships inside the mod.
 - **Derived from Project Zomboid (not covered by our MIT licence; The Indie Stone's rights apply):** every generated animation clip (`anims_X/Bob/*.X`) and the two worn models (`models_X/ImpracticalTransport/RollerSkates.X` and `Stilts.X`) carries the survivor skeleton: the bone names, bone hierarchy and bind-pose offsets, copied by `tools/blender/clipio.py` from the game's own `MaleBody.x`. The engine needs them to load the file. That is the only game data in the repository. No game art, textures, models, audio or code are included, and nothing from another mod.
 
 Why this is allowed (checked 2026-11-01)

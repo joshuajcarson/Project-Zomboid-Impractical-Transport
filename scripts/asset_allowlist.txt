@@ -17,7 +17,8 @@ Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_models.
 # tools/make_preview.py
 preview.png
 Contents/mods/ImpracticalTransport/42/poster.png
-# tools/make_sounds.py
+# tools/make_sounds.py, cut from open recordings: who made them is in CREDITS.txt
+Contents/mods/ImpracticalTransport/42/media/sound/CREDITS.txt
 Contents/mods/ImpracticalTransport/42/media/sound/pogo_bounce_*.wav
 Contents/mods/ImpracticalTransport/42/media/sound/trike_squeak_*.wav
 Contents/mods/ImpracticalTransport/42/media/sound/uni_creak_*.wav
