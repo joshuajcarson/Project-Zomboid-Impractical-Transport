@@ -29,7 +29,7 @@ module Base
         clip { file = media/sound/uni_creak_3.wav, distanceMin = 3, distanceMax = 18, volume = 0.25, }
         clip { file = media/sound/uni_creak_4.wav, distanceMin = 3, distanceMax = 18, volume = 0.25, }
     }
-    /* One push of the skates. */
+    /* One push of the skates, or a stretch of gliding. */
     sound ImpracticalTransportSkateRoll
     {
         category = Player,

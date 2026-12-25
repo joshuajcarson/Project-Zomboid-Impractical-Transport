@@ -143,7 +143,7 @@ def check_streak():
         return int(told[1]), told[2]
     with game.riding("RollerSkates"):
         game.bot("smokestumble"); time.sleep(8)      # a clean start
-        begun = time.time(); game.walk(16); time.sleep(14); lasted = time.time() - begun; start = len(game.log()); seconds, _ = fall()
+        begun = time.time(); game.walk(16); time.sleep(14); lasted = time.time() - begun; game.bot("smokenode", 600); start = len(game.log()); seconds, _ = fall()
         expect_log(start, "fall_skates/Bob_SkatesFall", "the skates' fall clip never played")
         game.stop(); game.walk(-16); time.sleep(12); again, best = fall(); game.stop()
     kept = game.server("lua", "return tostring(getOnlinePlayers():get(0):getModData().ImpracticalTransportBest.Skates)")["msg"]
@@ -179,7 +179,7 @@ def check_sounds():
     8 <= squeaks <= 12 or fail("the tricycle does not squeak once per turn of the pedals")
     for _ in range(3):
         steps = heard("RollerSkates", 3); any(coast for _, coast in steps) or fail("the skates are silent while they glide")
-        min(b - a for (a, _), (b, _) in zip(steps, steps[1:])) >= 190 or fail("two steps of the skates sound on top of each other")
+        len(steps) > 1 and min(b - a for (a, _), (b, _) in zip(steps, steps[1:])) >= 190 or fail("two steps of the skates sound on top of each other")
 
 def check_swap():
     """Equipping one transport over another: nothing of the first may keep playing."""
