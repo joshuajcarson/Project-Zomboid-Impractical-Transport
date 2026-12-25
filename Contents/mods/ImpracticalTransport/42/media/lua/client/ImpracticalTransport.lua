@@ -184,8 +184,8 @@ end
 ImpracticalTransport.isDown = isDown
 
 -- While a timed action such as unequip, drop or place runs, step off the transport's nodes so the action's own animation can finish.
--- Walking actions (click-to-move) don't count: they are plain movement. Nor does what a rider can do on the move, but it distracts.
-local WALKING = { ISWalkToTimedAction = true, ISWalkToTimedActionF = true, ISPathFindAction = true }
+-- Walking actions (click-to-move) don't count: they are plain movement. Nor does waiting to be up from a seat, which the game puts before what a menu or a click orders. Nor what a rider can do on the move, but it distracts.
+local WALKING = { ISWalkToTimedAction = true, ISWalkToTimedActionF = true, ISPathFindAction = true, ISWaitWhileGettingUp = true }
 ImpracticalTransport.WALKING = WALKING
 -- With a ride on the feet the hands are free for a gun, and it must stay ridden: a shotgun is racked after every shot.
 local GUN = { ISRackFirearm = true, ISReloadWeaponAction = true, ISInsertMagazine = true, ISEjectMagazine = true, ISUnloadBulletsFromFirearm = true,
@@ -530,7 +530,7 @@ function ImpracticalTransport.isMounted(player)
     return rider.riding == true or rider.mountUntil ~= nil
 end
 
--- On the way up on the stilts, when they were put on or after a fall: every other clip would end that.
+-- On the way up on the stilts, when they were put on, after a fall or after sitting: every other clip would end that.
 function ImpracticalTransport.isClimbingUp(player)
     local rider, profile = riderOf(player), ImpracticalTransport.getProfile(player)
     return profile ~= nil and profile.tall == true and (rider.riding == true and rider.mountUntil ~= nil or isDown(player) and rider.sent.RideGetUp == profile.name)

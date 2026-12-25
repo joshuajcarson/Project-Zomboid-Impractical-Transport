@@ -4,7 +4,7 @@ Working notes moved out of the README (milestone history, resume notes, human te
 
 ## A glide onto faster ground, and up from a chair on stilts (2026-12-25, branch `claude/glide-and-stilts`, #109, #122, #123)
 - **A glide that came from dirt onto a road sped up again** (1.65 tiles instead of 0.70): the faster clip started from its beginning. A glide keeps the clip it began with; only ground that stops the wheels (sand, snow, water) changes it.
-- **After sitting on a chair, a bed or the ground, a rider on stilts clambers up.** The game's own way up ends with the feet on the floor, and from there they were at full height at once. The mount is set while they still get up, so that no picture of the tall pose comes in between; its time counts from the end of the get-up.
+- **After sitting on a chair, a bed or the ground, a rider on stilts clambers up.** The game's own way up ends with the feet on the floor, and from there they were at full height at once. The mount is set while they still get up, so that no picture of the tall pose comes in between; its time counts from the end of the get-up. A click on a door or a menu entry gets a seated player up through the action `ISWaitWhileGettingUp`, which must not count as busy, or it ends the climb.
 - **Sent to a chair during the climb,** the rider stood on the ground for a moment: the engine is in the state `strafe` then, which had no mount node.
 - **Left as it is:** on the last step to a chair the rider stands on the ground for about 0.4 s, then on the stilts, then sits.
 - **No live check for the second shove** (#122): positions come too seldom. `check_repo.py` fails if a glide's node loops.

@@ -50,9 +50,10 @@ commands.smokestumble = function(p, a)
     return true, "stumbled"
 end
 
--- smokesit|1 or 0: sit down on the ground, as the player's menu does, or get up again
+-- smokesit|1, 0 or then: sit down on the ground, as the player's menu does, get up again, or get up for an action as after a click on a door
 commands.smokesit = function(p, a)
-    if a and a.a == "0" then p:setVariable("forceGetUp", true) else p:reportEvent("EventSitOnGround") end
+    if a and a.a == "then" then ISTimedActionQueue.add(ISWaitWhileGettingUp:new(p))
+    elseif a and a.a == "0" then p:setVariable("forceGetUp", true) else p:reportEvent("EventSitOnGround") end
     return true, "sitting " .. tostring(a and a.a)
 end
 
