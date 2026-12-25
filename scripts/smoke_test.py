@@ -180,6 +180,12 @@ def check_sounds():
     for _ in range(3):
         steps = heard("RollerSkates", 3); any(coast for _, coast in steps) or fail("the skates are silent while they glide")
         len(steps) > 1 and min(b - a for (a, _), (b, _) in zip(steps, steps[1:])) >= 190 or fail("two steps of the skates sound on top of each other")
+    with game.riding("Stilts"):
+        game.walk(16); time.sleep(2); start = len(game.log())
+        for ground in ("sand", "road_") * 4: game.bot("smokeground", ground); time.sleep(1.8)
+        game.bot("smokeground", "off"); game.stop(); taps = [int(ms) for ms in re.findall(r"HEAR (\d+)", game.log()[start:])]
+    gaps = [b - a for a, b in zip(taps, taps[1:])]; print(f"stilts, on changing ground: {len(taps)} taps, {min(gaps, default=0)} to {max(gaps, default=0)} ms apart")
+    len(taps) > 10 and min(gaps) >= 440 or fail("a stilt taps twice when the ground changes")
 
 def check_swap():
     """Equipping one transport over another: nothing of the first may keep playing."""
@@ -340,10 +346,11 @@ def check_push():
     speeds = {}      # every log line ends in a full stop: with it, a clip's name is the whole name
     game.teleport("dirt_field")
     with game.riding("Tricycle"):
-        game.bot("smokenode", 6000)
+        game.bot("smokenode", 6000); game.bot("smokehear")
         for gait, clip in (("walk", "Bob_TrikePushed"), ("Run", "Bob_TrikePushedRun")):
             start = len(game.log()); game.bot("smokeset", "TrikePushed", gait); time.sleep(1); speeds[gait] = game.speed(3); game.bot("smokeset", "TrikePushed")
             expect_log(start, f"pushed_trike_{gait.lower()}/{clip}.", f"the rider's clip for a {gait} push never played")
+            2 <= game.log()[start:].count("HEAR ") or fail("a pushed tricycle does not squeak")
     print(f"pushed tricycle: walk {speeds['walk']:.2f}, run {speeds['Run']:.2f} tiles/s")
     1.2 < speeds["walk"] < speeds["Run"] * 0.9 or fail("a pushed tricycle does not roll as fast as its friend walks and runs")
     game.teleport("dirt_field"); game.bot("smokenode", 6000)
@@ -428,6 +435,13 @@ def check_sprint_keys():
             game.teleport("dirt_field")
     print(f"real keys: run {speeds['Run']:.2f}, sprint {speeds['Sprint']:.2f} tiles/s")
     speeds["Sprint"] > speeds["Run"] * 1.1 or fail("holding the sprint key is not clearly faster than run")
+    game.bot("smokecalm", 1)
+    with game.riding("RollerSkates"):
+        for key in (game.RUN, game.SPRINT):
+            shoot.raise_window(); start = len(game.log())
+            with game.keys(key, game.W): time.sleep(3)
+            time.sleep(2); expect_log(start, "coast run", "a skater who ran glides on only as far as after a walk"); game.teleport("dirt_field")
+    game.bot("smokecalm", 0)
 
 def stage_play():
     if "--lose" in sys.argv:

@@ -151,5 +151,5 @@ To settle before the page goes public:
 - **Paces:** measured again on 2026-12-23 with the real W key in the parking lot, every reading within 0.01: on foot 2.19 tiles a second, skates 2.00, with a full but not overweight pack. So the skates just about keep up; an overweight walker does 1.82. The other rides' paces are no longer on the page.
 - **Single player** has never been checked, by the journal. The page does not promise it, but most readers will assume it.
 - **Beside other mods** was last run before later changes to the skater's arms, the falls and the push. Run it again with `PZ_EXTRA_MODS`.
-- **Sounds** have not been heard by anybody (queue R1, R2), so the text says who hears them, never what they sound like.
+- **Sounds** have been heard by the owner in files, not in the game (queue R1, R30 to R34), so the text says who hears them, never what they sound like.
 - **Two PCs** have not been tried, only two players on one.

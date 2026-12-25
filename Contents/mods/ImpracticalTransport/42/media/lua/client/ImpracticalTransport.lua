@@ -608,14 +608,15 @@ end
 -- Skates do not stop at once: when the rider stops moving the coast clip carries them on for a moment, or the stop ends in a fall.
 local function updateCoast(player, rider, profile)
     local now, moving = getTimestampMs(), player:isPlayerMoving()
+    if moving and (player:isRunning() or player:isSprinting()) then rider.ranAt = now end
     if rider.coastUntil and (moving or now > rider.coastUntil) then
         local from = rider.coastFrom
         log("coast distance %.2f tiles", math.sqrt((player:getX() - from.x) ^ 2 + (player:getY() - from.y) ^ 2))
         rider.coastUntil = nil
         set(player, profile.name .. "Coast", false)
     elseif rider.wasMoving and not moving and not isDown(player) then
-        local gait = player:isRunning() and "run" or "walk"
-        local fallChance = profile.stopFall[gait] * (2 - player:getStats():get(CharacterStat.ENDURANCE)) * groundUnder(player, profile).stumble
+        local gait = now - (rider.ranAt or 0) < 300 and "run" or "walk"      -- the game forgets that they ran as soon as the keys are up
+        local fallChance = profile.stopFall[player:isRunning() and "run" or "walk"] * (2 - player:getStats():get(CharacterStat.ENDURANCE)) * groundUnder(player, profile).stumble
         if not ImpracticalTransport.calm and accident(fallChance) then
             ImpracticalTransport.stumble(player, profile)
         else
