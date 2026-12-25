@@ -128,7 +128,9 @@ def expected():
 
 @contextlib.contextmanager
 def keys(*scancodes):
-    """Holds real keys; the game window has to be in front (shoot.raise_window)."""
+    """Holds real keys, with the game window in front."""
+    import shoot
+    shoot.raise_window()
     press = lambda scan, up: ctypes.windll.user32.keybd_event(0, scan, 8 | (2 if up else 0), 0)      # KEYEVENTF_SCANCODE, KEYEVENTF_KEYUP
     try:
         for scan in scancodes: press(scan, False)

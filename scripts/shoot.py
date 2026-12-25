@@ -23,9 +23,10 @@ def to_front(h):
 
 
 def raise_window():
-    h = window()
-    if u.GetForegroundWindow() != h: to_front(h); time.sleep(1.5)
-    return h
+    """Windows can refuse this for some minutes after somebody used another program. Then wait: a key pressed now would go to that program."""
+    h, deadline = window(), time.time() + 300
+    while u.GetForegroundWindow() != h and time.time() < deadline: to_front(h); time.sleep(1.5)
+    return h if u.GetForegroundWindow() == h else sys.exit("FAIL another window stays in front of the game: leave the PC alone during the test")
 
 
 @contextlib.contextmanager
