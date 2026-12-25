@@ -1,6 +1,6 @@
 # Workshop page: draft for the public release (#27)
 
-Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). Publishing it still needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
+Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). The thanks for the sounds came on 2026-12-25, at the owner's request; its wording is not theirs yet. Publishing it still needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
 
 ## Title
 **`[B42/MP] Impractical Transport`**: the name stays, and players look for the build and "MP" in the title. At most 128 bytes. It was on the draft the owner approved.
@@ -66,6 +66,8 @@ Tested together with [url=https://steamcommunity.com/sharedfiles/filedetails/?id
 
 [hr][/hr]
 Free, non-commercial fan mod. Source and issues: https://github.com/joshuajcarson/Project-Zomboid-Impractical-Transport
+
+Every ride sounds like the real thing, or like a chair, thanks to the people who recorded one and gave it away on freesound.org: [url=https://freesound.org/s/94181/]CGEffex[/url] (pogo stick, [url=https://creativecommons.org/licenses/by/4.0/]CC BY 4.0[/url], cut and adjusted), [url=https://freesound.org/s/540467/]wjoojoo[/url] (tricycle), [url=https://freesound.org/s/188039/]AntumDeluge[/url] (horn), [url=https://freesound.org/s/141462/]ItsFunnyInc[/url] (roller skates), [url=https://freesound.org/s/739192/]MaddieCooper[/url] (a cane, for the stilts) and [url=https://freesound.org/s/276473/]unkleceeg[/url] (the chair, for the unicycle).
 
 Thanks to The Indie Stone for creating Project Zomboid (https://projectzomboid.com/), which made this possible. This is an unofficial fan production for non-commercial purposes made under the Indie Stone Terms (https://projectzomboid.com/blog/support/terms-conditions/)
 

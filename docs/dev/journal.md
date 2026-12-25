@@ -4,7 +4,7 @@ Working notes moved out of the README (milestone history, resume notes, human te
 
 ## Real recordings for the sounds (2026-12-25, branch `claude/real-sounds`, #118)
 The owner heard the made-up sounds: right in loudness and rhythm, but too electronic for things that are purely mechanical. They picked one recording per sound from a file that played each at our rhythm.
-- **The rule "only original audio" is gone for open recordings:** CC0 or CC BY, as they are with credit, or as a model for our own where they do not fit the game. Read the license on the recording's own page; every one gets a line in `CREDITS.txt`, CC0 too. The pogo stick (CC BY) must be named; `CREDITS.txt` ships with the mod, a line on the Workshop page would be kinder (the owner decides).
+- **The rule "only original audio" is gone for open recordings:** CC0 or CC BY, as they are with credit, or as a model for our own where they do not fit the game. Read the license on the recording's own page; every one gets a line in `CREDITS.txt`, CC0 too. The pogo stick (CC BY) must be named; `CREDITS.txt` ships with the mod, the draft of the Workshop page thanks all six.
 - **Loudness as the ear hears it, not raw level:** at the same raw level the real pogo stick's rattle is heard 9 dB louder than the old thud. `compare_sounds.py` weighs it; the rides stand where the owner liked them, the pogo stick 4 dB lower at its loudest and the same on average.
 - **To change one:** the runners-up with the seconds to cut are in #118; put the preview in a folder, change its line in `tools/make_sounds.py`, run it, set the volume in the sound script, change the credit.
 - The recordings are 128 kbit/s previews; the originals need a Freesound login.
