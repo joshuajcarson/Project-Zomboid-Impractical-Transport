@@ -25,7 +25,8 @@ def to_front(h):
 def raise_window():
     """Windows can refuse this for some minutes after somebody used another program. Then wait: a key pressed now would go to that program."""
     h, deadline = window(), time.time() + 300
-    while u.GetForegroundWindow() != h and time.time() < deadline: to_front(h); time.sleep(1.5)
+    if u.GetForegroundWindow() != h: to_front(h); time.sleep(1.5)      # its tap of Alt only once: it lands in their program
+    while u.GetForegroundWindow() != h and time.time() < deadline: u.SetForegroundWindow(h); time.sleep(1.5)
     return h if u.GetForegroundWindow() == h else sys.exit("FAIL another window stays in front of the game: leave the PC alone during the test")
 
 
