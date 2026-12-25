@@ -361,7 +361,7 @@ commands.smokenode = function(p, a)
         tick = tick + 1
         local d = tostring(player:getAnimationDebug())
         local node, clip = d:match("Node: (%S+)"), d:match("Anim: (%S+)")
-        local key = tostring(node) .. "/" .. tostring(clip) .. (d:find("EquipItem") and "+EquipItem" or "")      -- the arms of an equip action play on top
+        local key = tostring(node) .. "/" .. tostring(clip) .. (d:find("EquipItem") and "+EquipItem" or "") .. (d:find("LootLow") and d:find("aim_stilts") and "+LowHeldUp" or "")      -- the arms of an equip action play on top
         if key ~= last then last = key; print("NODE " .. tick .. " t=" .. getTimestampMs() .. " " .. key) end
         if tick >= left then Events.OnPlayerUpdate.Remove(sample) end
     end

@@ -200,7 +200,8 @@ end
 local function isUpright(player, profile)
     local action = currentAction(player)
     return profile ~= nil and profile.tall == true and UPRIGHT[action.Type] == true and not (action.item and PROFILES[action.item:getFullType()])
-        and not BENDS[player:getVariableString(action.Type == "ISInventoryTransferAction" and "LootPosition" or "WearClothingLocation")]
+        and not BENDS[player:getVariableString("WearClothingLocation")]
+        and not (player:getVariableString("PerformingAction") == "Loot" and BENDS[player:getVariableString("LootPosition")])      -- many of the game's actions leave that one behind
 end
 local function isBusy(player)
     local action, profile = currentAction(player), ImpracticalTransport.getProfile(player)

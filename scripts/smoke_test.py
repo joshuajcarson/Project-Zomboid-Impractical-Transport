@@ -265,10 +265,17 @@ def check_stilts(walking):
         game.bot("smokeface", 0, 5); time.sleep(2); game.bot("smokeface", 0, -5); time.sleep(0.2); turned = game.bot("smokewhere"); time.sleep(2)
         "Node: turn_stilts" in turned and "aim_stilts" not in turned or fail(f"turning on the spot on stilts plays no turning clip, or the legs stand still in it: {turned}")
         game.chat(f'/additem "{game.USER}" Base.Shotgun'); time.sleep(2); game.bot("smokeequipaction", "Shotgun"); time.sleep(0.4); drawn = game.bot("smokewhere"); time.sleep(4)
-        "Node: aim_stilts" in drawn or fail(f"taking a gun in hand puts the rider on the ground: {drawn}")
+        "Node: EquipItem" in drawn and "Node: aim_stilts" in drawn or fail(f"taking a gun in hand puts the rider on the ground: {drawn}")
         with game.aiming(): game.bot("smokerack"); time.sleep(0.3); racked = game.bot("smokewhere")
         "Rack" in racked and "Node: aim_stilts" in racked or fail(f"racking a shotgun puts the rider on the ground: {racked}")
         game.bot("smokeunequipaction"); time.sleep(4); game.chat("/removeitem Base.Shotgun 0"); time.sleep(1)
+        game.chat(f'/additem "{game.USER}" Base.Hammer'); time.sleep(2); start = len(game.log()); game.bot("smokefloor", "Hammer"); time.sleep(3); dropped = game.log()[start:]
+        dropped.count("+LowHeldUp") < 2 or fail("the rider is lifted onto the stilts in the middle of laying something down")
+        game.bot("smokefloor"); time.sleep(0.8); low = game.bot("smokewhere"); time.sleep(4)
+        "Node: LootLow" in low and "aim_stilts" not in low or fail(f"picking something up from the ground does not step off the stilts: {low}")
+        game.bot("smokeset", "LootPosition", "Low"); game.bot("smokestow", "Hammer"); time.sleep(0.8); stowed = game.bot("smokewhere"); time.sleep(4); game.bot("smokeset", "LootPosition"); game.bot("smokestow", "Hammer"); time.sleep(5)
+        "Node: TransferItemOnSelf" in stowed and "Node: aim_stilts" in stowed or fail(f"moving something into the bag puts the rider on the ground: {stowed}")
+        game.chat("/removeitem Base.Hammer 0"); time.sleep(1)
         game.bot("smokemask", "holdingbagleft")
         with game.aiming():
             aimed = game.bot("smokewhere")
