@@ -185,7 +185,8 @@ ImpracticalTransport.isDown = isDown
 
 -- While a timed action such as unequip, drop or place runs, step off the transport's nodes so the action's own animation can finish.
 -- Walking actions (click-to-move) don't count: they are plain movement. Nor does what a rider can do on the move, but it distracts.
-local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
+local WALKING = { ISWalkToTimedAction = true, ISWalkToTimedActionF = true, ISPathFindAction = true }
+ImpracticalTransport.WALKING = WALKING
 -- With a ride on the feet the hands are free for a gun, and it must stay ridden: a shotgun is racked after every shot.
 local GUN = { ISRackFirearm = true, ISReloadWeaponAction = true, ISInsertMagazine = true, ISEjectMagazine = true, ISUnloadBulletsFromFirearm = true,
     ISLoadBulletsInMagazine = true, ISUnloadBulletsFromMagazine = true }
@@ -416,7 +417,7 @@ local function updateAim(player, rider, onStilts)
     if player:getSecondaryHandItem() ~= rider.handItem then      -- put away or swapped meanwhile: the engine does not tell, with ours in the variable
         rider.handItem, rider.handMask = player:getSecondaryHandItem(), ""
         if mask == "stilts" then      -- and what to do with a bucket it only works out while the variable is empty
-            player:setVariable(HAND_MASK, "")
+            player:setVariable("LeftHandMask", "")      -- not sent: for the others the legs stay up
             mask = player:getVariableString(HAND_MASK)
         end
     end
@@ -528,10 +529,10 @@ function ImpracticalTransport.isMounted(player)
     return rider.riding == true or rider.mountUntil ~= nil
 end
 
--- On the way up on the stilts: every other clip would end that.
+-- On the way up on the stilts, when they were put on or after a fall: every other clip would end that.
 function ImpracticalTransport.isClimbingUp(player)
     local rider, profile = riderOf(player), ImpracticalTransport.getProfile(player)
-    return profile ~= nil and profile.tall == true and rider.riding == true and rider.mountUntil ~= nil
+    return profile ~= nil and profile.tall == true and (rider.riding == true and rider.mountUntil ~= nil or isDown(player) and rider.sent.RideGetUp == profile.name)
 end
 
 -- The actions hide a held ride while their arms move (ImpracticalTransportActions.lua). This is for the moments around it: the arms are still on their way
@@ -584,7 +585,7 @@ local function updateRiding(player, rider, profile)
     local isHeld = profile ~= nil and not profile.worn
     local thrown = isHeld and (isDown(player) or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
     -- Somebody on the ground gets up first: ending the ride in the middle of that would throw them back onto the belly.
-    local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player)) and not rider.lost[profile.name]
+    local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player) and not (rider.putOn and isUpright(player, profile))) and not rider.lost[profile.name]
     if riding ~= rider.riding then
         clearTimed(player, rider)
         setRiding(player, rider, riding)
@@ -793,7 +794,6 @@ Events.OnPlayerUpdate.Add(function(player)
     if not player:isLocalPlayer() then return end
     local rider, profile = riderOf(player), ImpracticalTransport.getProfile(player)
     blockAiming(player, rider, profile ~= nil and not profile.worn)
-    resend(player, rider)
     payEndurance(player, rider)
     if profile then updateClimb(player, rider, profile) end
     local ridden = ImpracticalTransport.getRide(player)
@@ -802,6 +802,7 @@ Events.OnPlayerUpdate.Add(function(player)
     updateFall(player, rider, ridden)
     local isRiding = updateRiding(player, rider, profile)
     updateAim(player, rider, isRiding and profile.tall and not rider.climb)
+    resend(player, rider)      -- after that: it must not send ours over what the engine has just set
     updatePushing(player, rider, isRiding)
     updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil)
     if not isRiding then rider.square = nil; return end

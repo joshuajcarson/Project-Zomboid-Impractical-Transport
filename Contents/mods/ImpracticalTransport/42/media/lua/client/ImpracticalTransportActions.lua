@@ -1,5 +1,5 @@
 -- Timed actions of the game that go differently for a rider: putting a transport away, taking something else in hand, putting clothes on, anything
--- that moves the arms, reading and eating on the move, getting into a car.
+-- that moves the arms, reading and eating on the move, getting into a car. On the way up on the stilts every action waits.
 -- A replaced `new` must keep vanilla's parameter names: a client sends the server the fields of the action that are called like them.
 require "ImpracticalTransport"
 require "TimedActions/ISBaseTimedAction"
@@ -59,7 +59,7 @@ end
 -- every action has a waitToStart of its own. Walking there does not wait.
 local vanillaBegin = ISBaseTimedAction.begin
 function ISBaseTimedAction:begin()
-    if ImpracticalTransport.isClimbingUp(self.character) and self.Type ~= "ISWalkToTimedAction" and self.Type ~= "ISPathFindAction" then
+    if ImpracticalTransport.isClimbingUp(self.character) and not ImpracticalTransport.WALKING[self.Type] then
         self.ipWaits = true
         local vanillaWait = self.waitToStart
         self.waitToStart = function(action)

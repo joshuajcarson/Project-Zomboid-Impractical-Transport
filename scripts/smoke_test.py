@@ -263,6 +263,10 @@ def check_stilts(walking):
         game.put_away("Stilts"); start = len(game.log()); game.bot("smokewear", "Stilts"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(6); climb = game.log()[start:]
         times = [(node, int(t)) for t, node in re.findall(r"NODE \d+ t=(\d+) (\S+?)/", climb)]; up = [after - t for (node, t), (_, after) in zip(times, times[1:]) if node == "mount_stilts"]
         "SMOKEBUSY done" in climb and up and max(up) > 2500 or fail(f"something ordered on the way up on the stilts does not wait for it, the rider jumps to full height: {up} ms")
+        game.put_away("Stilts"); game.chat(f'/additem "{game.USER}" Base.Hammer'); time.sleep(2); start = len(game.log()); game.bot("smokewear", "Stilts"); game.bot("smokeequipaction", "Hammer"); time.sleep(9); climb = game.log()[start:]
+        "+EquipItem" not in climb[climb.find("mount_stilts/"):].split("idle_stilts/")[0] or fail("something queued behind putting the stilts on runs during the climb: the rider jumps to full height")
+        "mount_stilts/" in climb or fail("something queued behind putting the stilts on: nobody clambered up")
+        game.bot("smokeunequipaction"); time.sleep(3); game.chat("/removeitem Base.Hammer 0"); time.sleep(1)
         ride_speed("Stilts", walking, 0.7)
         time.sleep(1); game.bot("smokemask") == "stilts" or fail("the legs are not held up before the aim: the rider dips when it starts")
         game.bot("smokeface", 0, 5); time.sleep(2); game.bot("smokeface", 0, -5); time.sleep(0.2); turned = game.bot("smokewhere"); time.sleep(2)
@@ -286,6 +290,8 @@ def check_stilts(walking):
         game.chat(f'/additem "{game.USER}" Base.Trousers_Black'); time.sleep(2); game.bot("smokewear", "Trousers_Black"); time.sleep(0.8); dressed = game.bot("smokewhere"); time.sleep(4)
         "Node: WearClothingLegs" in dressed and "aim_stilts" not in dressed or fail(f"putting trousers on does not step off the stilts: {dressed}")
         game.chat("/removeitem Base.Trousers_Black 0"); time.sleep(1); game.dress()
+        game.chat(f'/additem "{game.USER}" Base.PaintRed'); time.sleep(2); game.bot("smokeequipaction", "PaintRed", "left"); time.sleep(4); bucket = game.bot("smokemask"); game.bot("smokeunequipaction"); time.sleep(3); game.chat("/removeitem Base.PaintRed 0"); time.sleep(1)
+        bucket not in ("", "stilts") or fail("the arm does not hold a paint can on stilts")
         game.chat(f'/additem "{game.USER}" Base.HandTorch'); time.sleep(2); game.bot("smokeequipaction", "HandTorch", "left"); time.sleep(4); torch = game.bot("smokemask")
         torch not in ("", "stilts") or fail("the arm does not hold a torch on stilts")
         with game.aiming():
@@ -299,9 +305,9 @@ def check_stilts(walking):
         empty == "stilts" and "Torch" not in swapped or fail(f"the arm still holds the torch that was put away: {empty!r}, or swapped for a bat: {swapped!r}")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(8); expect_log(start, "fall_stilts/Bob_FallLanding_HeavyFall", "the stilts' fall clip never played")
         expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a fall the rider floats up to the height of the stilts instead of clambering")
-        start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(6); fallen = game.log()[start:]
+        start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(9); fallen = game.log()[start:]
         "SMOKEBUSY done" in fallen and "clamber_stilts/" in fallen and "onfront/" not in fallen or fail("an action while the rider clambers up throws them back to the ground")
-        game.chat(f'/additem "{game.USER}" Base.Shoes_Black'); start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokewear", "Shoes_Black"); time.sleep(10); shod = game.log()[start:]
+        game.chat(f'/additem "{game.USER}" Base.Shoes_Black'); start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokewear", "Shoes_Black"); time.sleep(12); shod = game.log()[start:]
         "clamber_stilts/" in shod and "onfront/" not in shod or fail("other shoes put on while the rider clambers up throw them back to the ground")
         game.chat("/removeitem Base.Shoes_Black 0"); game.ride("Stilts")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(1.5); game.bot("smokeunwear", "Stilts"); time.sleep(11); taken = game.log()[start:]
