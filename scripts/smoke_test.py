@@ -229,7 +229,7 @@ def check_skates(walking):
         dirt = ride_speed("RollerSkates", walking, 0.97)
         game.server("heal", game.USER); time.sleep(2)
         game.bot("smokenode", 900); start = len(game.log()); game.walk(-12); time.sleep(4); game.stop(); time.sleep(1)
-        expect_log(start, "coast_skates/Bob_SkateCoast", "the skates do not glide on after stopping")
+        expect_log(start, "coast_skates_run/Bob_SkateCoastRun", "the skates do not glide on after stopping")      # the engine calls a bot's walk a run
         game.bot("smokeground", "sand"); stuck = len(game.log()); ride_speed("RollerSkates", walking, 0.3); game.bot("smokeground", "off")
         expect_log(stuck, "clip=Bob_SkateGlideS", "the skater does not struggle on sand")
         game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(6)      # parked cars block the walk
@@ -436,10 +436,10 @@ def check_sprint_keys():
     print(f"real keys: run {speeds['Run']:.2f}, sprint {speeds['Sprint']:.2f} tiles/s")
     speeds["Sprint"] > speeds["Run"] * 1.1 or fail("holding the sprint key is not clearly faster than run")
     with game.riding("RollerSkates"):
-        for key in (game.RUN, game.SPRINT):
+        for keys, glide in (((game.W,), "walk"), ((game.RUN, game.W), "run"), ((game.SPRINT, game.W), "run")):
             shoot.raise_window(); start = len(game.log())
-            with game.keys(key, game.W): time.sleep(3)
-            time.sleep(2); expect_log(start, "coast run", "a skater who ran glides on only as far as after a walk"); game.teleport("dirt_field")
+            with game.keys(*keys): time.sleep(3)
+            time.sleep(2); expect_log(start, f"coast {glide}", f"a skater who stops does not glide on as after a {glide}"); game.teleport("dirt_field")
 
 def stage_play():
     if "--lose" in sys.argv:
