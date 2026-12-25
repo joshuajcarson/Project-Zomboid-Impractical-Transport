@@ -64,7 +64,7 @@ for name, t in TRANSPORTS.items():
         for state in ("turningIdle180", "turningMovement180"): write(state, f"turn_{low}_{side}", f"{t['turn']}180{side}", active | {"targetTwist": twist}, SPECIAL, 0.10, once=True, spin=True)
     write("turning", f"turn_{low}_moving", t["idle"], active | {"isMoving": True}, SPECIAL, 0.10, bones=NOTHING)
     if t.get("held") or t.get("mounts"):
-        for state in ("idle", *STATES):      # also while moving: a rider who holds a movement key, after a fall say, still climbs on first
+        for state in ("idle", *STATES, "strafe"):      # also while moving: a rider who holds a movement key, after a fall say, still climbs on first; the game strafes on the last step to a chair
             write(state, f"mount_{low}", f"Bob_{name}Mount", active | {f"{name}Transition": "mount"}, TRANSITION, 0.20, once=True)
         write("idle", f"dismount_{low}", f"Bob_{name}Dismount", {f"{name}Active": False, f"{name}Transition": "dismount"}, TRANSITION, 0.10, once=True)
     if t.get("held"):

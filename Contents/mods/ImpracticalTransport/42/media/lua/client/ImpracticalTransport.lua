@@ -252,6 +252,7 @@ end
 --   kind: the Name of the last transport, so its anim variables can be cleared after the item is gone
 --   last: the profile of the tick before, false for none; putOn: a worn ride was put on and its mount clip is still to come
 --   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
+--   sat: on stilts they sit or lie down, or are getting up from that
 --   owed: endurance the ride has cost since the server was last told
 --   streak: seconds of riding since the last fall
 --   pushing: the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
@@ -575,6 +576,19 @@ Events.OnTick.Add(function()
     end
 end)
 
+-- The game's way up from a chair, a bed or the ground ends with the feet on the floor: on stilts the rider clambers up from there, right after it.
+local function climbAfterSitting(player, rider, profile)
+    local state = player:getActionStateName()
+    if state:find("siton", 1, true) == 1 or state == "onbed" then
+        rider.sat = profile.tall
+    elseif rider.sat and state == "getup" then
+        rider.mountUntil = getTimestampMs() + profile.mountSeconds * 1000      -- counts from the end of the get-up
+        set(player, rider.kind .. "Transition", "mount")
+    else
+        rider.sat = nil
+    end
+end
+
 -- Gets the rider on or off, playing the mount or dismount clip; true while riding.
 local function updateRiding(player, rider, profile)
     updateItem(player, rider, profile)
@@ -597,6 +611,7 @@ local function updateRiding(player, rider, profile)
             set(player, rider.kind .. "Transition", riding and "mount" or "dismount")
         end
     end
+    if riding then climbAfterSitting(player, rider, profile) end
     if rider.mountUntil and getTimestampMs() > rider.mountUntil then
         rider.mountUntil = nil
         set(player, rider.kind .. "Transition", "")
@@ -819,7 +834,8 @@ Events.OnPlayerUpdate.Add(function(player)
     if profile.coast then updateCoast(player, rider, profile) end
 
     local ride = readRide(player, rider, profile)
-    set(player, profile.name .. "Tier", ride.tier)
+    -- a glide keeps the clip it began with, except where the ground stops it: another one would start over at its full speed
+    if not rider.coastUntil or ride.tier == "4" then set(player, profile.name .. "Tier", ride.tier) end
     if not player:isPlayerMoving() and not rider.pushed then rider.noiseAt = nil; return end
     rider.streak = (rider.streak or 0) + ride.seconds
     if profile.strides and not rider.mountUntil then strideOver(player) end

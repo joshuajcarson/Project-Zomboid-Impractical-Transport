@@ -74,6 +74,7 @@ The harness has no sound. The owner has heard the sounds in files, not in the ga
 | R32 | Skates, with sound | Run on a road for a minute, let go of the keys | No knock that you recognise each time; the rolling dies away with the glide, which is twice as long as it was | |
 | R33 | Pogo stick, with sound | Ten minutes at full volume | The rattle goes with the push-off; funny, not tiring | |
 | R34 | Tricycle, with sound | The horn beside zombies; the game's Sound slider at 0, half and full | A small sad horn, still loud enough; rides and horn follow the slider | |
+| R35 | Stilts | Sit down on a chair, a bed and the ground, and stand up again | Standing up and then climbing back onto the stilts reads as one thing; not annoying when you rest often | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |

@@ -38,6 +38,7 @@ clips = {f.stem for f in (MEDIA / "anims_X").rglob("*.X")} | VANILLA_CLIPS
 for f in (MEDIA / "anims_X").rglob("*.X"):
     f.read_text(encoding="latin-1").startswith("xof 0303txt") or bad(f"{f.relative_to(ROOT)}: not a text DirectX file")
 for f in (MEDIA / "AnimSets").rglob("*.xml"):
+    if f.name.startswith("coast_") and "<m_Looped>false</m_Looped>" not in f.read_text(encoding="utf-8"): bad(f"{f.relative_to(ROOT)}: a glide that loops ends in a second shove")
     m = re.search(r"<m_AnimName>([^<]+)</m_AnimName>", f.read_text(encoding="utf-8"))
     if m and m.group(1) not in clips: bad(f"{f.relative_to(ROOT)}: clip {m.group(1)} is not in anims_X/Bob")
 

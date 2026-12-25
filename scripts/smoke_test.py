@@ -230,6 +230,9 @@ def check_skates(walking):
         game.server("heal", game.USER); time.sleep(2)
         game.bot("smokenode", 900); start = len(game.log()); game.walk(-12); time.sleep(4); game.stop(); time.sleep(1)
         expect_log(start, "coast_skates_run/Bob_SkateCoastRun", "the skates do not glide on after stopping")      # the engine calls a bot's walk a run
+        game.bot("smokeground", "neutral"); start = len(game.log()); game.walk(12); time.sleep(4); game.bot("stop"); time.sleep(0.5); game.bot("smokeground", "road_"); time.sleep(2)
+        glides = [float(d) for d in re.findall(r"coast distance (\S+) tiles", game.log()[start:])]
+        glides and glides[-1] < 1 or fail(f"a glide that comes from slow onto fast ground speeds up again: {glides} tiles")
         game.bot("smokeground", "sand"); stuck = len(game.log()); ride_speed("RollerSkates", walking, 0.3); game.bot("smokeground", "off")
         expect_log(stuck, "clip=Bob_SkateGlideS", "the skater does not struggle on sand")
         game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(6)      # parked cars block the walk
@@ -286,6 +289,8 @@ def check_stilts(walking):
         "+EquipItem" not in climb[climb.find("mount_stilts/"):].split("idle_stilts/")[0] or fail("something queued behind putting the stilts on runs during the climb: the rider jumps to full height")
         "mount_stilts/" in climb or fail("something queued behind putting the stilts on: nobody clambered up")
         game.bot("smokeunequipaction"); time.sleep(3); game.chat("/removeitem Base.Hammer 0"); time.sleep(1)
+        game.bot("smokesit", 1); time.sleep(4); start = len(game.log()); game.bot("smokesit", 0); time.sleep(7); climb = game.log()[start:]
+        "mount_stilts/" in climb and "idle_stilts/" not in climb.split("mount_stilts/")[0] or fail("after sitting on the ground on stilts nobody clambers up: the rider jumps to full height")
         ride_speed("Stilts", walking, 0.7)
         time.sleep(1); game.bot("smokemask") == "stilts" or fail("the legs are not held up before the aim: the rider dips when it starts")
         game.bot("smokeface", 0, 5); time.sleep(2); game.bot("smokeface", 0, -5); time.sleep(0.2); turned = game.bot("smokewhere"); time.sleep(2)

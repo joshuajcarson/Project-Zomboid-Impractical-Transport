@@ -2,6 +2,13 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## A glide onto faster ground, and up from a chair on stilts (2026-12-25, branch `claude/glide-and-stilts`, #109, #122, #123)
+- **A glide that came from dirt onto a road sped up again** (1.65 tiles instead of 0.70): the faster clip started from its beginning. A glide keeps the clip it began with; only ground that stops the wheels (sand, snow, water) changes it.
+- **After sitting on a chair, a bed or the ground, a rider on stilts clambers up.** The game's own way up ends with the feet on the floor, and from there they were at full height at once. The mount is set while they still get up, so that no picture of the tall pose comes in between; its time counts from the end of the get-up.
+- **Sent to a chair during the climb,** the rider stood on the ground for a moment: the engine is in the state `strafe` then, which had no mount node.
+- **Left as it is:** on the last step to a chair the rider stands on the ground for about 0.4 s, then on the stilts, then sits.
+- **No live check for the second shove** (#122): positions come too seldom. `check_repo.py` fails if a glide's node loops.
+
 ## Small faults in the sounds (2026-12-25, branch `claude/sound-bugs`, #117)
 - **A skater who ran glided on only as far as after a walk** (0.30 tiles, now 0.70). The game forgets the run in the same tick in which the keys go up, so only the test bot, whose run flag stays, ever got the long glide. The mod remembers a run for 0.3 s. The chance to fall while stopping is as it was, so for a person it is still the walk's: raising it is a question of taste, not a fix.
 - **A second shove after every glide,** found by the UX director on film: the clip looped, and started over in the moment before the game had left it (speed 0.1, then 0.8 tiles a second again). `loops=False` in `make_gait_nodes.py` lets it stay on its last pose. The log's "coast distance" is written before that moment, so it never showed it.
