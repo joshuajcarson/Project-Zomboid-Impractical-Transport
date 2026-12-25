@@ -616,6 +616,20 @@ commands.smokecar = function(p, a)
     return true, "getting in"
 end
 
+-- smokerack: rack the gun in hand, as the game does after every shot of a shotgun
+commands.smokerack = function(p, a)
+    local gun = p:getPrimaryHandItem()
+    gun:setCurrentAmmoCount(2)
+    ISTimedActionQueue.add(ISRackFirearm:new(p, gun))
+    return true, gun:getType()
+end
+
+-- smokemask|value: what the engine plays on the left hand's layer (LeftHandMask), after setting it to value if there is one ("none": nothing)
+commands.smokemask = function(p, a)
+    if a and a.a then p:setVariable("LeftHandMask", a.a == "none" and "" or a.a) end
+    return true, p:getVariableString("LeftHandMask")
+end
+
 -- smokewhere: what the engine is doing with the character
 commands.smokewhere = function(p, a)
     local msg = string.format("WHERE %.2f,%.2f,%d state=%s car=%s name=%s anim=%s", p:getX(), p:getY(), p:getZ(), tostring(p:getActionStateName()), tostring(p:getVehicle() ~= nil),

@@ -137,12 +137,18 @@ def keys(*scancodes):
         for scan in scancodes: press(scan, True)
 
 
-def swing():
-    """One real swing of the weapon in hand: aim with the right mouse button, click with the left. The pointer is on the game window meanwhile, or the clicks go to another program."""
+@contextlib.contextmanager
+def aiming():
+    """The right mouse button held down; gives the function for more mouse events. The pointer is on the game window meanwhile, or the clicks go to another program."""
     import shoot
     u = ctypes.windll.user32; r, was = wintypes.RECT(), wintypes.POINT()
     u.GetCursorPos(ctypes.byref(was)); u.GetWindowRect(shoot.raise_window(), ctypes.byref(r))
     u.SetCursorPos((r.left + r.right) // 2 + 120, (r.top + r.bottom) // 2 + 60); time.sleep(0.5)
     mouse = lambda flags: u.mouse_event(flags, 0, 0, 0, 0)      # 8, 16: right down, up; 2, 4: left
-    try: mouse(8); time.sleep(1.2); mouse(2); time.sleep(0.2); mouse(4); time.sleep(2.5)
+    try: mouse(8); time.sleep(1.2); yield mouse
     finally: mouse(16); u.SetCursorPos(was.x, was.y)
+
+
+def swing():
+    """One real swing of the weapon in hand."""
+    with aiming() as mouse: mouse(2); time.sleep(0.2); mouse(4); time.sleep(2.5)

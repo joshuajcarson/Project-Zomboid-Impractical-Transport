@@ -261,6 +261,20 @@ def check_stilts(walking):
     with game.riding("Stilts"):
         expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
         ride_speed("Stilts", walking, 0.7)
+        time.sleep(1); game.bot("smokemask") == "stilts" or fail("the legs are not held up before the aim: the rider dips when it starts")
+        game.bot("smokeface", 0, 5); time.sleep(2); game.bot("smokeface", 0, -5); time.sleep(0.2); turned = game.bot("smokewhere"); time.sleep(2)
+        "Node: turn_stilts" in turned and "aim_stilts" not in turned or fail(f"turning on the spot on stilts plays no turning clip, or the legs stand still in it: {turned}")
+        game.chat(f'/additem "{game.USER}" Base.Shotgun'); time.sleep(2); game.bot("smokeequipaction", "Shotgun"); time.sleep(4)
+        with game.aiming(): game.bot("smokerack"); time.sleep(0.3); racked = game.bot("smokewhere")
+        "Rack" in racked and "Node: aim_stilts" in racked or fail(f"racking a shotgun puts the rider on the ground: {racked}")
+        game.bot("smokeunequipaction"); time.sleep(4); game.chat("/removeitem Base.Shotgun 0"); time.sleep(1)
+        game.bot("smokemask", "holdingbagleft")
+        with game.aiming():
+            aimed = game.bot("smokewhere")
+            with game.keys(0x1F): time.sleep(1); walked = game.bot("smokewhere")      # S
+        time.sleep(1.5); after = game.bot("smokemask"); game.bot("smokemask", "none")
+        "Node: aim_stilts" in aimed and "Node: strafe_stilts" in walked or fail(f"aiming on stilts puts the rider on the ground: {aimed} / {walked}")
+        after == "holdingbagleft" or fail(f"after aiming on stilts the arm does not hold the bag again: {after!r}")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(8); expect_log(start, "fall_stilts/Bob_FallLanding_HeavyFall", "the stilts' fall clip never played")
         expect_log(start, "clamber_stilts/Bob_StiltsMount", "after a fall the rider floats up to the height of the stilts instead of clambering")
         start = len(game.log()); game.bot("smokestumble"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(6); fallen = game.log()[start:]

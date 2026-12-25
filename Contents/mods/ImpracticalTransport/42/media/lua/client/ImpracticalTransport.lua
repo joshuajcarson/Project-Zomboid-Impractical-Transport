@@ -186,6 +186,9 @@ ImpracticalTransport.isDown = isDown
 -- While a timed action such as unequip, drop or place runs, step off the transport's nodes so the action's own animation can finish.
 -- Walking actions (click-to-move) don't count: they are plain movement. Nor does what a rider can do on the move, but it distracts.
 local WALKING = { ISWalkToTimedAction = true, ISPathFindAction = true }
+-- With a ride on the feet the hands are free for a gun, and it must stay ridden: a shotgun is racked after every shot.
+local GUN = { ISRackFirearm = true, ISReloadWeaponAction = true, ISInsertMagazine = true, ISEjectMagazine = true, ISUnloadBulletsFromFirearm = true,
+    ISLoadBulletsInMagazine = true, ISUnloadBulletsFromMagazine = true }
 local MEANWHILE = { ISReadABook = true, ISEatFoodAction = true, ISDrinkFluidAction = true }
 local function currentAction(player)
     local ok, queue = pcall(function() return ISTimedActionQueue.getTimedActionQueue(player).queue end)
@@ -194,6 +197,7 @@ end
 local function isBusy(player)
     local action = currentAction(player)
     return action.Type ~= nil and not WALKING[action.Type] and not MEANWHILE[action.Type] and not action.ipRefused
+        and not (GUN[action.Type] and (ImpracticalTransport.getProfile(player) or {}).worn)
 end
 local function isDistracted(player) return MEANWHILE[currentAction(player).Type] == true end
 
@@ -243,6 +247,7 @@ end
 --   pushing: the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
 --   pushUntil, rollTo: they let go, and stay with the tricycle until then or that place
 --   pushed: the gait a friend pushes this player at, nil for none; helper, helperUntil: that friend, and until when they are kept standing after letting go
+--   stirredAt: they last moved, turned, got up or did something off the stilts; aimUntil, handMask: the legs stay on the stilts until then, and the engine's own LeftHandMask meanwhile
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
 local riders = {}
 local function riderOf(player)
@@ -256,7 +261,10 @@ Events.OnCreatePlayer.Add(function(num) riders[num] = nil end)      -- a new cha
 -- Our anim variables reach the other players through the engine: it sends those on its sync list whenever they are set, to whoever is near. So set them only
 -- when they change ("" is what they start as), and repeat them now and then for players who came near later.
 local RESEND_SECONDS = 5
-for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing", "TrikePushes" }) do addVariableToSyncList(variable) end
+-- The engine's own LeftHandMask, spelled our way: it sets that one every tick for a knife next to a zombie, and what is on the list is sent every time it is set.
+-- The list minds the case, the variables do not: so ours are sent and the engine's are not.
+local HAND_MASK = "leftHandMask"
+for _, variable in ipairs({ "RideFall", "RideGetUp", "TrikePushed", "TrikePushing", "TrikePushes", HAND_MASK }) do addVariableToSyncList(variable) end
 for _, profile in pairs(PROFILES) do
     for _, variable in ipairs({ "Active", "Tier", "Transition", "Stall", "Coast", "CoastGait" }) do addVariableToSyncList(profile.name .. variable) end
 end
@@ -389,6 +397,28 @@ local function updateFight(player, rider, profile)
     if not over or isDown(player) then return end
     log("fought")
     if accident(profile.fightFall) then ImpracticalTransport.stumble(player, profile) end
+end
+
+-- Aiming on stilts: the game's own clips stand on the ground, so ours keep the legs and the height (maskingleft/aim_stilts, strafe_stilts). That layer is the
+-- game's own, for a bag or a torch in the left hand: it gets its value back afterwards, and a little late, or the rider dips on the way out of the aim.
+local AIM_ENDS_SECONDS, STILL_SECONDS = 0.4, 0.45
+local function updateAim(player, rider, onStilts)
+    local now, mask = getTimestampMs(), player:getVariableString(HAND_MASK)
+    if player:isAiming() then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
+    -- Standing still they are on it already: the engine lowers the rider before we hear of the aim. Not before the idle clip has blended in, or the legs jump;
+    -- not while turning on the spot, whose clip the engine does not play with this layer on; not with a bag in the hand.
+    if not onStilts or player:isPlayerMoving() or player:isTurning() or rider.mountUntil or player:getActionStateName():lower() ~= "idle" then rider.stirredAt = now end
+    local stands = now > (rider.stirredAt or 0) + STILL_SECONDS * 1000 and (mask == "" or mask == "stilts" and rider.handMask == "")
+    if onStilts and (stands or now < (rider.aimUntil or 0)) then
+        if mask ~= "stilts" then
+            rider.handMask = mask ~= "RaiseHand" and mask or ""      -- that one the engine sets again itself, for as long as it holds
+            player:setVariable(rider.sent[HAND_MASK] and "LeftHandMask" or HAND_MASK, "stilts")      -- sent once, not every time the engine's is replaced
+        end
+        rider.sent[HAND_MASK] = "stilts"      -- so that it is repeated for players who come near later
+    elseif rider.sent[HAND_MASK] then
+        rider.sent[HAND_MASK] = nil
+        player:setVariable(HAND_MASK, mask == "stilts" and rider.handMask or mask)      -- also when the engine was first: the others still have ours
+    end
 end
 
 -- None of these is a weapon: no aiming, no swinging while one is in hand (the weapon poses would hold it at odd angles).
@@ -748,6 +778,7 @@ Events.OnPlayerUpdate.Add(function(player)
     updateStreak(player, rider)
     updateFall(player, rider, ridden)
     local isRiding = updateRiding(player, rider, profile)
+    updateAim(player, rider, isRiding and profile.tall and not rider.climb)
     updatePushing(player, rider, isRiding)
     updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil)
     if not isRiding then rider.square = nil; return end
