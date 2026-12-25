@@ -247,7 +247,7 @@ end
 --   pushing: the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
 --   pushUntil, rollTo: they let go, and stay with the tricycle until then or that place
 --   pushed: the gait a friend pushes this player at, nil for none; helper, helperUntil: that friend, and until when they are kept standing after letting go
---   stirredAt: they last moved, turned or got up; aimUntil, handMask: the legs stay on the stilts until then, and the engine's own LeftHandMask meanwhile
+--   stirredAt: they last moved, turned, got up or did something off the stilts; aimUntil, handMask: the legs stay on the stilts until then, and the engine's own LeftHandMask meanwhile
 --   sent: every anim variable we set, with its value; climb: the climbing state the rider is in; square: the square they stood on last tick
 local riders = {}
 local function riderOf(player)
@@ -407,7 +407,7 @@ local function updateAim(player, rider, onStilts)
     if player:isAiming() then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
     -- Standing still they are on it already: the engine lowers the rider before we hear of the aim. Not before the idle clip has blended in, or the legs jump;
     -- not while turning on the spot, whose clip the engine does not play with this layer on; not with a bag in the hand.
-    if player:isPlayerMoving() or player:isTurning() or rider.mountUntil or player:getActionStateName():lower() ~= "idle" then rider.stirredAt = now end
+    if not onStilts or player:isPlayerMoving() or player:isTurning() or rider.mountUntil or player:getActionStateName():lower() ~= "idle" then rider.stirredAt = now end
     local stands = now > (rider.stirredAt or 0) + STILL_SECONDS * 1000 and (mask == "" or mask == "stilts" and rider.handMask == "")
     if onStilts and (stands or now < (rider.aimUntil or 0)) then
         if mask ~= "stilts" then
