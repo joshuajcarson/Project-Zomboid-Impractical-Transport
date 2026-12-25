@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <animNode>
-	<m_Name>mount_stilts</m_Name>
-	<m_AnimName>Bob_StiltsMount</m_AnimName>
+	<m_Name>climb_stilts</m_Name>
+	<m_AnimName>Bob_StiltsClimb</m_AnimName>
 	<m_Priority>90</m_Priority>
 	<m_ConditionPriority>90</m_ConditionPriority>
 	<m_Looped>false</m_Looped>
@@ -14,6 +14,6 @@
 	<m_Conditions>
 		<m_Name>StiltsTransition</m_Name>
 		<m_Type>STRING</m_Type>
-		<m_StringValue>mount</m_StringValue>
+		<m_StringValue>climb</m_StringValue>
 	</m_Conditions>
 </animNode>

@@ -15,6 +15,7 @@ ImpracticalTransport = ImpracticalTransport or {}
 -- slip: chance per second of losing the pedals for slipSeconds; slipFall: share of slips that end in a fall
 -- mountSeconds: length of the mount clip; dismountSeconds: of the dismount clip, if it differs. Unequipping takes that long
 -- worn: on the feet, not in the hands: aiming stays possible, and nothing has to be mounted again after a fall: the get-up ends on the stilts
+-- climbSeconds: of the clip that takes a rider who stands on the floor up again, after sitting
 -- getupSeconds: length of the clip that follows the dismount once the item is off
 -- climbFall: chance of falling after each of the engine's climbing states; carFall: chance of falling instead of getting into a car
 -- bogged: ground slower than this (sand, snow, water) plays the struggling clips
@@ -53,7 +54,7 @@ local PROFILES = {
     },
     -- much slower than walking, falls often, and soft ground counts double (groundPow squares the SURFACES numbers)
     ["ImpracticalTransport.Stilts"] = {
-        name = "Stilts", worn = true, mountSeconds = 3.4, dismountSeconds = 2.2, getupSeconds = 2.3,
+        name = "Stilts", worn = true, mountSeconds = 3.4, climbSeconds = 2.9, dismountSeconds = 2.2, getupSeconds = 2.3,
         groundPow = 2,
         speed = { [""] = 0.55, Run = 0.8 },
         tier1 = 0.8, tier2 = 0.5,
@@ -186,7 +187,6 @@ ImpracticalTransport.isDown = isDown
 -- While a timed action such as unequip, drop or place runs, step off the transport's nodes so the action's own animation can finish.
 -- Walking actions (click-to-move) don't count: they are plain movement. Nor does waiting to be up from a seat, which the game puts before what a menu or a click orders. Nor what a rider can do on the move, but it distracts.
 local WALKING = { ISWalkToTimedAction = true, ISWalkToTimedActionF = true, ISPathFindAction = true, ISWaitWhileGettingUp = true }
-ImpracticalTransport.WALKING = WALKING
 -- With a ride on the feet the hands are free for a gun, and it must stay ridden: a shotgun is racked after every shot.
 local GUN = { ISRackFirearm = true, ISReloadWeaponAction = true, ISInsertMagazine = true, ISEjectMagazine = true, ISUnloadBulletsFromFirearm = true,
     ISLoadBulletsInMagazine = true, ISUnloadBulletsFromMagazine = true }
@@ -253,6 +253,7 @@ end
 --   last: the profile of the tick before, false for none; putOn: a worn ride was put on and its mount clip is still to come
 --   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   sat: on stilts they sit or lie down, or are getting up from that
+--   still: they cannot move, because they are getting on
 --   owed: endurance the ride has cost since the server was last told
 --   streak: seconds of riding since the last fall
 --   pushing: the rider this player pushes, nil for none; grab: how far they still are from arm's length; rolled: the tricycle has rolled in this push
@@ -582,11 +583,19 @@ local function climbAfterSitting(player, rider, profile)
     if state:find("siton", 1, true) == 1 or state == "onbed" then
         rider.sat = profile.tall
     elseif rider.sat and state == "getup" then
-        rider.mountUntil = getTimestampMs() + profile.mountSeconds * 1000      -- counts from the end of the get-up
-        set(player, rider.kind .. "Transition", "mount")
+        rider.mountUntil = getTimestampMs() + profile.climbSeconds * 1000      -- counts from the end of the get-up
+        set(player, rider.kind .. "Transition", "climb")
     else
         rider.sat = nil
     end
+end
+
+-- The clip that gets the rider on does not carry them, but a movement key would put the engine in another state, where the clip starts over.
+local function holdStill(player, rider)
+    if isDown(player) then rider.still = nil; return end      -- the engine holds a fallen player itself, and lets go of them
+    local still = rider.riding and rider.mountUntil ~= nil
+    if still or rider.still then player:setBlockMovement(still) end      -- every tick: closing the map lets go too
+    rider.still = still
 end
 
 -- Gets the rider on or off, playing the mount or dismount clip; true while riding.
@@ -616,6 +625,7 @@ local function updateRiding(player, rider, profile)
         rider.mountUntil = nil
         set(player, rider.kind .. "Transition", "")
     end
+    holdStill(player, rider)
     updateSight(player, rider, isHeld)
     return riding
 end

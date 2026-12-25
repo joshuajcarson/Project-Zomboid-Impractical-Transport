@@ -278,10 +278,10 @@ def check_one_ride():
         game.put_away(second); game.take(first); game.take(second)
     game.nothing_left()
 
-def climb_ms(log):
+def climb_ms(log, clip="mount_stilts"):
     """How long each climb onto the stilts in this piece of the client log lasted."""
     times = [(node, int(t)) for t, node in re.findall(r"NODE \d+ t=(\d+) (\S+?)/", log)]
-    return [after - t for (node, t), (_, after) in zip(times, times[1:]) if node == "mount_stilts"]
+    return [after - t for (node, t), (_, after) in zip(times, times[1:]) if node == clip]
 
 def check_stilts(walking):
     """Up from the ground, walk, and down again to the ground, the way a player puts them on and takes them off."""
@@ -297,8 +297,8 @@ def check_stilts(walking):
         game.bot("smokeunequipaction"); time.sleep(3); game.chat("/removeitem Base.Hammer 0"); time.sleep(1)
         for order in (0, "then"):
             game.bot("smokesit", 1); time.sleep(4); start = len(game.log()); game.bot("smokesit", order); game.bot("smokebusy", 1); time.sleep(9); climb = game.log()[start:]
-            "mount_stilts/" in climb and "idle_stilts/" not in climb.split("mount_stilts/")[0] or fail(f"after sitting on the ground on stilts nobody clambers up ({order}): the rider jumps to full height")
-            up = climb_ms(climb); "SMOKEBUSY done" in climb and up and max(up) > 2500 or fail(f"something ordered while getting up from the ground on stilts does not wait for the climb ({order}): {up} ms")
+            "climb_stilts/" in climb and "idle_stilts/" not in climb.split("climb_stilts/")[0] or fail(f"after sitting on the ground on stilts nobody clambers up ({order}): the rider jumps to full height")
+            up = climb_ms(climb, "climb_stilts"); "SMOKEBUSY done" in climb and up and max(up) > 2500 or fail(f"something ordered while getting up from the ground on stilts does not wait for the climb ({order}): {up} ms")
         ride_speed("Stilts", walking, 0.7)
         time.sleep(1); game.bot("smokemask") == "stilts" or fail("the legs are not held up before the aim: the rider dips when it starts")
         game.bot("smokeface", 0, 5); time.sleep(2); game.bot("smokeface", 0, -5); time.sleep(0.2); turned = game.bot("smokewhere"); time.sleep(2)
@@ -448,6 +448,11 @@ def check_sprint_keys():
             game.teleport("dirt_field")
     print(f"real keys: run {speeds['Run']:.2f}, sprint {speeds['Sprint']:.2f} tiles/s")
     speeds["Sprint"] > speeds["Run"] * 1.1 or fail("holding the sprint key is not clearly faster than run")
+    with game.riding("Stilts"):
+        game.bot("smokesit", 1); time.sleep(4); game.bot("smokesit", "then"); time.sleep(3)
+        with game.keys(game.W): time.sleep(0.5); climbs = game.bot("smokewhere"); time.sleep(3)
+        "state=idle" in climbs and "Node: climb_stilts" in climbs or fail(f"a movement key during the climb onto the stilts starts it over: {climbs}")
+    game.teleport("dirt_field")
     with game.riding("RollerSkates"):
         for keys, glide in (((game.W,), "walk"), ((game.RUN, game.W), "run"), ((game.SPRINT, game.W), "run")):
             shoot.raise_window(); start = len(game.log())
