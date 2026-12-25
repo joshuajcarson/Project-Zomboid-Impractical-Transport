@@ -289,3 +289,7 @@ What the game does standing upright (clothes, taking something in hand, belt and
 ## Orders wait for the climb, and buckets on stilts (2026-12-25, branch `claude/wait-for-the-climb`, #99, #104)
 
 What is ordered while climbing up on the stilts, when they were put on or after a fall, waits until the rider stands (`ipWaits`, #99): the action's clip takes the whole body, and the rider jumped to full height. Buckets and paint cans have no `LeftHandMask` of their own, the engine works it out only while the variable is empty: when the left hand's item changes, ours is taken out for that (#104). An upright action or a reload queued directly behind putting them on is done first, on the ground, and the climb follows. Trap: emptying the variable by its synced name showed the others a sinking rider until the next resend. The wait sits in `ISBaseTimedAction.begin`, because nearly every action has a `waitToStart` of its own; a gun waits too, up to 3 s. The check measures how long the mount clip plays, and the one for a drop was proven to fail without the line it guards.
+
+## A review that failed twice no longer waits for the owner (2026-12-25)
+
+The owner's decision, after #108: its two failed rounds were fixed and passed by the same reviewer, so the wait added nothing. A failed review still blocks the merge until that kind of reviewer passes the change.

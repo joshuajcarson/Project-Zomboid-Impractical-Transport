@@ -21,7 +21,7 @@ Before every push
 | `owner` | the rules, the reviewers, the style guide, the Workshop page; or any pull request put on hold | the owner |
 
 - **Merges by itself:** fixes, tests, docs, tuning, clips, new features. What only a person can judge goes into `docs/human-testing-queue.md` and does not stop the merge.
-- **Waits for the owner:** Workshop visibility or page, anything that could lose players' saved data, new permissions or accounts, these rules and the reviewers, and a review that failed twice.
+- **Waits for the owner:** Workshop visibility or page, anything that could lose players' saved data, new permissions or accounts, and these rules and the reviewers. A failed review does not, however often: the change is fixed until the same kind of reviewer passes it.
 - A result stands as long as the files it is about stay the same, so a docs change does not repeat the game test. A failure stands the same way.
 - The one who wrote a change never records a reviewer's verdict.
 
