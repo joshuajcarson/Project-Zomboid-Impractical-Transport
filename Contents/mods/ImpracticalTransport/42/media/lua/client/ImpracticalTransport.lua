@@ -413,6 +413,7 @@ end
 local AIM_ENDS_SECONDS, STILL_SECONDS = 0.4, 0.45
 local function updateAim(player, rider, onStilts)
     local now, mask = getTimestampMs(), player:getVariableString(HAND_MASK)
+    if player:getSecondaryHandItem() ~= rider.handItem then rider.handMask = "" end      -- put away or swapped meanwhile: the engine does not tell, with ours in the variable
     if not onStilts then rider.aimUntil = nil end      -- an action that bends down says so a moment late: nothing of it may be left when it ends
     if player:isAiming() or onStilts and not rider.mountUntil and isUpright(player, ImpracticalTransport.getProfile(player)) then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
     -- Standing still they are on it already: the engine lowers the rider before we hear of the aim. Not before the idle clip has blended in, or the legs jump;
@@ -421,7 +422,7 @@ local function updateAim(player, rider, onStilts)
     local stands = now > (rider.stirredAt or 0) + STILL_SECONDS * 1000 and (mask == "" or mask == "stilts" and rider.handMask == "")
     if onStilts and (stands or now < (rider.aimUntil or 0)) then
         if mask ~= "stilts" then
-            rider.handMask = mask ~= "RaiseHand" and mask or ""      -- that one the engine sets again itself, for as long as it holds
+            rider.handItem, rider.handMask = player:getSecondaryHandItem(), mask ~= "RaiseHand" and mask or ""      -- that one the engine sets again itself, for as long as it holds
             player:setVariable(rider.sent[HAND_MASK] and "LeftHandMask" or HAND_MASK, "stilts")      -- sent once, not every time the engine's is replaced
         end
         rider.sent[HAND_MASK] = "stilts"      -- so that it is repeated for players who come near later
