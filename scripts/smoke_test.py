@@ -518,7 +518,7 @@ def check_zombie():
             seen.append(game.bot("smokezombie")); left = left[left[0] in seen[-1]:]; time.sleep(0.2)
     watch(30, "ours=1 state=idle nodes=stilts_stand")
     game.bot("smokezombie", door[0], door[1] - 4); watch(30, "state=pathfind nodes=stilts_walk", "stilts_fall_front", "state=onground", "stilts_up", "ours=1 state=idle nodes=stilts_stand")
-    game.bot("smokezombie", door[0] - 3, door[1] - 2); watch(20, "stilts_walk", "nodes=stilts_stand"); any("falldown" in s for s in seen) and fail("a zombie on stilts fell in the open")
+    game.bot("smokezombie", door[0] - 3, door[1] - 2); watch(20, "stilts_walk", "state=idle nodes=stilts_stand"); any("falldown" in s for s in seen) and fail("a zombie on stilts fell in the open")
     game.bot("smokezombie", "shove"); watch(30, "stilts_fall_back", "state=getup-fromonback nodes=stilts_up", "nodes=stilts_stand")
     print("zombie on stilts:", seen[-1])
     for page in (1, 2, 3, 4): game.bot("smokelife", page); time.sleep(3)

@@ -165,19 +165,20 @@ zombie("hitreaction", "hit_behind", "ZombieStagger", {"FromBehind": True}, 0.10,
 for name, reaction in (("hit_belly", "ShotBellyStep"), ("hit_belly_behind", "ShotBellyStepBehind")):
     zombie("hitreaction", name, "ZombieStagger", {"HitReaction": reaction}, 0.10, once=True, events=[("FallOnFront", "Start", "false"), ("CancelKnockDown", "Start", "true"), ("SetState", "Start", "")])
 zombie("staggerback", "shoved", "ZombieStagger", {}, 0.10, once=True, events=[("SetState", "Start", "")])
-# Down from their full height, wherever the game lets a standing one fall; its own falls start from the ground. Ours plays alone, so it has the events of the game's node:
+# Down from their full height, wherever the game lets a standing one fall; its own falls start from the ground. Ours plays alone, so it has the events of the game's node (check_repo.py compares them):
 # `down` for the states that knock down, not for `falldown`, which is on the floor when its clip ends.
 LANDS, front, behind = 0.65, {"FromBehind": False}, {"FromBehind": True}
 start, down, collide = ("SetState", "Start", ""), ("SetOnFloor", LANDS, "true"), ("Collide", 0.1, "")
-cancel, keep = ("CancelKnockDown", "Start", "true"), ("CancelKnockDown", "Start", "false")
+cancel, keep, killed = ("CancelKnockDown", "Start", "true"), ("CancelKnockDown", "Start", "false"), ("KilledByAttacker", "Start", "")
 def fall(onto, states, conditions, *events):
     for state in states: zombie(state, f"fall_{onto.lower()}", f"ZombieFall{onto}", conditions, 0.10, once=True, events=[("FallOnFront", "Start", str(onto == "Front").lower()), *events, ("PlaySound", LANDS, "BodyHitGround")])
 for onto, hit in (("Back", front), ("Front", behind)):      # most fall away from the blow
-    fall(onto, ("falldown", "falldown-headleft", "falldown-headright", "falldown-uppercut"), hit)
+    fall(onto, ("falldown", "falldown-headleft", "falldown-headright", "falldown-uppercut", "falldown-fakedead"), hit)
+    fall(onto, ("vehicleCollision-falldown",), hit, down); fall(onto, ("falldown-knifedeath",), hit, ("PlayDeathSound", "Start", "")); fall(onto, ("falldown-speardeath1",), hit, killed)
     fall(onto, ("knockeddown-headLeft", "knockeddown-headRight", "knockeddown-uppercut"), hit, start, down, collide)
-fall("Front", ("falldown-headtop",), {}); fall("Front", ("knockeddown-headTop",), {}, start, down, collide)
+fall("Front", ("falldown-headtop",), {}); fall("Front", ("falldown-speardeath2",), {}, killed); fall("Front", ("knockeddown-headTop",), {}, start, down, collide)
 fall("Back", ("staggerback-knockeddown",), {}, start, down); fall("Front", ("staggerback-knockeddown-fromBehind",), {}, down)
-fall("Back", ("hitreaction-shothead-bwd",), {}, start, keep); fall("Front", ("hitreaction-shothead-fwd", "hitreaction-shothead-fwd02"), {}, start, keep)
+fall("Back", ("hitreaction-shothead-bwd",), {}, start, keep); fall("Front", ("hitreaction-shothead-fwd", "hitreaction-shothead-fwd02"), {}, start, cancel)
 fall("Back", ("knockeddown-shotChestL", "knockeddown-shotChestR"), {}, start, down, cancel); fall("Back", ("knockeddown-shotShoulderL", "knockeddown-shotShoulderR"), {}, start, cancel)
 for onto, hit in (("Front", front), ("Back", behind)): fall(onto, ("knockeddown-shotLegL", "knockeddown-shotLegR"), hit, start, down, keep)      # the leg goes from under it
 # Up again, the poles under them.

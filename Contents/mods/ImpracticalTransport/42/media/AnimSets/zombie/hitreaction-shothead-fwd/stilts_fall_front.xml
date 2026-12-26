@@ -24,7 +24,7 @@
 	<m_Events>
 		<m_EventName>CancelKnockDown</m_EventName>
 		<m_Time>Start</m_Time>
-		<m_ParameterValue>false</m_ParameterValue>
+		<m_ParameterValue>true</m_ParameterValue>
 	</m_Events>
 	<m_Events>
 		<m_EventName>PlaySound</m_EventName>

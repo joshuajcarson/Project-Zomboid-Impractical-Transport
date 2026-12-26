@@ -83,6 +83,24 @@ if check_assets.GAME.is_dir():
         theirs = list((media / "AnimSets/zombie" / state.name).rglob("*.xml")) or bad(f"the installed game has no zombie state {state.name}") or []
         for node in theirs:
             if node.stem not in LEFT and "agdoll" not in node.stem and len(conditions(node)) not in ours: bad(f"zombie/{state.name}: the game's {node.stem} has {len(conditions(node))} conditions, ours {sorted(ours)}: a zombie on stilts sinks or hangs there")
+    # Where it falls ours plays instead of the game's, with a copy of its events.
+    def merged(node):
+        """Its clip, and its conditions and events by x_name, over those of the node it extends (a child may give only the fields it changes)."""
+        root = ET.parse(node).getroot(); base = root.get("x_extends")
+        clip, parts = merged(node.parent / (base if base.lower().endswith(".xml") else base + ".xml")) if base else (None, {})
+        for i, e in enumerate((*root.findall("m_Conditions"), *root.findall("m_Events"))): key = e.get("x_name") or f"{node.stem}{i}"; parts[key] = parts.get(key, {}) | {f.tag: f.text or "" for f in e}
+        return root.findtext("m_AnimName") or clip, parts
+    def falls(node):
+        """Its clip, the FromBehind it asks for, its (event, value) pairs."""
+        clip, parts = merged(node); parts = parts.values()
+        return clip, next((c["m_Value"] for c in parts if c.get("m_Name") == "FromBehind"), None), {(e["m_EventName"].lower(), e.get("m_ParameterValue", "")) for e in parts if "m_EventName" in e}
+    DOWN = {"falldown-eatingbody", "falldown-whilesitting", "falldown-onknees"}      # on the ground already
+    for state in sorted((media / "AnimSets/zombie").iterdir()):
+        if "ragdoll" in state.name or state.name in DOWN or not re.match(r"falldown|knockeddown|staggerback-knockeddown|hitreaction-shothead|.*-falldown$", state.name): continue
+        ours = [falls(f) for f in (MEDIA / "AnimSets/zombie" / state.name).glob("stilts_fall_*.xml")]
+        for node in state.rglob("*.xml"):
+            clip, behind, events = falls(node)
+            if clip and not any(b in (None, behind) and e == events for _, b, e in ours): bad(f"zombie/{state.name}: no stilts_fall node with the events of the game's {node.stem}: {sorted(events)}")
 else: print(f"no game at {check_assets.GAME} (set PZ_DIR): not compared with the game's files")
 
 problems += check_assets.repo_problems() + check_poses.repo_problems()
