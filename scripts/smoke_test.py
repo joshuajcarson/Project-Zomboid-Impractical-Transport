@@ -168,6 +168,16 @@ def check_dropped():
     game.bot("smokestumble"); time.sleep(0.4); game.take("Unicycle"); time.sleep(5)
     expect_log(start, "getup_uni/", "losing the ride in a fall broke the fall off"); game.nothing_left()
 
+def check_let_go():
+    """Attacked on a held ride: it lies beside a rider with free hands. (That a rider who fights back lets go too needs a real zombie nearby: tried by hand.)"""
+    for item in ("PogoStick", "Tricycle", "Unicycle"):
+        with game.riding(item):
+            game.bot("smokehit"); time.sleep(0.5); hit = game.bot("smokewhere"); time.sleep(2.5)
+            "name=-" in hit or fail(f"a rider who is bitten keeps the {item} in the hands and cannot fight back: {hit}")
+            grabbed = game.bot("smokegrab"); time.sleep(3)
+            grabbed == "grabbed 1" or fail(f"the {item} a bitten rider let go of is not on the ground once: {grabbed}")
+            game.ride(item)
+
 def check_bounces():
     """The mod logs a landing per 0.8 s hop (the sound itself is an anim event and cannot be counted without ears)."""
     with game.riding("PogoStick"):
@@ -475,7 +485,7 @@ def stage_play():
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_bounces(); check_sounds(); check_streak(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
+    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")

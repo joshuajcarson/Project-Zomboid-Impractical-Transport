@@ -2,7 +2,8 @@
 lower leg and two straps round the calf. The strut and the straps follow the calf bone, everything below follows the foot. Also writes the baked texture and the icon.
   blender -b -P tools/blender/stilts_model.py            (then look at it: tools/blender/pose_preview.py)
 The parts are placed around the survivor's own foot and calf vertices (MaleBody.x, mesh space: x sideways, y up, toes towards -z)."""
-import bpy, pathlib, sys
+import bpy, math, pathlib, sys
+from mathutils import Matrix, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import meshkit as mk
 import pogo_stick as ps
@@ -49,6 +50,10 @@ def main():
     boxes = limb_boxes(); obj = build(boxes); mk.bake(obj, ps.MEDIA / "textures/ImpracticalTransport/Stilts_texture.png", unit=0.5)
     calf_from = boxes["Bip01_L_Calf"][1][0] - 1e-5
     export_worn(obj, "Stilts", lambda v: f"Bip01_{'L' if v[0] > 0 else 'R'}_{'Calf' if v[1] > calf_from else 'Foot'}")
+    ground = obj.copy(); ground.data = obj.data.copy(); ground.data.transform(Matrix.Rotation(math.pi / 2, 4, "X"))      # lying on their backs, side by side
+    low, high = (Vector([pick(v.co[a] for v in ground.data.vertices) for a in range(3)]) for pick in (min, max))
+    ground.data.transform(Matrix.Translation((0, -(low.y + high.y) / 2, -low.z)))
+    ps.export_x(ground, ps.MEDIA / "models_X/ImpracticalTransport/Stilts_Ground.X", scale=1, texture=ps.MEDIA / "textures/ImpracticalTransport/Stilts_texture.png")
     mk.icon(obj, ps.MEDIA / "textures/Item_Stilts.png", (0, 0, 0.02), (1.5, 1.6, 0.6), roll=20, scale=0.95)
 
 

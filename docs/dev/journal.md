@@ -2,6 +2,16 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## The owner's first real playtest: the quick fixes (2026-12-25, branch `claude/playtest-fixes`, #130 #133 #135 #138 #139, half of #129)
+The findings are issues 128 to 139. This branch has what needs no new animation; the rest (#128, #131, #132, #137, the sounds per floor of #129) comes next.
+- **Attacked on a held ride, you could not fight back** (#133). Now the ride falls beside the rider: at once when they are bitten or scratched, or when they aim or shove with a zombie within 6 tiles. `dropHandItems` is the engine's own, instant and known to the server. With nobody near, aiming and shoving do nothing: a shove used to play the game's standing clip with the ride in the hands. No random slips and falls on a held ride with zombies that near.
+- **Tried with real zombies** in a third world (`Zombies = 5`): there `zspawn` works, in ours it does not. A zombie loses interest in a tester unless something lures it (`addSound`). The engine clears a `setHitReaction("Bite")` from Lua within a tick, so the game test makes the state read as a bite (`smokehit`); the real bites were tried by hand on all three.
+- **The left hand looked limp on the way up on the stilts** (#138): both palms came from the pose of a zombie lying on its front, whose left hand points to its feet and whose right one points sideways. Now `palm` lays each flat with the fingers forward.
+- **Skates and stilts can be placed** (#130): ground models without the skeleton. `check_repo.py` wants a `WorldStaticModel` on every item.
+- **Half as many sounds, unevenly** (#129): in a fixed rhythm the stilts would always sound on the same foot. Each is a little louder or quieter than the last.
+- **Half the endurance drain** (#139), the tricycle less: 0.0011 instead of 0.00075. The game gives a tricycle rider back about 0.115 a minute and a pogo rider 0.033 (why is not known), so at half its drain the tricycle was a rest. Measured a minute at normal speed, from 70%, fitness 5: pogo -10%, stilts -16%, skates -7%, unicycle -3%, tricycle +1% at half, on foot +3%. To measure, lower endurance through the server (`tire`); it overwrites a value set on the client.
+- **A flatter mix of rides in the loot** with the same totals (#135).
+
 ## A glide onto faster ground, and up from a chair on stilts (2026-12-25, branch `claude/glide-and-stilts`, #109, #122, #123)
 - **A glide that came from dirt onto a road sped up again** (1.65 tiles instead of 0.70): the faster clip started from its beginning. A glide keeps the clip it began with; only ground that stops the wheels (sand, snow, water) changes it.
 - **After sitting on a chair, a bed or the ground, a rider on stilts clambers up.** The game's own way up ends with the feet on the floor, and from there they were at full height at once. The mount is set while they still get up, so that no picture of the tall pose comes in between; its time counts from the end of the get-up. A click on a door or a menu entry gets a seated player up through the action `ISWaitWhileGettingUp`, which must not count as busy, or it ends the climb.

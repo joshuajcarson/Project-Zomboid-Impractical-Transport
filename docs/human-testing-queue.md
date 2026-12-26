@@ -75,6 +75,8 @@ The harness has no sound. The owner has heard the sounds in files, not in the ga
 | R33 | Pogo stick, with sound | Ten minutes at full volume | The rattle goes with the push-off; funny, not tiring | |
 | R34 | Tricycle, with sound | The horn beside zombies; the game's Sound slider at 0, half and full | A small sad horn, still loud enough; rides and horn follow the slider | |
 | R35 | Stilts | Sit down on a chair, a bed and the ground, and stand up again | Standing up and then climbing back onto the stilts reads as one thing; not annoying when you rest often | |
+| R36 | Pogo, tricycle, unicycle | Honk or bounce until zombies come, then aim, shove, or let one bite | The ride drops beside you at once and you can fight: a bad start, but a chance | |
+| R37 | All | Ride at normal speed for five minutes, then run | Tiring, but slowly: half of what it was | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |

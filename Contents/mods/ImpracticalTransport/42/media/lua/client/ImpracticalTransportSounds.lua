@@ -9,6 +9,7 @@ local HORN_SECONDS = 0.7
 
 -- ms; nearer steps are one clip fading into the next: the last push of the skates and the first roll, or a stilt walker whose pace changes with the ground (they run at 500)
 local STEP_GAP, STILTS_GAP = 200, 450
+local HEARD = 0.5                -- the share of the steps that sound, so that the joke lasts
 local COAST_VOLUME = 0.6        -- the wheels of a gliding skater slow down
 
 local heard = {}                -- per player: horn = the last TrikeHorn value, step = when the last step was, due = part of a step sound still owed (the frequency option)
@@ -34,8 +35,8 @@ local function listenTo(player, me)
     if math.abs(player:getX() - me:getX()) > HEARING or math.abs(player:getY() - me:getY()) > HEARING then return end
     for name, sound in pairs(STEP_SOUND) do
         if player:getVariableBoolean(name .. "Active") then
-            ears.due = ears.due + ImpracticalTransport.option("frequency")
-            if ears.due >= 1 then ears.due = ears.due - 1; play(player, sound, player:getVariableBoolean("SkatesCoast") and COAST_VOLUME or 1) end
+            ears.due = ears.due + HEARD * ImpracticalTransport.option("frequency") * ZombRandFloat(0.5, 1.5)      -- uneven, or it would always be the same foot
+            if ears.due >= 1 then ears.due = ears.due - 1; play(player, sound, (player:getVariableBoolean("SkatesCoast") and COAST_VOLUME or 1) * ZombRandFloat(0.7, 1)) end
         end
     end
 end

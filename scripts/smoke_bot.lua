@@ -50,6 +50,34 @@ commands.smokestumble = function(p, a)
     return true, "stumbled"
 end
 
+-- smokehit: for ten ticks the player's state reads as a zombie's bite. There are no zombies in the test world, and the engine clears a setHitReaction from Lua within a tick
+commands.smokehit = function(p, a)
+    local methods, ticks = getmetatable(p).__index, 10
+    local real = methods.getActionStateName
+    methods.getActionStateName = function() return "hitreaction-bite" end
+    local function count()
+        ticks = ticks - 1
+        if ticks <= 0 then methods.getActionStateName = real; Events.OnTick.Remove(count) end
+    end
+    Events.OnTick.Add(count)
+    return true, "bitten"
+end
+
+-- smokegrab: our items on the ground nearby go into the pack
+commands.smokegrab = function(p, a)
+    local found = 0
+    for dx = -3, 3 do
+        for dy = -3, 3 do
+            local sq = getCell():getGridSquare(p:getX() + dx, p:getY() + dy, p:getZ())
+            local objects = sq and sq:getWorldObjects()
+            for i = 0, (objects and objects:size() or 0) - 1 do
+                if objects:get(i):getItem():getFullType():find("ImpracticalTransport", 1, true) then found = found + 1; ISTimedActionQueue.add(ISGrabItemAction:new(p, objects:get(i), 1)) end
+            end
+        end
+    end
+    return true, "grabbed " .. found
+end
+
 -- smokemap|1 or 0: open or close the world map; no argument: is the player kept from moving?
 commands.smokemap = function(p, a)
     if a and a.a == "1" then ISWorldMap.ShowWorldMap(p:getPlayerNum()) elseif a and a.a == "0" then ISWorldMap.HideWorldMap(p:getPlayerNum()) end

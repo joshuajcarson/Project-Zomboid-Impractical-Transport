@@ -87,7 +87,13 @@ def ground_pose(t, hip_y, hip_z, pitch, tip_y, tip_z, spread, hold, hand_y, flai
 
 
 length = lambda a, b: (rig.rest[a].translation - rig.rest[b].translation).length * rig.to_world.to_scale().x
-rig.take(rig.lying("Front")); PALM = {hand: rig.bones[hand].matrix.to_quaternion() for hand in rig.idle_hand}
+def palm(lr):
+    """The hand flat on the ground, fingers forward and a little inward. It hangs with the palm to the thigh in Bob_Idle (the pose Rig starts from), so turn it from there."""
+    hand, inward = f"Bip01_{lr}_Hand", side * (-1 if rig.shoulder(lr).dot(side) > 0 else 1)
+    fingers = (rig.to_world.to_3x3() @ rig.idle_hand[hand] @ (rig.rest[hand].inverted() @ rig.rest[f"Bip01_{lr}_Finger1"].translation)).normalized()
+    def frame(ahead, face): face = (face - ahead * face.dot(ahead)).normalized(); return Matrix((ahead, face, ahead.cross(face))).transposed()
+    return (rig.turn(frame((fwd + inward * 0.2).normalized(), -up) @ frame(fingers, inward).transposed()) @ rig.idle_hand[hand]).to_quaternion()
+PALM = {f"Bip01_{lr}_Hand": palm(lr) for lr in "LR"}
 THIGH, SHIN, POLE = length("Bip01_L_Thigh", "Bip01_L_Calf"), length("Bip01_L_Calf", "Bip01_L_Foot"), rig.ankle + RAISE
 STAND = (rig.pelvis.y, rig.pelvis.z + RAISE - CROUCH, 3, 0.0, 0.0, 0.11 * METRE, 0, 0.2, 0)
 #         hip y, hip z, pitch, tip y, tip z, spread, hold, hand y, flail

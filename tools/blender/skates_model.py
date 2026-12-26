@@ -5,6 +5,7 @@ layout the game's own clothing models use), its baked texture and the inventory 
 The boot wraps the survivor's own foot (FOOT below, measured from MaleBody.x). The survivor's mesh space is x sideways, y up and TOES TOWARDS -z: the toe bone is
 at z -0.015 and the ankle at +0.051. The wheels hang RAISE below the sole and the skating clips lift the rider by the same amount (skates_glide.py)."""
 import bpy, math, pathlib, sys
+from mathutils import Matrix
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import meshkit as mk
 import pogo_stick as ps
@@ -50,6 +51,8 @@ def build():
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build(); mk.bake(obj, TEXTURE, unit=0.3); export_worn(obj, "RollerSkates", lambda v: "Bip01_L_Foot" if v[0] > 0 else "Bip01_R_Foot")              # unit: a skate is a third of the size of the other models, so finer dirt
+    ground = obj.copy(); ground.data = obj.data.copy(); ground.data.transform(Matrix.Translation((0, 0, RAISE - FOOT["sole"])))      # standing on the wheels
+    ps.export_x(ground, MEDIA / "models_X/ImpracticalTransport/RollerSkates_Ground.X", scale=1, texture=TEXTURE)
     mk.icon(obj, ICON, (0, -0.02, 0.025), (1.5, 1.1, 0.9), scale=0.30)
 
 
