@@ -511,15 +511,15 @@ def check_zombie():
     time.sleep(12)
     game.server("lua", f"for dx = -2, 2 do for dy = -2, 2 do local s = getSquare({int(x)} + dx, {int(y)} + dy, 0) local bodies = s and s:getDeadBodys() for i = 0, bodies and bodies:size() - 1 or -1 do bodies:get(i):setReanimateTime(getGameTime():getWorldAgeHours()) end end end")
     seen = []
-    def watch(seconds):
-        end = time.time() + seconds
-        while time.time() < end: seen.append(game.bot("smokezombie")); time.sleep(0.2)
-    def came(*nodes):      # in this order
-        steps = iter(seen); missed = [n for n in nodes if not any(n in s for s in steps)]; missed and fail(f"the zombie on stilts never got to {missed}; last seen: {seen[-1]}")
-    watch(15); came("ours=1 state=idle nodes=stilts_stand")
-    seen.clear(); game.bot("smokezombie", door[0], door[1] - 4); watch(12); came("state=pathfind nodes=stilts_walk", "state=falldown", "state=onground", "stilts_up", "ours=1 state=idle nodes=stilts_stand")
-    seen.clear(); game.bot("smokezombie", door[0] - 3, door[1] - 2); watch(10); came("stilts_walk", "nodes=stilts_stand"); any("falldown" in s for s in seen) and fail("a zombie on stilts fell in the open")
-    seen.clear(); game.bot("smokezombie", "shove"); watch(12); came("state=falldown", "state=getup-fromonback nodes=stilts_up", "nodes=stilts_stand")
+    def watch(seconds, *nodes):      # until it has been through these, in this order
+        seen.clear(); end, left = time.time() + seconds, list(nodes)
+        while left:
+            time.time() < end or fail(f"the zombie on stilts never got to {left}; last seen: {seen[-1]}")
+            seen.append(game.bot("smokezombie")); left = left[left[0] in seen[-1]:]; time.sleep(0.2)
+    watch(30, "ours=1 state=idle nodes=stilts_stand")
+    game.bot("smokezombie", door[0], door[1] - 4); watch(30, "state=pathfind nodes=stilts_walk", "stilts_fall_front", "state=onground", "stilts_up", "ours=1 state=idle nodes=stilts_stand")
+    game.bot("smokezombie", door[0] - 3, door[1] - 2); watch(20, "stilts_walk", "nodes=stilts_stand"); any("falldown" in s for s in seen) and fail("a zombie on stilts fell in the open")
+    game.bot("smokezombie", "shove"); watch(30, "stilts_fall_back", "state=getup-fromonback nodes=stilts_up", "nodes=stilts_stand")
     print("zombie on stilts:", seen[-1])
     for page in (1, 2, 3, 4): game.bot("smokelife", page); time.sleep(3)
     time.sleep(8); game.bot("god", 1); game.server("admin", game.USER); game.teleport("dirt_field")

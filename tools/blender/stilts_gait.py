@@ -1,6 +1,6 @@
 """The stilts' clips: Bob_StiltsWalk{,Run,Sneak}{,T1,T2}, Bob_StiltsIdle{,Sneak}, Bob_StiltsOverStart and Bob_StiltsOver (striding over a low fence), Bob_StiltsMount and
 Bob_StiltsDismount (between lying on the belly and standing), Bob_StiltsClimb (up from standing on the floor, after the game's way up from a seat) and
-Bob_StiltsHeave (a zombie's way up from its back).
+Bob_StiltsHeave (a zombie's way up from its back), Bob_StiltsZombieFall{Back,Front}.
 Bob_StiltsZombie{Idle,Walk,Reach,ReachIdle,Bite,BiteEnd,Bang,Stagger}: the same legs with a zombie on top.
   blender -b -P tools/blender/stilts_gait.py        (then look at them: tools/blender/pose_preview.py)
 Stiff straight legs, high slow steps, arms out like a tightrope walker and a wobbling sway."""
@@ -80,14 +80,14 @@ write_clip("Bob_StiltsOver", {f: step(f / OVER_FRAMES) for f in range(OVER_FRAME
 
 # Getting up on them in an open field, with nothing to sit on: from the belly to a push-up, the hips up and the poles tottering in like a newborn giraffe's
 # legs, then a heave, too far back, and steady. Getting down is the way back, and the game's own Bob_GetUp_Front follows it. All positions are in the world.
-def ground_pose(t, hip_y, hip_z, pitch, tip_y, tip_z, spread, hold, hand_y, flail):
-    """hip, tip: where the pelvis and the pole tips are; pitch: 0 upright, 90 lying; hold: 1 = hands on the ground at hand_y, 0 = out for balance; flail: how wildly."""
+def ground_pose(t, hip_y, hip_z, pitch, tip_y, tip_z, spread, hold, hand_y, flail, step=0.05):
+    """hip, tip: where the pelvis and the pole tips are; pitch: 0 upright, 90 lying; hold: 1 = hands on the ground at hand_y, 0 = out for balance; flail: how wildly; step: how high the poles are lifted on their way."""
     body = lean(rig.pitch_axis, pitch); turn = rig.turn(body)
     rig.start(Vector((rig.pelvis.x, hip_y, hip_z)), turn)
     rig.look_up(pitch * 0.5)      # first: the shoulders hang off the neck, and the hands have to stay on the ground
     for lr, sgn, late in (("L", 1, 0.0), ("R", -1, 0.5)):
         totter = max(0.0, math.sin(2 * math.pi * (t / 9 + late))) * min(1.0, 4 * abs(tip_y) * abs(tip_y + 0.86))      # quick little steps, only while the poles are under way
-        tip = Vector((sgn * spread, tip_y, tip_z + 0.05 * totter))
+        tip = Vector((sgn * spread, tip_y, tip_z + step * totter))
         hip = rig.to_world @ rig.bones[f"Bip01_{lr}_Thigh"].matrix.translation
         # the shin, foot and pole are one stiff piece, so solve the knee for thigh and that piece, then put the ankle on it
         d = min((tip - hip).length, (THIGH + SHIN + POLE) * 0.995); u = (tip - hip).normalized()
@@ -145,6 +145,21 @@ SIT = (0.00, 0.09, -5, 0.80, 0.04, 0.13, 0, 0.2, 0.3)
 HAUL = (0.02, 0.18, 30, 0.56, 0.03, 0.15, 0, 0.2, 0.6)
 HEAVE = (0.00, 0.70, 58, 0.10, 0.02, 0.15, 0, 0.2, 1)
 write_clip("Bob_StiltsHeave", moves([(0, BACK), (6, BACK), (22, SIT), (28, SIT), (42, HAUL), (46, HAUL), (60, HEAVE), (72, sway(-14, 1)), (82, sway(12, 0.8)), (90, STAND)]) | {96: pose(0.0, stride=0.0, roll=0.5)}, 96, 0)
+
+
+# How a zombie falls: like a felled tree, the pole tips where they were until the body hits the ground, then the poles bounce once
+LEG, HIT, LIES = STAND[1], 24, 36
+def topple(f, way, flat):
+    """way: 1 onto the face, -1 onto the back; flat: how it lies in the end. Returns the pose and how far the body has gone."""
+    w = smooth(min(f / HIT, 1.0)); fallen = min(f / HIT, 1.0) ** 2.2; bounce = 0.22 * math.sin(math.pi * (f - HIT) / (LIES - 4 - HIT)) if HIT < f < LIES - 4 else 0.0
+    long = LEG + 0.02 * w      # the legs stretch as it goes
+    away = way * long * math.sin(math.radians(90 * fallen)); settled = smooth(max(0.0, (f - HIT) / (LIES - HIT)))
+    to = lambda i, share: STAND[i] + (flat[i] - STAND[i]) * share
+    return ground_pose(f, to(0, w), max(long * math.cos(math.radians(90 * fallen)), flat[1]), to(2, fallen), -away + (flat[3] + away) * settled, 0.05 * fallen + (flat[4] - 0.05) * settled + bounce, to(5, w),
+                       flat[6] * smooth(max(0.0, min(1.0, (f - HIT + 4) / 12))), flat[7], math.sin(math.pi * min(f / LIES, 1.0)), step=0), away
+for onto, way, flat in (("Back", -1, BACK), ("Front", 1, FLAT)):
+    fall = {f: topple(f, way, flat) for f in range(LIES + 1)}
+    write_clip(f"Bob_StiltsZombieFall{onto}", {f: k for f, (k, _) in fall.items()}, LIES, [(f, y) for f, (_, y) in fall.items()])
 
 
 # A zombie on stilts. The legs are the ones above; the rest is slack, or reaches. The game's own clip runs beneath these (tools/make_gait_nodes.py) and times the bite and the blows.

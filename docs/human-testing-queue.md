@@ -85,6 +85,7 @@ The harness has no sound. The owner has heard the sounds in files, not in the ga
 | R44 | Pogo, tricycle, unicycle | Sit on the ground, then drop or move an item | The ride stays; the left hand goes to the lap and back without a jerk | |
 | R45 | Tricycle, pogo, with sound | Ride back and forth between road and grass | No double squeak or bounce, no gap in the rhythm | |
 | R46 | Stilts, a death | Die infected on stilts, meet the zombie with a new character; let it follow you through a door | It walks tall, bows down to bite, falls flat at the doorway, clambers up; the stilts can be looted once | |
+| R47 | Stilts, a zombie on them | Knock it down with a bat, from the front and from behind; lead it through three doorways in a row; listen to it behind you | It topples from its full height every time, never sinks first; still funny the third time; plain footsteps do not sound wrong | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |
