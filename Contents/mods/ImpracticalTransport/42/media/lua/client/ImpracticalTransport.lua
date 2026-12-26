@@ -87,6 +87,8 @@ local SURFACES = {
     { "clay",   speed = 0.85, stumble = 1.5 },      -- blends_natural_01 Clay: the same as bare dirt
     { "grass",  speed = 0.90, stumble = 1.3 },
     { "floors_exterior_natural", speed = 0.90, stumble = 1.3 },      -- the old grass floor set (no FloorMaterial)
+    { "floor_carpet", speed = 0.90, stumble = 1.0 },
+    { "floors_interior_carpet", speed = 0.90, stumble = 1.0 },
     -- neutral, except for a profile with `paved` (skates)
     { "road_",  speed = 1.0, stumble = 1.0, paved = true },
     { "floors_exterior_street", speed = 1.0, stumble = 1.0, paved = true },      -- sidewalks and pavers (no FloorMaterial)

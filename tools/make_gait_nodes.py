@@ -111,8 +111,8 @@ for name in ("Pogo", "Trike", "Uni"):
     write("sitext", f"rest_{low}", f"Bob_{name}Rest", active, SPECIAL, 0.10, once=True, events=[("ExtFinishing", 0.5, "")], bones=NOTHING)      # the game's fidgets would take the hands off the grips
     write("getup", f"rest_{low}_out", f"Bob_{name}RestOut", {"RideGetUp": f"{name}Rest"}, RIDE, 0.10, once=True)
 # On stilts the rider clambers up as when putting them on: the game's own get-up ends on the ground, and the rider would float up from there. Without them it is the right one.
-for state in ("idle", *STATES): write(state, "climb_stilts", "Bob_StiltsClimb", {"StiltsActive": True, "StiltsTransition": "climb"}, TRANSITION, 0.20, once=True)      # from standing on the floor, after sitting
 write("getup", "clamber_stilts", "Bob_StiltsMount", {"RideGetUp": "Stilts", "StiltsActive": True}, RIDE, 0.10, once=True)
+for state in ("idle", *STATES): write(state, "climb_stilts", "Bob_StiltsClimb", {"StiltsActive": True, "StiltsTransition": "climb"}, TRANSITION, 0.20, once=True)      # from standing on the floor, after sitting
 
 # Off the stilts the rider lies on the belly: the game's own clip gets them up.
 write("idle", "getup_stilts", "Bob_GetUp_Front", {"StiltsActive": False, "StiltsTransition": "getup"}, TRANSITION, 0.10, once=True)

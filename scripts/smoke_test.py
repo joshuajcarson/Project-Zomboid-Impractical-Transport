@@ -118,13 +118,18 @@ def ride_speed(item, walking, most):
     v < walking * most or fail(f"{item} is not slow enough against walking")
     return v
 
+def sneaks(low):
+    """Sneaking on a ride has clips of its own, standing and moving."""
+    start = len(game.log()); game.bot("smokesneak", 1); time.sleep(1); game.walk(8); time.sleep(3); game.stop(); game.bot("smokesneak", 0)
+    for gait in ("idle", "walk"): expect_log(start, f"{gait}_{low}_sneak", f"sneaking on a ride does not hunch the rider ({low}, {gait})")
+
 def check_held(item, name, walking):
     """On, ride, slip, fall, on again, off. name: the Lua's name of the profile."""
     low = name.lower(); mount = f"mount_{low}/Bob_{name}Mount"
     game.give(item); game.bot("smokenode", 6000)
     start = len(game.log()); game.ride(item)
     expect_log(start, mount, f"the {item} mount clip never played")
-    ride_speed(item, walking, 0.97)
+    ride_speed(item, walking, 0.97); sneaks(low)
     if name != "Pogo":
         start = len(game.log()); game.walk(-12); time.sleep(2); game.bot("smokeslip"); time.sleep(3)
         expect_log(start, f"slip_{low}/Bob_{name}Slip", f"the {item} slip clip never played")
@@ -135,7 +140,9 @@ def check_held(item, name, walking):
     expect_log(start, mount, f"the rider did not mount the {item} again after a fall")
     start = len(game.log()); game.bot("smokesit", 1); time.sleep(4); sat = game.bot("smokewhere"); game.bot("smokesit", 0); time.sleep(5)
     "state=sitonground" in sat or fail(f"the test could not make the rider sit down: {sat}")
-    f"getup_{low}/" in game.log()[start:] and fail(f"getting up from sitting plays the {item}'s get-up after a fall")
+    rested = game.log()[start:]; f"getup_{low}/" in rested and fail(f"getting up from sitting plays the {item}'s get-up after a fall")
+    all(f"{node}/" in rested for node in (f"rest_{low}_in", f"rest_{low}", f"rest_{low}_out")) or fail(f"sitting down on the ground, the {item} hangs in the hands instead of being rested on or laid down")
+    (f"mount_{low}/" in rested) == (name != "Trike") or fail(f"after a rest the rider {'gets on the tricycle they already sit on' if name == 'Trike' else f'does not get on the {item} again'}")
     start = len(game.log()); game.put_away(item)      # like a player: a real unequip action has to finish while the transport's nodes are active
     expect_log(start, f"dismount_{low}/Bob_{name}Dismount", f"the {item} dismount clip never played")
     game.bot("smokehands") == "hands empty" or fail("unequip action never finished: hands still full")
@@ -262,6 +269,13 @@ def check_skates(walking):
         glides and glides[-1] < 1 or fail(f"a glide that comes from slow onto fast ground speeds up again: {glides} tiles")
         game.bot("smokeground", "sand"); stuck = len(game.log()); ride_speed("RollerSkates", walking, 0.3); game.bot("smokeground", "off")
         expect_log(stuck, "clip=Bob_SkateGlideS", "the skater does not struggle on sand")
+        game.bot("smokenode", 3000)
+        with game.aiming():
+            stood = game.bot("smokewhere")
+            with game.keys(0x1F): time.sleep(1); rolled = game.bot("smokewhere")      # S
+        "Node: aim_skates" in stood and "Node: strafe_skates" in rolled or fail(f"aiming on skates, the rider walks as in shoes: {stood} / {rolled}")
+        time.sleep(2); game.bot("smokemask") != "skates" or fail("the legs keep the small steps of the aim")
+        sneaks("skates")
         game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(6)      # parked cars block the walk
         paved = max(game.cruise(20) for _ in range(3))      # best of three: something can still be in the way
         print(f"RollerSkates on pavement: {paved:.2f} tiles/s")
@@ -272,7 +286,8 @@ def check_hazards():
     """Stairs, a shove, a swing and rain on skates. The chances are set to 1: what is tested is that the mod notices."""
     import shoot
     with game.riding("RollerSkates"):
-        for chance in ("stairFall", "fightFall"): game.bot("smokeprofile", chance, 1)
+        was = {"stairFall": 0.6, "fightFall": 0.15}      # as in the Lua's profile
+        for chance in was: game.bot("smokeprofile", chance, 1)
         def press(seconds, *keys):
             with game.keys(*keys): time.sleep(seconds)
         def causes(what, noticed, act):
@@ -287,6 +302,7 @@ def check_hazards():
         for sky, command in (("dry", "/stopweather"), ("rain", "/startrain 100")):
             game.chat(command); time.sleep(8); game.cruise(12); risk[sky] = float(game.expected()[1]["risk"])
         game.chat("/stopweather"); print("risk of falling on pavement:", risk)
+        for chance, share in was.items(): game.bot("smokeprofile", chance, share)
         risk["rain"] > risk["dry"] * 2 or fail("rain does not make skating riskier")
         game.teleport("dirt_field")
 
@@ -325,7 +341,7 @@ def check_stilts(walking):
             game.bot("smokesit", 1); time.sleep(4); start = len(game.log()); game.bot("smokesit", order); game.bot("smokebusy", 1); time.sleep(9); climb = game.log()[start:]
             "climb_stilts/" in climb and "idle_stilts/" not in climb.split("climb_stilts/")[0] or fail(f"after sitting on the ground on stilts nobody clambers up ({order}): the rider jumps to full height")
             up = climb_ms(climb, "climb_stilts"); "SMOKEBUSY done" in climb and up and max(up) > 2500 or fail(f"something ordered while getting up from the ground on stilts does not wait for the climb ({order}): {up} ms")
-        ride_speed("Stilts", walking, 0.7)
+        ride_speed("Stilts", walking, 0.7); sneaks("stilts")
         time.sleep(1); game.bot("smokemask") == "stilts" or fail("the legs are not held up before the aim: the rider dips when it starts")
         game.bot("smokeface", 0, 5); time.sleep(2); game.bot("smokeface", 0, -5); time.sleep(0.2); turned = game.bot("smokewhere"); time.sleep(2)
         "Node: turn_stilts" in turned and "aim_stilts" not in turned or fail(f"turning on the spot on stilts plays no turning clip, or the legs stand still in it: {turned}")
@@ -416,8 +432,8 @@ def check_reading():
         shoot.raise_window(); game.server("heal", game.USER); game.chat(f'/additem "{game.USER}" Base.Book'); time.sleep(3)
         game.bot("smokestow", "Base.Book"); time.sleep(4); game.bot("smokeuse", "read", "Base.Book"); time.sleep(5)      # out of the bag, as players do
         with game.keys(game.W):
-            time.sleep(8); left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1])      # still riding: a rest of 3 s makes up for it
-        print("endurance after 8 s of riding:", left); now = game.bot("smokewhere"); time.sleep(1)
+            time.sleep(12); left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1])      # still riding: a rest of 3 s makes up for it
+        print("endurance after 12 s of riding:", left); now = game.bot("smokewhere")
         "read_pogo" in now or fail(f"riding on ended the reading: {now}")
         left < 1 or fail("the endurance the ride cost came back")
         game.stop(); game.chat("/removeitem Base.Book 0"); time.sleep(1)

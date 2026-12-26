@@ -13,6 +13,9 @@ from clipio import BODY, export_worn
 RAISE = 0.35                    # how far the pole tips hang below the sole (mesh units); stilts_gait.py lifts the rider by this much
 
 
+TILT = math.radians(-13)         # how far a stilt on the ground tips, so that it lies on a strap and the tip of the pole
+
+
 def limb_boxes():
     """{bone: ((x0, x1), (y0, y1), (z0, z1))} of the vertices that mostly follow each foot and calf bone."""
     body = zx.collect_frames(zx.parse_x(BODY))[1][0][1]; boxes = {}
@@ -50,7 +53,7 @@ def main():
     boxes = limb_boxes(); obj = build(boxes); mk.bake(obj, ps.MEDIA / "textures/ImpracticalTransport/Stilts_texture.png", unit=0.5)
     calf_from = boxes["Bip01_L_Calf"][1][0] - 1e-5
     export_worn(obj, "Stilts", lambda v: f"Bip01_{'L' if v[0] > 0 else 'R'}_{'Calf' if v[1] > calf_from else 'Foot'}")
-    ground = obj.copy(); ground.data = obj.data.copy(); ground.data.transform(Matrix.Rotation(math.pi / 2, 4, "X"))      # lying on their backs, side by side
+    ground = obj.copy(); ground.data = obj.data.copy(); ground.data.transform(Matrix.Rotation(math.pi / 2 + TILT, 4, "X"))      # lying on their backs, side by side
     low, high = (Vector([pick(v.co[a] for v in ground.data.vertices) for a in range(3)]) for pick in (min, max))
     ground.data.transform(Matrix.Translation((0, -(low.y + high.y) / 2, -low.z)))
     ps.export_x(ground, ps.MEDIA / "models_X/ImpracticalTransport/Stilts_Ground.X", scale=1, texture=ps.MEDIA / "textures/ImpracticalTransport/Stilts_texture.png")

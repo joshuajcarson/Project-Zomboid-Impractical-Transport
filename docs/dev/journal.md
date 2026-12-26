@@ -2,6 +2,18 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## Looser riders, sneaking, and a rest on the tricycle (2026-12-26, branch `claude/looser-riders`, #128 #131 #132 #137 #141)
+The second round after the owner's playtest: what needed new clips. The sounds per floor (#129) wait for the owner's ear.
+- **The tricycle rider's upper body was a board** (#132). The back now leans against the hips over the leg that pushes (`rig.loosen`), and the hips slide along. The first try could not be seen at the size the game draws: it took 1.7 times as much.
+- **Sneaking** (#137) hunches the rider by the same 32 degrees on all five rides, at the same speed and loudness. The variable `sneaking` is the engine's own and reaches other players by itself.
+- **Aiming on skates** (#128): small rolling steps, through the same layer as on stilts (`updateAim`). No fall without a visible cause while aiming; the one after a swing stays.
+- **Resting** (#131): sitting down on the ground with a held ride used to leave it hanging from the right hand. On the tricycle the rider now stays on the saddle, slumped over the handlebar; the pogo stick and the unicycle are laid down beside the rider and taken up again. Endurance comes back as it does without a ride (measured: 0.54 to 0.56 a minute, 0.56 without). `RideGetUp` is `<Name>Rest` while seated, so that the way up is ours from its first picture.
+- **Where a laid-down ride can lie** is what the right arm reaches from a deep crouch without folding the elbow; found by trying positions in `falls.py`, which stops when the hand misses the grip.
+- **Chairs and beds are not covered:** there the game's own pose plays with the ride in the hand.
+- **Placed stilts hovered** (#141): each lies tipped by 13 degrees now, on a strap and the tip of the pole.
+- **Carpets** are a ground of their own: a tenth slower.
+- **Lesson:** a check of ours that walks before a shove needs the accidents off, or a random fall fails it.
+
 ## The owner's first real playtest: the quick fixes (2026-12-25, branch `claude/playtest-fixes`, #130 #133 #135 #138 #139, half of #129)
 The findings are issues 128 to 139. This branch has what needs no new animation; the rest (#128, #131, #132, #137, the sounds per floor of #129) comes next.
 - **Attacked on a held ride, you could not fight back** (#133). Now the ride falls beside the rider: at once when they are bitten or scratched, or when they aim or shove with a zombie within 6 tiles. `dropHandItems` is the engine's own, instant and known to the server. With nobody near, aiming and shoving do nothing: a shove used to play the game's standing clip with the ride in the hands. No random slips and falls on a held ride with zombies that near.
