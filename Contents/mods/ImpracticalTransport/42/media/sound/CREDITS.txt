@@ -1,5 +1,7 @@
 Where the sounds of Impractical Transport come from. All are recordings from freesound.org. We cut out single sounds, took away the low
-rumble, faded the ends, set the loudness and turned them into mono .wav files (tools/make_sounds.py in the repository). Thank you!
+rumble, faded the ends, set the loudness and turned them into mono .wav files (tools/make_sounds.py in the repository).
+The files with smooth, soft or carpet in their name are the same sounds for other floors, with an echo or made duller
+(tools/make_floor_sounds.py). Thank you!
 
 pogo_bounce    "Using pogo stick.wav" by CGEffex, https://freesound.org/s/94181/
                Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/, changed as above

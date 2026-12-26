@@ -54,6 +54,11 @@
     "y": 11528.5,
     "note": "Rosewood daycare: the ladder to the roof starts on this square"
   },
+  "carpet": {
+    "x": 7915.5,
+    "y": 11462.5,
+    "note": "Rosewood: a house, nine squares of carpet to the east"
+  },
   "dining_room": {
     "x": 7920.5,
     "y": 11457.5,

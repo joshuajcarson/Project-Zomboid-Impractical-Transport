@@ -219,11 +219,15 @@ def check_sounds():
         game.bot("smokeground", "off"); game.stop(); taps = [int(ms) for ms in re.findall(r"HEAR (\d+)", game.log()[start:])]
     gaps = [b - a for a, b in zip(taps, taps[1:])]; print(f"stilts, on changing ground: {len(taps)} taps, {min(gaps, default=0)} to {max(gaps, default=0)} ms apart")
     len(taps) > 10 and min(gaps) >= 440 or fail("a stilt taps twice when the ground changes")
-    with game.riding("Tricycle"):      # neutral is a house's floor, but there is no house here
+    with game.riding("Tricycle"):      # neutral is a house's floor, but outdoors nothing echoes
         for ground, floor in (("sand", "Soft"), ("floor_carpet", "Carpet"), ("floors_interior_carpet", "Carpet"), ("road_", ""), ("neutral", "")):
             game.bot("smokeground", ground); game.walk(5); time.sleep(1); start = len(game.log()); time.sleep(4); floors = set(re.findall(r"PLAYED (\w*)", game.log()[start:])); game.stop()
             floors == {floor} or fail(f"on {ground} the tricycle sounds like {floors}, not {floor or 'the street'}")
+        for ground, floor in (("off", "Carpet"), ("neutral", "Smooth")):
+            game.teleport("carpet"); game.bot("smokeground", ground); game.walk(8); time.sleep(1); start = len(game.log()); time.sleep(4); floors = set(re.findall(r"PLAYED (\w*)", game.log()[start:])); game.stop()
+            floors == {floor} or fail(f"in a house (ground {ground}) the tricycle sounds like {floors}, not {floor}")
         game.bot("smokeground", "off")
+    game.teleport("dirt_field")
     for sound in ("PogoBounce", "TrikeSqueak", "UniCreak", "SkateRoll", "StiltClonk"):
         for floor in ("", "Smooth", "Soft", "Carpet"):
             said = str(game.bot("smokesound", f"ImpracticalTransport{sound}{floor}")); "known=true" in said or fail(f"a sound is missing: {said}")
