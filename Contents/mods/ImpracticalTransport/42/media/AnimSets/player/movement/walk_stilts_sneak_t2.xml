@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>walk_stilts_sneak_t2</m_Name>
+	<m_AnimName>Bob_StiltsWalkSneakT2</m_AnimName>
+	<m_Priority>82</m_Priority>
+	<m_ConditionPriority>82</m_ConditionPriority>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_BlendTime>0.40</m_BlendTime>
+	<m_Conditions>
+		<m_Name>StiltsActive</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>isMoving</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>sneaking</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>StiltsTier</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>2</m_StringValue>
+	</m_Conditions>
+	<m_Events>
+		<m_EventName>SetVariable</m_EventName>
+		<m_TimePc>0.02</m_TimePc>
+		<m_ParameterValue>RideStep=true</m_ParameterValue>
+	</m_Events>
+	<m_Events>
+		<m_EventName>SetVariable</m_EventName>
+		<m_TimePc>0.52</m_TimePc>
+		<m_ParameterValue>RideStep=true</m_ParameterValue>
+	</m_Events>
+</animNode>

@@ -1,4 +1,4 @@
-"""The unicycle's clips: Bob_UniRide{,Run}{,T1,T2}, Bob_UniIdle, Bob_UniMount, Bob_UniDismount, Bob_UniSlip.
+"""The unicycle's clips: Bob_UniRide{,Run,Sneak}{,T1,T2}, Bob_UniIdle{,Sneak}, Bob_UniMount, Bob_UniDismount, Bob_UniSlip.
   blender -b -P tools/blender/unicycle_ride.py       (then look at them: tools/blender/pose_preview.py)
 The rider sits on the saddle of tools/blender/unicycle.py, which stands at the world origin; the feet go round a circle about the hub (the model has no pedals:
 they would not turn with the feet), the arms are out for balance."""
@@ -7,7 +7,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import unicycle
 from clipio import blend, write_clip
-from rig import METRE, TIERS, Rig, lean, smooth, travel
+from rig import HUNCH, METRE, TIERS, Rig, lean, smooth, travel
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
 LEAN = lean(rig.pitch_axis, 3); TURN = rig.turn(LEAN)
@@ -18,11 +18,13 @@ def at(p): return fwd * p[1] * METRE - side * p[0] * METRE + up * p[2] * METRE  
 SEAT_LIFT = (at(Vector(unicycle.SEAT)).z + 0.05 * METRE) - rig.hip_z                # the thigh root sits a little above the saddle top
 
 
-def pose(phase, hold=0.0, drift=None, sway=SWAY, wave=WAVE, flail=False):
+def pose(phase, hold=0.0, drift=None, sway=SWAY, wave=WAVE, flail=False, work=0.0, hunch=0.0):
     """phase: pedal angle in turns, the right pedal is ahead at 0. hold: 1 = the right hand is on the saddle handle, 0 = both arms out.
-    drift: the phase of the arms and the sway when it is not the pedals' (at rest only the arms move). flail: the arms go as far as they can."""
+    drift: the phase of the arms and the sway when it is not the pedals' (at rest only the arms move). flail: the arms go as far as they can.
+    work: how far the back gives to the pedals; hunch: degrees, for sneaking."""
     a = 2 * math.pi * (phase if drift is None else drift)
     rig.start(rig.pelvis + up * SEAT_LIFT + fwd * (-0.02 * METRE) + side * (sway * math.sin(a)), TURN)
+    rig.loosen(LEAN, tilt=9 * work * math.cos(a), twist=-10 * work * math.cos(a), nod=2.5 * work * math.cos(2 * a), hunch=hunch)      # over the leg that pushes
     for lr, sgn in (("L", 1), ("R", -1)):
         ang = -2 * math.pi * (phase + (0.0 if lr == "R" else 0.5))              # clockwise seen from the rider's right: the top of the circle moves forward
         pedal = (-sgn * (unicycle.PEDAL_X + 0.02), unicycle.HUB[1] + unicycle.CRANK * math.cos(ang), unicycle.HUB[2] + unicycle.CRANK * math.sin(ang) + 0.02)
@@ -37,10 +39,10 @@ def pose(phase, hold=0.0, drift=None, sway=SWAY, wave=WAVE, flail=False):
     return rig.local_pose()
 
 
-for gait, frames in CYCLE.items():
-    ride = {f: pose(f / frames) for f in range(frames + 1)}
-    for tier, factor in TIERS.items(): write_clip(f"Bob_UniRide{gait}{tier}", ride, frames, travel(SPEED[gait], frames) * factor)
-write_clip("Bob_UniIdle", {f: pose(0.0, drift=f / 60) for f in range(61)}, 60, 0)
+for gait, frames, work, hunch in (("", CYCLE[""], 1.0, 0), ("Run", CYCLE["Run"], 1.3, 0), ("Sneak", CYCLE[""], 0.6, HUNCH)):
+    ride = {f: pose(f / frames, work=work, hunch=hunch) for f in range(frames + 1)}
+    for tier, factor in TIERS.items(): write_clip(f"Bob_UniRide{gait}{tier}", ride, frames, travel(SPEED.get(gait, SPEED[""]), frames) * factor)
+for sneak, hunch in (("", 0), ("Sneak", HUNCH)): write_clip(f"Bob_UniIdle{sneak}", {f: pose(0.0, drift=f / 60, hunch=hunch) for f in range(0, 61, 3)}, 60, 0)
 
 # slip: the rider rocks and both arms flail while the wheel goes on at half pace (a unicycle loses its balance, it does not stall)
 write_clip("Bob_UniSlip", {f: pose(f / 24, sway=0.07 * METRE, wave=0.11 * METRE, flail=True) for f in range(25)}, 24, travel(SPEED[""], 24) * 0.5)

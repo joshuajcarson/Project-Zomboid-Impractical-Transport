@@ -6,6 +6,7 @@
   rig.within("L", target)                 for a hand in the air: the target, drawn in where the arm would have to be straight for it
   rig.hold_props(...)                     the bones that held models hang off
   rig.place_model(model, where)           the held model exactly there (a world matrix), whatever the hands do
+  rig.loosen(body, tilt, twist, nod)     the back gives while the head keeps still; hunch=HUNCH: sneaking
   rig.bend(bone, rotation)                a twist or bend of the back, the neck or a shoulder; before the limbs that hang off it
   pose = rig.local_pose()                 {bone: bone-local matrix}, what clipio.write_clip takes
 Targets are world positions in game units: rig.fwd, rig.side (the rider's left) and rig.up are the axes, the floor is z = 0. `turn` comes from rig.turn(matrix).
@@ -19,6 +20,7 @@ from pogo_stick import GAME_UNITS_PER_METRE as METRE
 
 TIERS = {"": 1.0, "T1": 0.6, "T2": 0.3}      # clip name suffix -> share of the full travel; the Lua picks the tier (loose ground, a tired rider)
 TILES_PER_TRAVEL_SECOND = 1.45               # measured with the pogo: tiles/s in the game per (Translation_Data travel / clip seconds)
+HUNCH = 32                                   # degrees, a sneaking rider: rig.loosen
 ANKLE, WRIST = (15, 130), 105                # degrees the joints go: toes against the shin (0 = pointed), hand against forearm (scripts/check_poses.py has the game's own limits)
 PROP = {"Bip01_R_Hand": "Bip01_Prop1", "Bip01_L_Hand": "Bip01_Prop2"}      # held models are attached to these bones, not to the hands
 
@@ -126,6 +128,13 @@ class Rig:
         b = self.bones[bone]; at = b.matrix.translation.copy()
         b.matrix = Matrix.Translation(at) @ (self.turn(rotation) @ b.matrix.to_3x3()).to_4x4()
         bpy.context.view_layer.update()
+
+    def loosen(self, body, tilt=0.0, twist=0.0, nod=0.0, hunch=0.0):
+        """The back is not a board. In degrees, on top of `body`: the shoulders tilt to the right, twist to the left and nod forward, and the head mostly does not;
+        hunch: a round back with the eyes on the road, for sneaking (HUNCH). Before the arms: they hang off the neck."""
+        def about(t, w, n): return body @ lean(self.up, w) @ lean(self.fwd, t) @ lean(self.pitch_axis, n) @ body.inverted()
+        for bone in ("Bip01_Spine", "Bip01_Spine1"): self.bend(bone, about(tilt / 2, twist / 2, (nod + hunch) / 2))
+        self.bend("Bip01_Neck", about(-0.7 * tilt, -0.7 * twist, -0.7 * nod - 0.8 * hunch))
 
     def look_up(self, degrees):
         """Tips the head back, so a rider who leans forward still sees where they are going. Before the arms: they hang off the neck."""

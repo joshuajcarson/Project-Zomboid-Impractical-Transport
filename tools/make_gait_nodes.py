@@ -7,7 +7,7 @@ over the others while the rider reads, eats or loots); maskingleft (the layer fo
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib
 PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets/player"
-RIDE, SPECIAL, TRANSITION = 80, 85, 90      # priorities: riding and standing; slips, glides, turns, fences and reading; getting on and off
+RIDE, SNEAK, SPECIAL, TRANSITION = 80, 82, 85, 90      # priorities: riding and standing; the same while sneaking; slips, glides, turns, fences and reading; getting on and off
 STATES = {"movement": "", "run": "Run", "sprint": "Run"}      # moving states -> clip suffix of the gait
 TIERS = ("", "T1", "T2")                                      # clip suffix of each <Name>Tier
 # steps: where in the ride clip RideStep is set (the pogo touches down at 0.83, the tricycle squeaks once a round, the others go round twice)
@@ -54,6 +54,12 @@ for name, t in TRANSPORTS.items():
     tiers = list(enumerate(t.get("tiers", TIERS)))
     numbered = lambda stem, level: stem if level == 0 else f"{stem}_t{level}"
     write("idle", f"idle_{low}", t["idle"], active | {"isMoving": False}, RIDE, 0.40)
+    # the game's own variable; at a run it does not sneak. Up to the ankles in sand (tier 4) nobody does
+    write("idle", f"idle_{low}_sneak", f"{t['idle']}Sneak", active | {"isMoving": False, "sneaking": True}, SNEAK, 0.40)
+    for level, tier in tiers:
+        if tier != "S":
+            write("movement", numbered(f"walk_{low}_sneak", level), f"{t['ride']}Sneak{tier}", active | {"isMoving": True, "sneaking": True, f"{name}Tier": str(level)}, SNEAK, 0.40,
+                  events=[("SetVariable", at, "RideStep=true") for at in t["steps"]])
     for state, gait in t.get("states", STATES).items():
         for level, tier in tiers:
             stem = f"{'walk' if state == 'movement' else state}_{low}"

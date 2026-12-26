@@ -1,4 +1,4 @@
-"""The tricycle's clips: Bob_TrikeRide{,Run}{,T1,T2}, Bob_TrikeIdle, Bob_TrikeMount, Bob_TrikeDismount, Bob_TrikeSlip,
+"""The tricycle's clips: Bob_TrikeRide{,Run,Sneak}{,T1,T2}, Bob_TrikeIdle{,Sneak}, Bob_TrikeMount, Bob_TrikeDismount, Bob_TrikeSlip,
 Bob_TrikePushed{,Run} (a friend pushes) and Bob_TrikePush{,Run} (that friend), Bob_TrikeHeave (before it rolls).
   blender -b -P tools/blender/tricycle_ride.py       (then look at them: tools/blender/pose_preview.py)
 The rider sits on the saddle of tools/blender/tricycle.py, which stands at the world origin; the feet go round a circle about the front hub (the model has no
@@ -8,7 +8,7 @@ from mathutils import Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import tricycle
 from clipio import blend, write_clip
-from rig import METRE, TIERS, Rig, lean, smooth, travel
+from rig import HUNCH, METRE, TIERS, Rig, lean, smooth, travel
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
 LEAN = -6                                         # degrees, backwards: an adult on a child's toy, fighting to stay upright
@@ -19,15 +19,18 @@ SEAT_LIFT = (at(Vector(tricycle.SEAT)).z + 0.05 * METRE) - rig.hip_z            
 REAR_AXLE = at((0.0, -0.22, 0.11))
 
 
-def pose(phase, tip=0.0, torso=0.0, feet_out=None, bounce=0.0):
+def pose(phase, tip=0.0, torso=0.0, feet_out=None, bounce=0.0, work=0.0, breath=0.0, hunch=0.0):
     """phase: pedal angle in turns, the right pedal is ahead at 0. tip: degrees the tricycle and rider pitch back about the rear axle (front wheel up);
     torso: extra degrees the rider's upper body tilts back; feet_out: the feet are off the pedals and stuck out, swinging at this phase;
-    bounce: metres the rider hops on the saddle, twice a turn of feet_out, and the legs with them. Small: the friend's hands lie on the shoulders and do not follow."""
-    tipped = lean(rig.pitch_axis, -tip); body = tipped @ lean(rig.pitch_axis, LEAN - torso)
+    bounce: metres the rider hops on the saddle, twice a turn of feet_out, and the legs with them. Small: the friend's hands lie on the shoulders and do not follow.
+    work: how hard the back works at the pedals (1 = at a walk); breath: -1 .. 1; hunch: degrees, for sneaking."""
+    tipped = lean(rig.pitch_axis, -tip); push, both = work * math.cos(2 * math.pi * phase), work * math.cos(4 * math.pi * phase)      # push: the right leg at 1, the left one at -1
+    body = tipped @ lean(rig.pitch_axis, LEAN - torso + 2 * both)
     turn, hand = rig.turn(body), rig.turn(body @ lean(rig.pitch_axis, -45))      # the hands lie over the grips instead of hanging from them, which also leaves the arms some slack
     T = lambda v: REAR_AXLE + tipped @ (v - REAR_AXLE)                          # a point of the tricycle or rider after the tip
     hop = bounce * abs(math.sin(2 * math.pi * feet_out)) if bounce else 0
-    rig.start(T(rig.pelvis + up * (SEAT_LIFT + hop * METRE) + fwd * (-0.02 * METRE)), turn)
+    rig.start(T(rig.pelvis + up * (SEAT_LIFT + hop * METRE) + fwd * (-0.02 * METRE)) + fwd.cross(up) * (0.025 * METRE * push), rig.turn(lean(fwd, -4 * push) @ lean(up, 4 * push) @ body))
+    rig.loosen(body, tilt=23 * push, twist=-20 * push, nod=7 * both + 1.5 * breath, hunch=hunch)      # against the hips, over the leg that pushes
     for lr, sgn in (("L", 1), ("R", -1)):
         ang = -2 * math.pi * (phase + (0.0 if lr == "R" else 0.5))              # clockwise seen from the rider's right: the top of the circle moves forward
         pedal = (-sgn * (tricycle.PEDAL_X + 0.02), tricycle.HUB[1] + tricycle.CRANK * math.cos(ang), tricycle.HUB[2] + tricycle.CRANK * math.sin(ang) + 0.02)
@@ -40,9 +43,9 @@ def pose(phase, tip=0.0, torso=0.0, feet_out=None, bounce=0.0):
     return rig.local_pose()
 
 
-for gait, frames in CYCLE.items():
-    ride = {f: pose(f / frames) for f in range(frames + 1)}
-    for tier, factor in TIERS.items(): write_clip(f"Bob_TrikeRide{gait}{tier}", ride, frames, travel(SPEED[gait], frames) * factor)
+for gait, frames, work, hunch in (("", CYCLE[""], 1.0, 0), ("Run", CYCLE["Run"], 1.4, 0), ("Sneak", CYCLE[""], 0.6, HUNCH)):
+    ride = {f: pose(f / frames, work=work, hunch=hunch) for f in range(frames + 1)}
+    for tier, factor in TIERS.items(): write_clip(f"Bob_TrikeRide{gait}{tier}", ride, frames, travel(SPEED.get(gait, SPEED[""]), frames) * factor)
 
 # A friend pushes: the rider sits back with the feet in the air and lets it happen, much faster than the pedals ever go. Both clips of a gait travel alike.
 PUSH_SPEED, PUSH_CYCLE = {"": 1.9, "Run": 3.0}, {"": 24, "Run": 18}      # tiles/s; frames per stride cycle of the friend
@@ -72,7 +75,7 @@ bump = lambda f: math.sin(math.pi * f / 24) ** 2
 write_clip("Bob_TrikeSlip", {f: pose(2 * f / 24, tip=16 * bump(f), torso=12 * bump(f)) for f in range(25)}, 24, 0)
 
 seated = pose(0.0); parked = rig.bones["Bip01_Prop1"].matrix.copy()
-write_clip("Bob_TrikeIdle", {0: seated, 12: seated}, 12, 0)
+for sneak, hunch in (("", 0), ("Sneak", HUNCH)): write_clip(f"Bob_TrikeIdle{sneak}", {f: pose(0.0, breath=math.sin(2 * math.pi * f / 90), hunch=hunch) for f in range(0, 91, 5)}, 90, 0)
 MOUNT_FRAMES = 32               # the last third holds the end pose
 behind = rig.standing(0.35 * METRE)
 def step(a, b): return {f: rig.with_model_at(blend(a, b, smooth(min(1.0, f / 22))), parked) for f in range(MOUNT_FRAMES + 1)}
