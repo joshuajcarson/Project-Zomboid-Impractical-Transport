@@ -25,6 +25,8 @@ Contents/mods/ImpracticalTransport/42/media/sound/uni_creak_*.wav
 Contents/mods/ImpracticalTransport/42/media/sound/skate_roll_*.wav
 Contents/mods/ImpracticalTransport/42/media/sound/stilt_clonk_*.wav
 Contents/mods/ImpracticalTransport/42/media/sound/trike_horn_*.wav
+# tools/make_floor_sounds.py (the .wav files match the lines above)
+Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_floor_sounds.txt
 # hand-written sound script and the stilts icon (tools/blender/stilts_model.py)
 Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_sounds.txt
 Contents/mods/ImpracticalTransport/42/media/textures/Item_Stilts.png

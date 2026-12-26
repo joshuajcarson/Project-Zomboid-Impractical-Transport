@@ -1,7 +1,8 @@
 """Cuts every sound of the mod out of open recordings, a few variants of each so that repeats do not sound identical; the sound script lists them all and
 the engine picks one at random. Who recorded them, and under which license: CREDITS.txt beside them.
   blender -b --factory-startup -P tools/make_sounds.py -- <folder>      writes Contents/mods/ImpracticalTransport/42/media/sound/<name>_<n>.wav (16-bit mono)
-The folder holds <number>.mp3 for each number below: the player's "hq" preview of freesound.org/s/<number>. Blender is only here to read MP3."""
+The folder holds <number>.mp3 for each number below: the player's "hq" preview of freesound.org/s/<number>. Blender is only here to read MP3.
+Then run tools/make_floor_sounds.py: the other floors are made out of these."""
 import pathlib, sys, wave
 import aud, numpy as np
 OUT = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/sound"

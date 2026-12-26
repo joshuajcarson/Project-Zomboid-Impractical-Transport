@@ -78,23 +78,26 @@ ImpracticalTransport.PROFILES = PROFILES
 
 -- Ground under the rider, first match wins (lower-cased FloorMaterial property plus floor sprite name). Every number is a multiplier on top
 -- of the profile and of whatever vanilla already slows walking by: speed scales the hop, stumble scales the trip chance (endurance drain
--- rises as speed falls). Unmatched ground counts as 1. Unknown ground is printed once so this list can be extended. scripts/find_ground.py finds each class on the map.
+-- rises as speed falls); sound is the kind of floor for ImpracticalTransportSounds.lua, the street's without one. Unmatched ground counts as 1. Unknown ground is printed once so this list can be extended. scripts/find_ground.py finds each class on the map.
 local SURFACES = {
-    { "snow",   speed = 0.55, stumble = 2.5 },
-    { "water",  speed = 0.30, stumble = 3.0 },
-    { "sand",   speed = 0.50, stumble = 2.5 },
-    { "dirt",   speed = 0.85, stumble = 1.5 },
-    { "clay",   speed = 0.85, stumble = 1.5 },      -- blends_natural_01 Clay: the same as bare dirt
-    { "grass",  speed = 0.90, stumble = 1.3 },
-    { "floors_exterior_natural", speed = 0.90, stumble = 1.3 },      -- the old grass floor set (no FloorMaterial)
+    { "snow",   speed = 0.55, stumble = 2.5, sound = "Soft" },
+    { "water",  speed = 0.30, stumble = 3.0, sound = "Soft" },
+    { "sand",   speed = 0.50, stumble = 2.5, sound = "Soft" },
+    { "dirt",   speed = 0.85, stumble = 1.5, sound = "Soft" },
+    { "clay",   speed = 0.85, stumble = 1.5, sound = "Soft" },      -- blends_natural_01 Clay: the same as bare dirt
+    { "grass",  speed = 0.90, stumble = 1.3, sound = "Soft" },
+    { "floors_exterior_natural", speed = 0.90, stumble = 1.3, sound = "Soft" },      -- the old grass floor set (no FloorMaterial)
     -- neutral, except for a profile with `paved` (skates)
     { "road_",  speed = 1.0, stumble = 1.0, paved = true },
     { "floors_exterior_street", speed = 1.0, stumble = 1.0, paved = true },      -- sidewalks and pavers (no FloorMaterial)
     { "tilesandstone", speed = 1.0, stumble = 1.0, paved = true },
+    -- under every tier1, or the slower clips never play and nobody feels the carpet
+    { "floor_carpet", speed = 0.75, stumble = 1.0, sound = "Carpet" },
+    { "floors_interior_carpet", speed = 0.75, stumble = 1.0, sound = "Carpet" },
 }
 local BUSH_STUMBLE = 4.0        -- tripping multiplier in or right before a bush or tree
 local WET_RISK, WET_PAVED_RISK = 1.5, 2      -- tripping multipliers in the rain, on soft ground and on pavement
-local NEUTRAL = { speed = 1, stumble = 1 }
+local NEUTRAL = { speed = 1, stumble = 1, sound = "Smooth" }      -- mostly the wood and tiles of a house
 local TIER_SPEED = { ["0"] = 1.0, ["1"] = 0.6, ["2"] = 0.3, ["3"] = 2.6, ["4"] = 0.4 }      -- how far the clips of each tier travel, against tier 0
 local STUMBLE_COOLDOWN_SECONDS = 20
 local DISTRACTED_RISK = 3       -- slips and falls while reading, eating or drinking, against the plain chance
@@ -139,13 +142,18 @@ function ImpracticalTransport.groundAt(square, forced)
     return NEUTRAL
 end
 
+-- The same for the square a player is on.
+function ImpracticalTransport.groundOf(player)
+    return ImpracticalTransport.groundAt(player:getCurrentSquare(), ImpracticalTransport.calm and ImpracticalTransport.forceGround or nil)
+end
+
 local function isRainedOn(square)
     return guarded("rain", function() return square ~= nil and square:isOutside() and getClimateManager():isRaining() end, false)
 end
 
 local function groundUnder(player, profile)
     local square = player:getCurrentSquare()
-    local ground, power = ImpracticalTransport.groundAt(square, ImpracticalTransport.calm and ImpracticalTransport.forceGround or nil), profile.groundPow or 1
+    local ground, power = ImpracticalTransport.groundOf(player), profile.groundPow or 1
     local wet = not isRainedOn(square) and 1 or ground.paved and WET_PAVED_RISK * (profile.wetPaved or 1) or WET_RISK
     return { speed = ground.speed ^ power, stumble = ground.stumble ^ power * wet, paved = ground.paved }
 end

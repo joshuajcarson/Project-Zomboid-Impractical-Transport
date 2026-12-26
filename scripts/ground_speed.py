@@ -4,7 +4,7 @@ The ground is forced (the bot's smokeground), so this checks the numbers, not th
 import sys
 import game
 
-CLASSES = ["neutral", "water", "sand", "snow", "dirt", "grass", "road_"]      # one label per different SURFACES entry of the Lua
+CLASSES = ["neutral", "water", "sand", "snow", "dirt", "grass", "road_", "floor_carpet"]      # one label per different SURFACES entry of the Lua
 items = sys.argv[1].split(",") if len(sys.argv) > 1 else ["PogoStick", "Tricycle", "Unicycle", "RollerSkates", "Stilts"]
 bad = 0
 game.bot("smokecalm", 1); game.bot("smokehold", 1)      # no random falls, endurance full: the readings are the ground's alone

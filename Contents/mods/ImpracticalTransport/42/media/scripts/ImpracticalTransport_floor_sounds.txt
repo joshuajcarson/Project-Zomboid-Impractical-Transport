@@ -1,0 +1,124 @@
+module Base
+{
+    /* Written by tools/make_floor_sounds.py: the sounds of ImpracticalTransport_sounds.txt on other floors than the street. */
+    sound ImpracticalTransportPogoBounceSmooth
+    {
+        category = Player,
+        clip { file = media/sound/pogo_bounce_smooth_1.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+        clip { file = media/sound/pogo_bounce_smooth_2.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+        clip { file = media/sound/pogo_bounce_smooth_3.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+        clip { file = media/sound/pogo_bounce_smooth_4.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+    }
+    sound ImpracticalTransportPogoBounceSoft
+    {
+        category = Player,
+        clip { file = media/sound/pogo_bounce_soft_1.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+        clip { file = media/sound/pogo_bounce_soft_2.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+        clip { file = media/sound/pogo_bounce_soft_3.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+        clip { file = media/sound/pogo_bounce_soft_4.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+    }
+    sound ImpracticalTransportPogoBounceCarpet
+    {
+        category = Player,
+        clip { file = media/sound/pogo_bounce_carpet_1.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+        clip { file = media/sound/pogo_bounce_carpet_2.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+        clip { file = media/sound/pogo_bounce_carpet_3.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+        clip { file = media/sound/pogo_bounce_carpet_4.wav, distanceMin = 8, distanceMax = 45, volume = 0.45, }
+    }
+    sound ImpracticalTransportTrikeSqueakSmooth
+    {
+        category = Player,
+        clip { file = media/sound/trike_squeak_smooth_1.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+        clip { file = media/sound/trike_squeak_smooth_2.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+        clip { file = media/sound/trike_squeak_smooth_3.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+        clip { file = media/sound/trike_squeak_smooth_4.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+    }
+    sound ImpracticalTransportTrikeSqueakSoft
+    {
+        category = Player,
+        clip { file = media/sound/trike_squeak_soft_1.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+        clip { file = media/sound/trike_squeak_soft_2.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+        clip { file = media/sound/trike_squeak_soft_3.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+        clip { file = media/sound/trike_squeak_soft_4.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+    }
+    sound ImpracticalTransportTrikeSqueakCarpet
+    {
+        category = Player,
+        clip { file = media/sound/trike_squeak_carpet_1.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+        clip { file = media/sound/trike_squeak_carpet_2.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+        clip { file = media/sound/trike_squeak_carpet_3.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+        clip { file = media/sound/trike_squeak_carpet_4.wav, distanceMin = 3, distanceMax = 20, volume = 0.16, }
+    }
+    sound ImpracticalTransportUniCreakSmooth
+    {
+        category = Player,
+        clip { file = media/sound/uni_creak_smooth_1.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+        clip { file = media/sound/uni_creak_smooth_2.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+        clip { file = media/sound/uni_creak_smooth_3.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+        clip { file = media/sound/uni_creak_smooth_4.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+    }
+    sound ImpracticalTransportUniCreakSoft
+    {
+        category = Player,
+        clip { file = media/sound/uni_creak_soft_1.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+        clip { file = media/sound/uni_creak_soft_2.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+        clip { file = media/sound/uni_creak_soft_3.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+        clip { file = media/sound/uni_creak_soft_4.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+    }
+    sound ImpracticalTransportUniCreakCarpet
+    {
+        category = Player,
+        clip { file = media/sound/uni_creak_carpet_1.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+        clip { file = media/sound/uni_creak_carpet_2.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+        clip { file = media/sound/uni_creak_carpet_3.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+        clip { file = media/sound/uni_creak_carpet_4.wav, distanceMin = 3, distanceMax = 18, volume = 0.5, }
+    }
+    sound ImpracticalTransportSkateRollSmooth
+    {
+        category = Player,
+        clip { file = media/sound/skate_roll_smooth_1.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+        clip { file = media/sound/skate_roll_smooth_2.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+        clip { file = media/sound/skate_roll_smooth_3.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+        clip { file = media/sound/skate_roll_smooth_4.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+    }
+    sound ImpracticalTransportSkateRollSoft
+    {
+        category = Player,
+        clip { file = media/sound/skate_roll_soft_1.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+        clip { file = media/sound/skate_roll_soft_2.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+        clip { file = media/sound/skate_roll_soft_3.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+        clip { file = media/sound/skate_roll_soft_4.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+    }
+    sound ImpracticalTransportSkateRollCarpet
+    {
+        category = Player,
+        clip { file = media/sound/skate_roll_carpet_1.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+        clip { file = media/sound/skate_roll_carpet_2.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+        clip { file = media/sound/skate_roll_carpet_3.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+        clip { file = media/sound/skate_roll_carpet_4.wav, distanceMin = 4, distanceMax = 25, volume = 0.4, }
+    }
+    sound ImpracticalTransportStiltClonkSmooth
+    {
+        category = Player,
+        clip { file = media/sound/stilt_clonk_smooth_1.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+        clip { file = media/sound/stilt_clonk_smooth_2.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+        clip { file = media/sound/stilt_clonk_smooth_3.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+        clip { file = media/sound/stilt_clonk_smooth_4.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+    }
+    sound ImpracticalTransportStiltClonkSoft
+    {
+        category = Player,
+        clip { file = media/sound/stilt_clonk_soft_1.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+        clip { file = media/sound/stilt_clonk_soft_2.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+        clip { file = media/sound/stilt_clonk_soft_3.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+        clip { file = media/sound/stilt_clonk_soft_4.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+    }
+    sound ImpracticalTransportStiltClonkCarpet
+    {
+        category = Player,
+        clip { file = media/sound/stilt_clonk_carpet_1.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+        clip { file = media/sound/stilt_clonk_carpet_2.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+        clip { file = media/sound/stilt_clonk_carpet_3.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+        clip { file = media/sound/stilt_clonk_carpet_4.wav, distanceMin = 4, distanceMax = 28, volume = 0.8, }
+    }
+}
