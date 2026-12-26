@@ -757,3 +757,40 @@ end
 
 -- smokeclock: the exact position on this client and its clock in ms; the server's copy lags up to a second.
 commands.smokeclock = function(p, a) return true, string.format("%.3f %.3f %d", p:getX(), p:getY(), getTimestampMs()) end
+
+-- the nearest zombie that was a player
+local function risen(p)
+    local best, near = nil, 100
+    local all = getCell():getZombieList()
+    for i = 0, all:size() - 1 do
+        local z = all:get(i)
+        if z:isReanimatedPlayer() and z:DistTo(p) < near then best, near = z, z:DistTo(p) end
+    end
+    return best
+end
+-- smokezombie: what it wears of ours, its state and the clips it plays; smokezombie|x|y: it walks there; smokezombie|shove: it is pushed over backwards
+commands.smokezombie = function(p, a)
+    local z = risen(p)
+    if not z then return true, "none" end
+    if a.a == "shove" then z:setHitFromBehind(false); z:knockDown(false) elseif a.a then z:pathToLocation(tonumber(a.a), tonumber(a.b), 0) end
+    local ours, nodes, worn = 0, {}, z:getWornItems()
+    for i = 0, worn:size() - 1 do if worn:get(i):getItem():getFullType():find("^ImpracticalTransport") then ours = ours + 1 end end
+    for node in tostring(z:getAnimationDebug()):gmatch("Node: (%S+)") do nodes[#nodes + 1] = node end
+    return true, string.format("ours=%d state=%s nodes=%s at %.2f %.2f", ours, tostring(z:getActionStateName()), table.concat(nodes, "+"), z:getX(), z:getY())
+end
+-- smokedoor|x|y: opens the door of that square
+commands.smokedoor = function(p, a)
+    local objects = getSquare(tonumber(a.a), tonumber(a.b), 0):getObjects()
+    for i = 0, objects:size() - 1 do
+        local door = objects:get(i)
+        if instanceof(door, "IsoDoor") then if not door:IsOpen() then door:ToggleDoor(p) end; return true, tostring(door:IsOpen()) end
+    end
+    return false, "no door"
+end
+-- smokelife|1 to 4: from the death screen to a new character, a page at a time
+commands.smokelife = function(p, a)
+    local page = tonumber(a.a)
+    if page == 1 then ISPostDeathUI.instance[0]:onRespawn() elseif page == 2 then CoopMapSpawnSelect.instance:clickNext()
+    elseif page == 3 then CoopCharacterCreation.instance.charCreationProfession.playButton:forceClick() else CoopCharacterCreation.instance.charCreationMain.playButton:forceClick() end
+    return true, "page " .. page
+end

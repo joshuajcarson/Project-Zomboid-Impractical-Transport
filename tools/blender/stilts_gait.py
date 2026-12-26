@@ -1,8 +1,11 @@
 """The stilts' clips: Bob_StiltsWalk{,Run,Sneak}{,T1,T2}, Bob_StiltsIdle{,Sneak}, Bob_StiltsOverStart and Bob_StiltsOver (striding over a low fence), Bob_StiltsMount and
-Bob_StiltsDismount (between lying on the belly and standing) and Bob_StiltsClimb (up from standing on the floor, after the game's way up from a seat).
+Bob_StiltsDismount (between lying on the belly and standing), Bob_StiltsClimb (up from standing on the floor, after the game's way up from a seat) and
+Bob_StiltsHeave (a zombie's way up from its back).
+Bob_StiltsZombie{Idle,Walk,Reach,ReachIdle,Bite,BiteEnd,Bang,Stagger}: the same legs with a zombie on top.
   blender -b -P tools/blender/stilts_gait.py        (then look at them: tools/blender/pose_preview.py)
 Stiff straight legs, high slow steps, arms out like a tightrope walker and a wobbling sway."""
 import math, pathlib, sys
+from dataclasses import astuple, dataclass
 from mathutils import Matrix, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from clipio import write_clip
@@ -20,16 +23,30 @@ CYCLE = {"": 48, "Run": 30}                       # frames per stride cycle (bot
 SPEED = {"": 0.55, "Run": 0.8}                    # tiles/s aimed for
 
 
-def pose(phase, stride=1.0, roll=1.0, lift=LIFT, out=0.0, hunch=0.0):
+@dataclass(frozen=True)
+class Dead:
+    """Degrees: bow from the hips, nod of the back, droop of the head on top of that, loll of the head to the side. left, right: the hand from its shoulder, metres forward and up."""
+    bow: float = 4
+    nod: float = 18
+    droop: float = 14
+    loll: float = 0
+    left: tuple = (0.14, -0.48)
+    right: tuple = (0.14, -0.48)
+
+
+def pose(phase, stride=1.0, roll=1.0, lift=LIFT, out=0.0, hunch=0.0, dead=None):
     """phase: stride angle in turns; the left foot is farthest back at 0 and swings forward through the air until 0.5, the right foot half a turn behind it. stride 0 = standing still; roll: scale of the rocking;
     out: degrees each leg swings round the side in the air; both legs then move from the hip in one stiff piece with their poles.
-    hunch: degrees, for sneaking."""
+    hunch: degrees, for sneaking; dead: a zombie from the hips up, see `Dead`."""
     wobble = math.sin(2 * math.pi * phase)
-    body = lean(fwd, ROLL * roll * wobble) @ LEAN; turn = rig.turn(body)
+    body = lean(fwd, ROLL * roll * wobble) @ (lean(rig.pitch_axis, dead.bow) if dead else LEAN); turn = rig.turn(body)
     tall = rig.hip_z + RAISE; spread = math.asin(STRIDE * stride / tall) * math.cos(2 * math.pi * phase) if out else 0      # the angle of the legs, fore and aft
     sink = tall * (1 - math.cos(spread))
     rig.start(rig.pelvis + up * (RAISE - CROUCH - sink) + side * (0.03 * METRE * roll * wobble), turn)
     if hunch: rig.loosen(body, hunch=hunch)
+    if dead:
+        for bone in ("Bip01_Spine", "Bip01_Spine1"): rig.bend(bone, lean(rig.pitch_axis, dead.nod / 2))
+        rig.bend("Bip01_Neck", lean(fwd, dead.loll) @ lean(rig.pitch_axis, dead.droop))
     for lr, sgn in (("L", 1), ("R", -1)):
         ph = 2 * math.pi * (phase + (0.0 if lr == "L" else 0.5))
         c = -math.cos(ph)                            # -1 .. 1: back to forward
@@ -40,6 +57,9 @@ def pose(phase, stride=1.0, roll=1.0, lift=LIFT, out=0.0, hunch=0.0):
             swing = lean(fwd, -sgn * out * air ** 0.6) @ lean(rig.pitch_axis, math.degrees(spread) * sgn); foot = hip + swing @ (foot - up * sink - hip)
         rig.leg(lr, foot, swing @ (fwd * 1.0 + up * 0.2 + side * sgn * 0.1), rig.turn(swing @ LEAN))       # the soles stay on their rests
         flap = ARM * math.sin(2 * math.pi * (2 * phase + (0.0 if lr == "L" else 0.25))) * roll
+        if dead:
+            reach, height = dead.left if lr == "L" else dead.right
+            rig.arm(lr, rig.within(lr, rig.shoulder(lr) + (side * sgn * 0.04 + fwd * reach + up * height) * METRE), side * sgn * 0.5 - fwd * 0.3 - up * 0.8); continue
         hand = rig.shoulder(lr) + side * sgn * 0.30 * METRE + fwd * (0.02 * METRE) + up * (-0.05 * METRE + flap)
         rig.arm(lr, hand, body @ (-fwd * 0.3 + side * sgn * 0.2 - up * 0.8))
     rig.props_in_hand()
@@ -119,3 +139,40 @@ sway = lambda pitch, flail: (*STAND[:2], pitch, *STAND[3:8], flail)
 write_clip("Bob_StiltsMount", moves([(0, FLAT), (10, FLAT), (24, PLANK), (30, PLANK), (48, BRIDGE), (56, BRIDGE), (68, RISE), (78, sway(-14, 1)), (88, sway(12, 0.8)), (96, STAND)]) | {102: pose(0.0, stride=0.0, roll=0.5)}, 102, 0)
 write_clip("Bob_StiltsClimb", moves([(0, FLOOR), (4, FLOOR), (20, FOLD), (24, FOLD), (36, BRIDGE), (42, BRIDGE), (54, RISE), (64, sway(-14, 1)), (74, sway(12, 0.8)), (82, STAND)]) | {88: pose(0.0, stride=0.0, roll=0.5)}, 88, 0)
 write_clip("Bob_StiltsDismount", {0: pose(0.0, stride=0.0, roll=0.5)} | moves([(5, STAND), (13, sway(-9, 0.6)), (26, RISE), (36, BRIDGE), (42, BRIDGE), (54, PLANK), (62, FLAT), (66, FLAT)]), 66, 0)
+# a zombie pushed over backwards: it sits up, drags the poles in under itself and heaves, with no hand on the ground
+BACK = (0.00, 0.06, -88, 0.84, 0.06, 0.12, 0, 0.2, 0)
+SIT = (0.00, 0.09, -5, 0.80, 0.04, 0.13, 0, 0.2, 0.3)
+HAUL = (0.02, 0.18, 30, 0.56, 0.03, 0.15, 0, 0.2, 0.6)
+HEAVE = (0.00, 0.70, 58, 0.10, 0.02, 0.15, 0, 0.2, 1)
+write_clip("Bob_StiltsHeave", moves([(0, BACK), (6, BACK), (22, SIT), (28, SIT), (42, HAUL), (46, HAUL), (60, HEAVE), (72, sway(-14, 1)), (82, sway(12, 0.8)), (90, STAND)]) | {96: pose(0.0, stride=0.0, roll=0.5)}, 96, 0)
+
+
+# A zombie on stilts. The legs are the ones above; the rest is slack, or reaches. The game's own clip runs beneath these (tools/make_gait_nodes.py) and times the bite and the blows.
+wave = lambda t, turns=1, late=0.0: math.sin(2 * math.pi * (turns * t + late))
+slack = lambda t, turns: Dead(nod=20 + 4 * wave(t, turns), loll=13 + 6 * wave(t, turns, 0.2), left=(0.12 + 0.08 * wave(t, turns, 0.3), -0.49), right=(0.30 + 0.05 * wave(t, turns, 0.6), -0.36 + 0.05 * wave(t, turns, 0.1)))
+grasp = lambda t, turns: Dead(bow=9, nod=14 + 3 * wave(t, turns), droop=-6, loll=7 * wave(t, turns, 0.3), left=(0.50, 0.02 + 0.07 * wave(t, turns)), right=(0.50, -0.05 + 0.07 * wave(t, turns, 0.4)))
+WALK = CYCLE[""]
+for name, arms in (("Walk", slack), ("Reach", grasp)):
+    write_clip(f"Bob_StiltsZombie{name}", {f: pose(f / WALK, dead=arms(f / WALK, 1)) for f in range(WALK + 1)}, WALK, travel(SPEED[""], WALK))
+for name, arms in (("Idle", slack), ("ReachIdle", grasp)):
+    write_clip(f"Bob_StiltsZombie{name}", {f: pose(f / 90, stride=0.0, roll=0.5, dead=arms(f / 90, 1)) for f in range(91)}, 90, 0)
+
+
+def acts(keys, back=False):
+    """{frame: pose} through (frame, Dead) keys, standing, or tottering in small steps if it is driven back."""
+    out, last = {}, keys[-1][0]
+    mix = lambda a, b, w: tuple(mix(x, y, w) for x, y in zip(a, b)) if isinstance(a, tuple) else a + (b - a) * w
+    for (f0, a), (f1, b) in zip(keys, keys[1:]):
+        for f in range(f0, f1 + 1): out[f] = pose(-2 * f / last if back else 0.0, stride=0.8 if back else 0.0, roll=0.5, dead=Dead(*mix(astuple(a), astuple(b), smooth((f - f0) / (f1 - f0)))))
+    return out
+
+
+# the head has to come down to somebody who stands on the ground
+REACH, DOWN = grasp(0, 1), Dead(bow=58, nod=38, droop=-34, left=(0.34, -0.36), right=(0.34, -0.36))
+GNAW = Dead(bow=62, nod=44, droop=-30, loll=22, left=(0.26, -0.40), right=(0.26, -0.40))
+write_clip("Bob_StiltsZombieBite", acts([(0, REACH), (10, DOWN)]), 10, 0)
+write_clip("Bob_StiltsZombieBiteEnd", acts([(0, DOWN), (5, GNAW), (10, DOWN), (15, GNAW), (30, REACH)]), 30, 0)
+RAISED = Dead(bow=-4, nod=4, droop=-4, left=(0.22, 0.42), right=(0.40, -0.05)); BLOW = Dead(bow=16, nod=20, droop=6, left=(0.50, -0.05), right=(0.22, 0.42))
+write_clip("Bob_StiltsZombieBang", acts([(0, RAISED), (12, BLOW), (24, RAISED)]), 24, 0)
+KNOCKED = Dead(bow=-24, nod=-8, droop=-12, loll=-12, left=(0.42, 0.20), right=(0.36, 0.30))
+write_clip("Bob_StiltsZombieStagger", acts([(0, REACH), (7, KNOCKED), (16, Dead(bow=16, nod=22, loll=14, left=(0.10, -0.45), right=(0.38, -0.2))), (30, REACH)], back=True), 30, -0.9)
