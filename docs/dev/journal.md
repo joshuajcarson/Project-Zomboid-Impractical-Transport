@@ -370,5 +370,8 @@ The owner: they walk on the stilts and fall over at doorways, and zombies never 
 - Action groups (`media/actiongroups`) are read from the game's folder only, so a mod cannot give zombies the extra layer players have for aiming.
 - `m_SubStateBoneWeights` counts only on such a layer. In the base layer a clip always takes the whole body.
 - All nodes that tie for the best (`m_ConditionPriority`, then the number of conditions) play at once, and `m_Priority` decides whose bones win. So our clip lies over the game's bite and door blows while their events still fire. Ours needs a longer `m_BlendOutTime`, or the game's pose shows for a moment on the way out.
+- The condition counts are the game's and can change with an update: `check_repo.py` compares them with the installed game. The review found two that were wrong: a sound straight ahead froze the zombie, a blow from behind sank it.
+- Windows are left to the game (`climbwindow`): there the poles go through the floor for a moment.
 - A zombie dressed by a script loses the clothes again on the client; only one that died in them is a real test. A zombie somebody stands on does not get up.
 - On the test server the risen player was gone after the tester left for another town and came back. Not looked into; nothing of ours removes zombies.
+- Single player can be tested without a click: start the client with `-debug` and a data folder of its own, and a small mod whose `OnFETick` calls `DebugScenarios.instance:launchScenario` with a scenario of ours (`Zombies = 6` for none). The first start empties the list of mods once. Tried there: a zombie on stilts at a car, hit from the front and from behind, and hearing a sound straight ahead.

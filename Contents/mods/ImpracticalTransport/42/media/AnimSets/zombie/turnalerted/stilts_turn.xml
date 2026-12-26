@@ -4,8 +4,7 @@
 	<m_AnimName>Bob_StiltsZombieIdle</m_AnimName>
 	<m_Priority>80</m_Priority>
 	<m_ConditionPriority>0</m_ConditionPriority>
-	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
-	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_Looped>false</m_Looped>
 	<m_BlendTime>0.35</m_BlendTime>
 	<m_BlendOutTime>0.30</m_BlendOutTime>
 	<m_Conditions>

@@ -154,9 +154,15 @@ for state in ("attack", "attack-network"):
     zombie(state, "bite_end", "ZombieBiteEnd", {}, 0.05, once=True, rank=0, out=0.30)
 zombie("face-target", "face", "ZombieReachIdle", {"isturning": False}, 0.20, rank=0, out=0.30)
 zombie("face-target", "face_turning", "ZombieReachIdle", {"isturning": True, "useRagdollVehicleCollison": False}, 0.20, rank=0, out=0.30)
-zombie("turnalerted", "turn", "ZombieIdle", rank=0, out=0.30)
+zombie("turnalerted", "turn", "ZombieIdle", once=True, rank=0, out=0.30)      # once: for a sound straight ahead the game has no condition, so ours plays alone, and the state ends with its clip
 zombie("thump", "bang", "ZombieBang", {}, 0.20, rank=0, out=0.30)
+for state in ("attackvehicle", "attackvehicle-network"):
+    zombie(state, "bite", "ZombieBang", {}, 0.20, rank=0, out=0.30); zombie(state, "bang", "ZombieBang", {"bPassengerExposed": False}, 0.20, rank=0, out=0.30)
 zombie("hitreaction", "hit", "ZombieStagger", {}, 0.10, once=True, rank=0, out=0.30)
+# From behind the game asks for one thing more. A few of its reactions have no such version, and there ours plays alone: hence the events.
+zombie("hitreaction", "hit_behind", "ZombieStagger", {"FromBehind": True}, 0.10, once=True, rank=0, out=0.30, events=[("FallOnFront", "Start", "false"), ("SetState", "Start", "")])
+# A step back from a belly shot has two conditions from the front and four from behind: ours instead of both, with their events.
+zombie("hitreaction", "hit_belly", "ZombieStagger", {"HitReaction": "ShotBellyStep"}, 0.10, once=True, events=[("FallOnFront", "Start", "false"), ("CancelKnockDown", "Start", "true"), ("SetState", "Start", "")])
 zombie("staggerback", "shoved", "ZombieStagger", {}, 0.10, once=True, events=[("SetState", "Start", "")])
 # Up again, the poles under them.
 for side, clip in (("Front", "Mount"), ("Back", "Heave")): zombie(f"getup-fromOn{side}", "up", clip, {}, 0.20, once=True, events=[("SetOnFloor", 0.5, "false"), ("IsAlmostUp", 0.7, "")])
