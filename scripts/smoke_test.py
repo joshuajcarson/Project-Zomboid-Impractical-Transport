@@ -105,7 +105,6 @@ def join():
     for thing in ("Book", "BaseballBat"): game.chat(f"/removeitem Base.{thing} 0"); time.sleep(1)      # from an earlier run that stopped halfway
     game.nothing_left(); game.dress()
     game.server("settime", 12); game.server("corpses", game.PLACES["dirt_field"]["x"], game.PLACES["dirt_field"]["y"], 25, 1); game.chat("/stopweather"); time.sleep(3)
-    game.server("heal", game.USER)      # the tester keeps wounds between runs: glass in a bare foot halved the walk that every ride is measured against
     game.bot("smokereset"); time.sleep(3)
     print("conditions:", game.bot("smokecheck"))
     game.bot("smokecalm", 1)      # random slips and falls would spoil the speed readings
@@ -519,6 +518,7 @@ def stage_play():
         join(); check_lost_clip(); return
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
+    walking > 1.6 or fail("the tester walks far too slowly to measure rides against (about 2.1 is right): are the feet hurt, or is there broken glass on the test field?")
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
     check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()

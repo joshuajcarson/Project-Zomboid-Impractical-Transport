@@ -12,7 +12,7 @@ The second round after the owner's playtest: what needed new clips. The sounds p
 - **Chairs and beds are not covered:** there the game's own pose plays with the ride in the hand.
 - **Placed stilts hovered** (#141): each lies tipped by 13 degrees now, on a strap and the tip of the pole.
 - **A ground speed of 0.9 changes no pace,** only endurance: speed comes from the clip, and the next slower one starts below 0.8. So carpet is left for #129, where it has to be under that to be felt.
-- **The tester walked at half speed** in one run, so the skates seemed too fast on sand: an earlier probe had left them barefoot in broken glass, and wounds stay with the character. The test heals before it measures now.
+- **The tester walked at half speed** in one run, so the skates seemed too fast on sand: broken glass lay on the test field, probably from a car window smashed in a probe, and the tester is barefoot after a run. Healing does not last without shoes on. The glass is gone, and the test stops when the walk it measures against is too slow. Clean up after a probe that breaks something.
 - **Lesson:** a check of ours that walks before a shove needs the accidents off, or a random fall fails it.
 
 ## The owner's first real playtest: the quick fixes (2026-12-25, branch `claude/playtest-fixes`, #130 #133 #135 #138 #139, half of #129)
