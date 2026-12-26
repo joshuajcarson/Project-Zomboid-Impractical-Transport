@@ -212,10 +212,17 @@ local function isUpright(player, profile)
         and not BENDS[player:getVariableString("WearClothingLocation")]
         and not (player:getVariableString("PerformingAction") == "Loot" and BENDS[player:getVariableString("LootPosition")])      -- many of the game's actions leave that one behind
 end
+-- Sitting on the ground, on the tricycle or with the ride beside them, the rider does this with the left hand and keeps the ride. Not taking something
+-- off the belt: that action ends with an event of the game's own clip, which ours would push aside.
+function ImpracticalTransport.doesSeated(player, action)
+    local profile = ImpracticalTransport.getRide(player)
+    return profile ~= nil and not profile.worn and player:isSitOnGround() and action.Type ~= "ISDetachItemHotbar"
+end
 local function isBusy(player)
     local action, profile = currentAction(player), ImpracticalTransport.getProfile(player)
     return action.Type ~= nil and not WALKING[action.Type] and not MEANWHILE[action.Type] and not action.ipRefused and not action.ipWaits
         and not (GUN[action.Type] and profile and profile.worn) and not isUpright(player, profile)
+        and not (ImpracticalTransport.doesSeated(player, action) and not action.ipHandsSet)      -- with a tool in the hands the ride has to go
 end
 local function isDistracted(player) return MEANWHILE[currentAction(player).Type] == true end
 
@@ -262,6 +269,7 @@ end
 --   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   staysOn: they get up from resting on the tricycle, and never leave it
 --   sat: on stilts they sit or lie down, or are getting up from that
+--   seated: they sit or lie down, or are getting up from that
 --   still: they cannot move, because they are getting on
 --   owed: endurance the ride has cost since the server was last told
 --   streak: seconds of riding since the last fall
@@ -523,10 +531,17 @@ local function updateFall(player, rider, ridden)
     set(player, "RideGetUp", getUp)
 end
 
+-- On a chair, a bed or the ground.
+local function isSeated(player)
+    local state = player:getActionStateName()
+    return state:find("siton", 1, true) == 1 or state == "onbed"
+end
+
 -- Tells a fallen rider how long they had kept going, and whether that is their best on this ride (kept with the character).
 local STREAK_SECONDS = 10      -- shorter ones are not worth mentioning
 local function updateStreak(player, rider)
-    if not rider.streak or not isDown(player) then return end
+    if player:getActionStateName() ~= "getup" then rider.seated = isSeated(player) end      -- a get-up from a seat ends no streak; some falls, over a fence or into a wall, show up only as one
+    if not rider.streak or not isDown(player) or rider.seated then return end
     local seconds = math.floor(rider.streak)
     rider.streak = nil
     if seconds < STREAK_SECONDS then return end
@@ -611,11 +626,7 @@ Events.OnTick.Add(function()
     end
 end)
 
--- The game's way up from a chair, a bed or the ground ends with the feet on the floor: on stilts the rider clambers up from there, right after it.
-local function isSeated(player)
-    local state = player:getActionStateName()
-    return state:find("siton", 1, true) == 1 or state == "onbed"
-end
+-- The game's way up from a seat ends with the feet on the floor: on stilts the rider clambers up from there, right after it.
 local function climbAfterSitting(player, rider, profile)
     if isSeated(player) then
         rider.sat = profile.tall
