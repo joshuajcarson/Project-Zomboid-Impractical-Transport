@@ -413,7 +413,7 @@ commands.smokenode = function(p, a)
         tick = tick + 1
         local d = tostring(player:getAnimationDebug())
         local node, clip = d:match("Node: (%S+)"), d:match("Anim: (%S+)")
-        local key = tostring(node) .. "/" .. tostring(clip) .. (d:find("EquipItem") and "+EquipItem" or "") .. (d:find("LootLow") and d:find("aim_stilts") and "+LowHeldUp" or "")      -- the arms of an equip action play on top
+        local key = tostring(node) .. "/" .. tostring(clip) .. (d:find("EquipItem") and "+EquipItem" or "") .. (d:find("busy_") and "+Seated" or "") .. (d:find("LootLow") and d:find("aim_stilts") and "+LowHeldUp" or "")      -- the arms of an equip action play on top
         if key ~= last then last = key; print("NODE " .. tick .. " t=" .. getTimestampMs() .. " " .. key) end
         if tick >= left then Events.OnPlayerUpdate.Remove(sample) end
     end
@@ -551,6 +551,17 @@ commands.smokesight = function(p, a)
         print("SIGHT " .. getTimestampMs() .. " " .. tostring(hidden) .. " " .. tostring(player:getActionStateName()))
     end)
     return true, "on"
+end
+
+-- smokedetach|Type: the action that takes it off the belt (it need not be there); "DETACHED" when it is over
+commands.smokedetach = function(p, a)
+    local item = p:getInventory():getFirstTypeRecurse(a.a)
+    if not item then return false, "not in inventory" end
+    local action = ISDetachItemHotbar:new(p, item)
+    action.perform = function(self) print("DETACHED"); ISDetachItemHotbar.perform(self) end
+    p:setVariable("AttachAnim", "belt left")
+    ISTimedActionQueue.add(action)
+    return true, "detaching"
 end
 
 -- smokecancel: stop whatever the rider is doing, as Esc or a step does

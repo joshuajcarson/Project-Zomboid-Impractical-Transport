@@ -3,8 +3,8 @@
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
 ## Three small faults (2026-12-26, branch `claude/small-faults`, #145 #146 #149)
-- **Doing something while resting** (#146) took the ride away for that long: for the mod the rider was busy beside it. Now the ride stays, and the left arm does the work (`actions/rest_*.xml`, the clip the game uses for rummaging). An action that shows a tool in the hands still takes the ride away, since the hands hold only one thing. Putting the ride away from the seat drops the rider to the ground when it is gone, not before.
-- **"N seconds without falling!" after a rest** (#145): only a real fall tells it. A fall never begins in the engine's `getup` state, a seat ends in it.
+- **Doing something while resting** (#146) took the ride away for that long: for the mod the rider was busy beside it. Now the ride stays, and the left arm does the work (`actions/busy_*.xml`, the clip the game uses for rummaging). An action that shows a tool in the hands still takes the ride away, since the hands hold only one thing. So does taking something off the belt: it ends with an event of the game's own clip, and under ours it never ended (found by the engineer). Putting the ride away from the seat drops the rider to the ground when it is gone, not before.
+- **"N seconds without falling!" after a rest** (#145): only a real fall tells it, not the get-up from a seat. Leaving out every `getup` was wrong: tripping over a fence and sprinting into a wall show up only as that state.
 - **Two squeaks when the ground changes** (#149): steps nearer than 450 ms are one clip fading into the next, except on skates and the unicycle, whose own steps come faster.
 
 ## A sound for every kind of floor (2026-12-26, branch `claude/floor-sounds`, #129)

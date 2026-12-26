@@ -76,7 +76,7 @@ end
 for _, setter in ipairs({ "setOverrideHandModels", "setOverrideHandModelsString" }) do
     local vanillaSetter = ISBaseTimedAction[setter]
     ISBaseTimedAction[setter] = function(self, first, second, reset)
-        if not first and not second and not self.ipHandsSet and ImpracticalTransport.isResting(self.character) then return end      -- what the rider sits on stays
+        if not first and not second and not self.ipHandsSet and ImpracticalTransport.doesSeated(self.character, self) then return end      -- what the rider sits on stays
         self.ipHandsSet = true
         if self.Type == "ISEquipWeaponAction" and first and first == self.item and ImpracticalTransport.PROFILES[first:getFullType()] then first, second = nil, nil end
         if first or second then
@@ -92,7 +92,7 @@ function ISBaseTimedAction:setActionAnim(action, displayItemModels)
     vanillaSetActionAnim(self, action, displayItemModels)
     local held = self.character and self.character:getPrimaryHandItem()
     if held and ImpracticalTransport.PROFILES[held:getFullType()] and not self.ipHandsSet
-        and not ImpracticalTransport.isDown(self.character) and not ImpracticalTransport.isResting(self.character) then
+        and not ImpracticalTransport.isDown(self.character) and not ImpracticalTransport.doesSeated(self.character, self) then
         self:setOverrideHandModels(nil, nil)
         self.ipHidden = true
     end

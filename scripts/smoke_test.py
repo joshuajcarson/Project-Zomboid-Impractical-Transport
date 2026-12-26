@@ -138,10 +138,13 @@ def check_held(item, name, walking):
     expect_log(start, f"fall_{low}/Bob_{name}Fall", f"the {item} fall clip never played")
     expect_log(start, f"getup_{low}/Bob_{name}GetUp", f"the {item} get-up clip never played, so the ride sinks into the floor")
     expect_log(start, mount, f"the rider did not mount the {item} again after a fall")
-    start = len(game.log()); game.bot("smokesit", 1); time.sleep(4); sat = game.bot("smokewhere"); game.bot("smokefiddle", 2); time.sleep(3); game.bot("smokesit", 0); time.sleep(5)
+    start = len(game.log()); game.bot("smokesit", 1); time.sleep(4); sat = game.bot("smokewhere"); game.bot("smokefiddle", 2); time.sleep(3); quiet = game.log()[start:]
+    game.chat(f'/additem "{game.USER}" Base.Hammer'); time.sleep(3); game.bot("smokedetach", "Hammer"); time.sleep(4); game.chat("/removeitem Base.Hammer 0"); game.bot("smokesit", 0); time.sleep(5)
     "state=sitonground" in sat or fail(f"the test could not make the rider sit down: {sat}")
     rested = game.log()[start:]; f"getup_{low}/" in rested and fail(f"getting up from sitting plays the {item}'s get-up after a fall")
-    re.search(r" sit_(action|loop)", rested) and fail(f"doing something while resting takes the rider off the {item} for a moment")
+    expect_log(start, "DETACHED", f"taking something off the belt while resting with the {item} never ends")
+    "+Seated" in quiet or fail(f"a rider who rests with the {item} does not use the left arm")
+    re.search(r" sit_(action|loop)", quiet) and fail(f"doing something while resting takes the rider off the {item} for a moment")
     all(f"{node}/" in rested for node in (f"rest_{low}_in", f"rest_{low}", f"rest_{low}_out")) or fail(f"sitting down on the ground, the {item} hangs in the hands instead of being rested on or laid down")
     (f"mount_{low}/" in rested) == (name != "Trike") or fail(f"after a rest the rider {'gets on the tricycle they already sit on' if name == 'Trike' else f'does not get on the {item} again'}")
     start = len(game.log()); game.put_away(item)      # like a player: a real unequip action has to finish while the transport's nodes are active
@@ -172,6 +175,14 @@ def check_streak():
     game.put_away("PogoStick"); game.take("PogoStick")
     start = len(game.log()); game.bot("smokefall"); time.sleep(6)
     "ImpracticalTransport streak" in game.log()[start:] and fail("a fall on foot told the time of an earlier ride")
+
+def check_fence_fall():
+    """Tripping over a fence is a fall that the engine shows only as a get-up: it tells the time without falling all the same."""
+    import shoot
+    with game.riding("RollerSkates"):
+        game.walk(14); time.sleep(13); game.stop(); game.teleport("low_fence"); shoot.raise_window(); game.bot("smoketrip"); start = len(game.log())
+        with game.keys(game.W, game.A, game.RUN): time.sleep(4)
+        time.sleep(5); expect_log(start, "ImpracticalTransport streak", "a fall over a fence did not tell the time without falling"); game.teleport("dirt_field")
 
 def check_dropped():
     """The ride is gone in the middle of a fall: the fall goes on, it does not start again as the game's own."""
@@ -537,7 +548,7 @@ def stage_play():
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     walking > 1.6 or fail("the tester walks far too slowly to measure rides against (about 2.1 is right): are the feet hurt, or is there broken glass on the test field?")
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
+    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")
