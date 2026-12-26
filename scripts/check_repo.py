@@ -76,7 +76,7 @@ if check_assets.GAME.is_dir():
         root = ET.parse(node).getroot(); base = root.get("x_extends")
         names = conditions(node.parent / (base if base.lower().endswith(".xml") else base + ".xml")) if base else set()
         return names | {c.get("x_name") or f"{node.stem}{i}" for i, c in enumerate(root.findall("m_Conditions"))}
-    LEFT = {"Default": "no condition: ours plays alone, once", "ShotBellyStepFromBehind": "stilts_hit_belly is ranked above it",
+    LEFT = {"Default": "no condition: ours plays alone, once", "ShotBellyStepFromBehind": "stilts_hit_belly and stilts_hit_belly_behind are ranked above it",
             "EatingBodyFromBehind_RAG": "a meal is on the ground, without StiltsZombie"}
     for state in sorted({f.parent for f in (MEDIA / "AnimSets/zombie").rglob("*.xml") if "<m_ConditionPriority>0<" in f.read_text(encoding="utf-8")}):
         ours = {len(conditions(f)) for f in state.glob("*.xml") if "<m_ConditionPriority>0<" in f.read_text(encoding="utf-8")}

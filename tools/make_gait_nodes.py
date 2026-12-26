@@ -162,7 +162,8 @@ zombie("hitreaction", "hit", "ZombieStagger", {}, 0.10, once=True, rank=0, out=0
 # From behind the game asks for one thing more. A few of its reactions have no such version, and there ours plays alone: hence the events.
 zombie("hitreaction", "hit_behind", "ZombieStagger", {"FromBehind": True}, 0.10, once=True, rank=0, out=0.30, events=[("FallOnFront", "Start", "false"), ("SetState", "Start", "")])
 # A step back from a belly shot has two conditions from the front and four from behind: ours instead of both, with their events.
-zombie("hitreaction", "hit_belly", "ZombieStagger", {"HitReaction": "ShotBellyStep"}, 0.10, once=True, events=[("FallOnFront", "Start", "false"), ("CancelKnockDown", "Start", "true"), ("SetState", "Start", "")])
+for name, reaction in (("hit_belly", "ShotBellyStep"), ("hit_belly_behind", "ShotBellyStepBehind")):
+    zombie("hitreaction", name, "ZombieStagger", {"HitReaction": reaction}, 0.10, once=True, events=[("FallOnFront", "Start", "false"), ("CancelKnockDown", "Start", "true"), ("SetState", "Start", "")])
 zombie("staggerback", "shoved", "ZombieStagger", {}, 0.10, once=True, events=[("SetState", "Start", "")])
 # Up again, the poles under them.
 for side, clip in (("Front", "Mount"), ("Back", "Heave")): zombie(f"getup-fromOn{side}", "up", clip, {}, 0.20, once=True, events=[("SetOnFloor", 0.5, "false"), ("IsAlmostUp", 0.7, "")])
