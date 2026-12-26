@@ -63,6 +63,16 @@ commands.smokehit = function(p, a)
     return true, "bitten"
 end
 
+-- smokethreat|1 or 0: the client's list of zombies holds one, a tile away and part of a floor higher, as on stairs
+commands.smokethreat = function(p, a)
+    local methods = getmetatable(getCell()).__index
+    ImpracticalTransport.smokeZombies = ImpracticalTransport.smokeZombies or methods.getZombieList
+    local zombie = { getZ = function() return p:getZ() + 0.4 end, DistTo = function() return 1 end, isDead = function() return false end, isFakeDead = function() return false end }
+    setmetatable(zombie, { __index = function() return function() return 0 end end })      -- the harness asks it for more
+    methods.getZombieList = tonumber(a.a) == 1 and function() return { size = function() return 1 end, get = function() return zombie end } end or ImpracticalTransport.smokeZombies
+    return true, "threat " .. tostring(a.a)
+end
+
 -- smokegrab: our items on the ground nearby go into the pack
 commands.smokegrab = function(p, a)
     local found = 0
@@ -474,13 +484,13 @@ commands.smokeoption = function(p, a)
     return true, a.a .. "=" .. ImpracticalTransport.option(a.a)
 end
 
--- smokehear: from now on logs every step sound of a ride when it is due, "HEAR <ms> coast=<is the skater gliding>" (the test client has no sound)
+-- smokehear: from now on logs every step sound of a ride when it is due, "HEAR <ms> coast=<is the skater gliding>", and "PLAYED" for each that sounds (the test client has no sound)
 commands.smokehear = function(p, a)
     if not ImpracticalTransport.smokeHears then      -- once, also after a reload of the bot
         local option = ImpracticalTransport.option
         ImpracticalTransport.smokeHears = true
         ImpracticalTransport.option = function(id)
-            if id == "frequency" then print(string.format("HEAR %d coast=%s", getTimestampMs(), tostring(p:getVariableBoolean("SkatesCoast")))) end
+            if id == "frequency" then print(string.format("HEAR %d coast=%s", getTimestampMs(), tostring(p:getVariableBoolean("SkatesCoast")))) elseif id == "volume" then print("PLAYED") end
             return option(id)
         end
     end

@@ -450,12 +450,12 @@ local function isThreatened(player, rider)
     local zombies = getCell():getZombieList()
     for i = 0, zombies:size() - 1 do
         local zombie = zombies:get(i)
-        if zombie:getZ() == player:getZ() and zombie:DistTo(player) < THREAT_TILES and not zombie:isDead() and not zombie:isFakeDead() then rider.threatened = true; break end
+        if math.abs(zombie:getZ() - player:getZ()) < 1 and zombie:DistTo(player) < THREAT_TILES and not zombie:isDead() and not zombie:isFakeDead() then rider.threatened = true; break end      -- z is a fraction on stairs
     end
     return rider.threatened
 end
 local function blockFighting(player, rider, isHeld)
-    local blocked = isHeld and not isThreatened(player, rider)
+    local blocked = isHeld and (player:getVehicle() ~= nil or not isThreatened(player, rider))
     if blocked ~= rider.aimBlocked then
         rider.aimBlocked = blocked
         player:setIgnoreAimingInput(blocked)

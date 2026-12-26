@@ -42,7 +42,6 @@ The harness has no sound. The owner has heard the sounds in files, not in the ga
 |---|------|---------------|-----------------|--------|
 | R1 | All | Each ride's sound, near and from a second player's screen | Funny for ten minutes, not annoying after thirty; else tell me louder, quieter, rarer | |
 | R2 | Tricycle | The horn (Q) | Sounds like a sad bulb horn; zombies come | |
-| R3 | All | Ride for five minutes without stopping | Tired but not empty. Riding really costs endurance now (the server used to give it back), so I halved the rates | |
 | R4 | Pogo, tricycle, unicycle | Read a book and eat while riding | Book or food in the left hand; falls about three times as often | |
 | R5 | Stilts | Walk at a low fence; walk through a house; get into a car | Steps over, bonks at every door, never fits | |
 | R6 | Skates | Climb a fence or window, get into a car | Falls sometimes (about 4, 5 and 3.5 in 10) | |
@@ -130,7 +129,7 @@ New since: A6 dismount and a new tricycle mount/dismount: the unequip action no 
 | B6 | All | Run (hold Left Shift) | Faster than walking pace of the same transport, trips more | [PASS] |
 | B7 | All | Sprint (Left Alt) | Does it enter the sprint state? (known problem: the key registers but the engine stays in run) | [UNKNOWN - I tested left alt by itself with no items to confirm it is sprint and that worked. With items, I couldn't tell if it was another form of run or slightly faster sprint] |
 | B8 | All | Winded | Hold a long run: pace drops in steps (tiers) and endurance falls faster than walking | [PASS] |
-| B9 | All | Aim and swing | Blocked while riding | [PASS] |
+| B9 | All | Aim and swing | Blocked while riding with no zombie near (with one: R36) | [PASS] |
 
 ## C. World (needs a place with the right ground)
 

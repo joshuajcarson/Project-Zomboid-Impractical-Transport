@@ -142,7 +142,7 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 | Skates and stairs, fences, fights | `stairFall` 0.6, `climbFall` 0.4 to 0.6, `fightFall` 0.15 |
 | Time without falling | `updateStreak`; told from ten seconds on |
 | Fall rate from never to three times; everyone their own | `ImpracticalTransportOptions.lua`: 0 to 300% |
-| No fighting on held rides; with zombies near, aiming or shoving lets go of the ride, and so does being bitten | `blockFighting` |
+| No aiming or swinging on held rides | `blockFighting`; with a zombie near, trying to drops the ride |
 | The friend who pushes is not harmed | `updatePushing` has no fall and no endurance cost for them |
 | Places to find them | `ImpracticalTransportLoot.lua`, `ImpracticalTransportPlaced.lua` |
 | Beside the three RedChili mods | journal, "First release work" and "Snow, a looser skater"; `OTHER_RIDES` |
