@@ -252,6 +252,7 @@ end
 --   kind: the Name of the last transport, so its anim variables can be cleared after the item is gone
 --   last: the profile of the tick before, false for none; putOn: a worn ride was put on and its mount clip is still to come
 --   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
+--   staysOn: they get up from resting on the tricycle, and never leave it
 --   sat: on stilts they sit or lie down, or are getting up from that
 --   still: they cannot move, because they are getting on
 --   owed: endurance the ride has cost since the server was last told
@@ -411,33 +412,34 @@ local function updateFight(player, rider, profile)
     if accident(profile.fightFall) then ImpracticalTransport.stumble(player, profile) end
 end
 
--- Aiming on stilts: the game's own clips stand on the ground, so ours keep the legs and the height (maskingleft/aim_stilts, strafe_stilts). That layer is the
+-- Aiming on stilts or skates: the game's own clips stand on the ground and walk, so ours keep the legs and the height (maskingleft/aim_*, strafe_*). That layer is the
 -- game's own, for a bag or a torch in the left hand: it gets its value back afterwards, and a little late, or the rider dips on the way out of the aim.
 local AIM_ENDS_SECONDS, STILL_SECONDS = 0.4, 0.45
-local function updateAim(player, rider, onStilts)
-    local now, mask = getTimestampMs(), player:getVariableString(HAND_MASK)
+local function updateAim(player, rider, legs)
+    local now, mask, onStilts = getTimestampMs(), player:getVariableString(HAND_MASK), legs == "stilts"
+    local ours = legs or rider.sent[HAND_MASK]
     if player:getSecondaryHandItem() ~= rider.handItem then      -- put away or swapped meanwhile: the engine does not tell, with ours in the variable
         rider.handItem, rider.handMask = player:getSecondaryHandItem(), ""
-        if mask == "stilts" then      -- and what to do with a bucket it only works out while the variable is empty
+        if ours and mask == ours then      -- and what to do with a bucket it only works out while the variable is empty
             player:setVariable("LeftHandMask", "")      -- not sent: for the others the legs stay up
             mask = player:getVariableString(HAND_MASK)
         end
     end
-    if not onStilts then rider.aimUntil = nil end      -- an action that bends down says so a moment late: nothing of it may be left when it ends
+    if not legs then rider.aimUntil = nil end      -- an action that bends down says so a moment late: nothing of it may be left when it ends
     if player:isAiming() or onStilts and not rider.mountUntil and isUpright(player, ImpracticalTransport.getProfile(player)) then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
     -- Standing still they are on it already: the engine lowers the rider before we hear of the aim. Not before the idle clip has blended in, or the legs jump;
     -- not while turning on the spot, whose clip the engine does not play with this layer on; not with a bag in the hand.
     if not onStilts or player:isPlayerMoving() or player:isTurning() or rider.mountUntil or player:getActionStateName():lower() ~= "idle" then rider.stirredAt = now end
-    local stands = now > (rider.stirredAt or 0) + STILL_SECONDS * 1000 and (mask == "" or mask == "stilts" and rider.handMask == "")
-    if onStilts and (stands or now < (rider.aimUntil or 0)) then
-        if mask ~= "stilts" then
+    local stands = onStilts and now > (rider.stirredAt or 0) + STILL_SECONDS * 1000 and (mask == "" or mask == ours and rider.handMask == "")
+    if legs and (stands or now < (rider.aimUntil or 0)) then
+        if mask ~= ours then
             rider.handMask = mask ~= "RaiseHand" and mask or ""      -- that one the engine sets again itself, for as long as it holds
-            player:setVariable(rider.sent[HAND_MASK] and "LeftHandMask" or HAND_MASK, "stilts")      -- sent once, not every time the engine's is replaced
+            player:setVariable(rider.sent[HAND_MASK] and "LeftHandMask" or HAND_MASK, ours)      -- sent once, not every time the engine's is replaced
         end
-        rider.sent[HAND_MASK] = "stilts"      -- so that it is repeated for players who come near later
+        rider.sent[HAND_MASK] = ours      -- so that it is repeated for players who come near later
     elseif rider.sent[HAND_MASK] then
         rider.sent[HAND_MASK] = nil
-        player:setVariable(HAND_MASK, mask == "stilts" and rider.handMask or mask)      -- also when the engine was first: the others still have ours
+        player:setVariable(HAND_MASK, mask == ours and rider.handMask or mask)      -- also when the engine was first: the others still have ours
     end
 end
 
@@ -497,15 +499,18 @@ local function updateLostClips(player, rider, name, tier)
 end
 
 -- RideFall: whose fall the next one would be, set before it begins, whoever causes it; one that has begun goes on even if the ride is gone.
--- RideGetUp: whose get-up follows such a fall, or on stilts a drop that ends face down. The engine also gets up from chairs, beds and fences: those are not ours.
+-- RideGetUp: whose get-up follows such a fall, or with Rest behind it a rest on the ground, or on stilts a drop that ends face down. The engine also gets up from chairs, beds and fences: those are not ours.
 local function updateFall(player, rider, ridden)
     local down, fall, getUp = isDown(player), rider.sent.RideFall or "", rider.sent.RideGetUp or ""
     if down and fall ~= "" then updateLostClips(player, rider, fall) end
+    if down and player:getActionStateName() ~= "getup" and getUp:find("Rest", 1, true) then getUp = "" end      -- knocked over while they rested
+    rider.staysOn = down and getUp == "TrikeRest"
     if not down then fall, getUp = ridden and ridden.name or "", "" end
     if rider.lost[fall .. "Fall"] then fall, getUp = "", "" end
     local state = player:getActionStateName()
     -- after a drop the game's own get-up would leave a rider on stilts floating; clambering up starts on the belly
     if down and (state == "bumped" or state == "knockeddown" and ridden and ridden.tall and player:getVariableBoolean("fallOnFront")) then getUp = fall end
+    if ridden and not ridden.worn and state:find("sitonground", 1, true) == 1 then getUp = ridden.name .. "Rest" end      -- before they stand up, or the game's own clip begins
     set(player, "RideFall", fall)
     set(player, "RideGetUp", getUp)
 end
@@ -631,7 +636,7 @@ local function updateRiding(player, rider, profile)
         rider.kind, rider.streak = profile.name, nil
     end
     local isHeld = profile ~= nil and not profile.worn
-    local thrown = isHeld and (isDown(player) or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
+    local thrown = isHeld and (isDown(player) and not rider.staysOn or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
     -- Somebody on the ground gets up first: ending the ride in the middle of that would throw them back onto the belly.
     local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player) and not (rider.putOn and (isUpright(player, profile) or GUN[currentAction(player).Type]))) and not rider.lost[profile.name]
     if riding ~= rider.riding then
@@ -659,6 +664,7 @@ end
 local function updateCoast(player, rider, profile)
     local now, moving = getTimestampMs(), player:isPlayerMoving()
     if moving and (player:isRunning() or player:isSprinting()) then rider.ranAt = now end
+    if player:isAiming() then moving = false; rider.wasMoving = false end      -- small steps, eyes on the target: no gliding on and no fall from stopping
     if rider.coastUntil and (moving or now > rider.coastUntil) then
         local from = rider.coastFrom
         log("coast distance %.2f tiles", math.sqrt((player:getX() - from.x) ^ 2 + (player:getY() - from.y) ^ 2))
@@ -722,6 +728,7 @@ end
 -- Random slips and falls: rarer for fit riders, much likelier once winded; never while mounting, and no second fall within the cooldown.
 local function rollAccidents(player, rider, profile, ride)
     if ImpracticalTransport.calm or rider.mountUntil or rider.threatened and not profile.worn then return end      -- with zombies near a fall would be the end
+    if profile.fightFall and player:isAiming() then return end      -- fallen for no reason they could see; a swing has its own chance
     local risk = (rider.pushed and PUSHED_RISK[rider.pushed] or 1) * (1 + (1 - ride.endurance) * WINDED_RISK) * ride.ground.stumble * (isDistracted(player) and DISTRACTED_RISK or 1) * ride.seconds
     if profile.slip and not rider.pushed and not rider.slipUntil and accident(rate(profile, "slip", ride.gait) * risk) then
         ImpracticalTransport.slip(player, profile)
@@ -854,10 +861,10 @@ Events.OnPlayerUpdate.Add(function(player)
     updateStreak(player, rider)
     updateFall(player, rider, ridden)
     local isRiding = updateRiding(player, rider, profile)
-    updateAim(player, rider, isRiding and profile.tall and not rider.climb)
+    updateAim(player, rider, isRiding and profile.worn and not rider.climb and profile.name:lower())
     resend(player, rider)      -- after that: it must not send ours over what the engine has just set
     updatePushing(player, rider, isRiding)
-    updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil)
+    updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil and not isSeated(player) and not isDown(player))      -- a resting rider stays put
     if not isRiding then rider.square = nil; return end
     if rider.slipUntil and (rider.pushed or getTimestampMs() > rider.slipUntil) then
         rider.slipUntil = nil

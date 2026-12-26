@@ -1,4 +1,4 @@
-"""The stilts' clips: Bob_StiltsWalk{,Run}{,T1,T2}, Bob_StiltsIdle, Bob_StiltsOverStart and Bob_StiltsOver (striding over a low fence), Bob_StiltsMount and
+"""The stilts' clips: Bob_StiltsWalk{,Run,Sneak}{,T1,T2}, Bob_StiltsIdle{,Sneak}, Bob_StiltsOverStart and Bob_StiltsOver (striding over a low fence), Bob_StiltsMount and
 Bob_StiltsDismount (between lying on the belly and standing) and Bob_StiltsClimb (up from standing on the floor, after the game's way up from a seat).
   blender -b -P tools/blender/stilts_gait.py        (then look at them: tools/blender/pose_preview.py)
 Stiff straight legs, high slow steps, arms out like a tightrope walker and a wobbling sway."""
@@ -6,7 +6,7 @@ import math, pathlib, sys
 from mathutils import Matrix, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from clipio import write_clip
-from rig import METRE, TIERS, Rig, lean, smooth, travel
+from rig import HUNCH, METRE, TIERS, Rig, lean, smooth, travel
 from stilts_model import RAISE    # the pole tips hang this far below the sole: the whole rider is lifted by it
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
@@ -20,14 +20,16 @@ CYCLE = {"": 48, "Run": 30}                       # frames per stride cycle (bot
 SPEED = {"": 0.55, "Run": 0.8}                    # tiles/s aimed for
 
 
-def pose(phase, stride=1.0, roll=1.0, lift=LIFT, out=0.0):
+def pose(phase, stride=1.0, roll=1.0, lift=LIFT, out=0.0, hunch=0.0):
     """phase: stride angle in turns; the left foot is farthest back at 0 and swings forward through the air until 0.5, the right foot half a turn behind it. stride 0 = standing still; roll: scale of the rocking;
-    out: degrees each leg swings round the side in the air; both legs then move from the hip in one stiff piece with their poles."""
+    out: degrees each leg swings round the side in the air; both legs then move from the hip in one stiff piece with their poles.
+    hunch: degrees, for sneaking."""
     wobble = math.sin(2 * math.pi * phase)
     body = lean(fwd, ROLL * roll * wobble) @ LEAN; turn = rig.turn(body)
     tall = rig.hip_z + RAISE; spread = math.asin(STRIDE * stride / tall) * math.cos(2 * math.pi * phase) if out else 0      # the angle of the legs, fore and aft
     sink = tall * (1 - math.cos(spread))
     rig.start(rig.pelvis + up * (RAISE - CROUCH - sink) + side * (0.03 * METRE * roll * wobble), turn)
+    if hunch: rig.loosen(body, hunch=hunch)
     for lr, sgn in (("L", 1), ("R", -1)):
         ph = 2 * math.pi * (phase + (0.0 if lr == "L" else 0.5))
         c = -math.cos(ph)                            # -1 .. 1: back to forward
@@ -44,10 +46,10 @@ def pose(phase, stride=1.0, roll=1.0, lift=LIFT, out=0.0):
     return rig.local_pose()
 
 
-for gait, frames in CYCLE.items():
-    walk = {f: pose(f / frames) for f in range(frames + 1)}
-    for tier, factor in TIERS.items(): write_clip(f"Bob_StiltsWalk{gait}{tier}", walk, frames, travel(SPEED[gait], frames) * factor)
-write_clip("Bob_StiltsIdle", {f: pose(f / 90, stride=0.0, roll=0.5) for f in range(91)}, 90, 0)      # a slow sway: never quite still
+for gait, frames, hunch in (*((g, n, 0) for g, n in CYCLE.items()), ("Sneak", CYCLE[""], HUNCH)):
+    walk = {f: pose(f / frames, hunch=hunch) for f in range(frames + 1)}
+    for tier, factor in TIERS.items(): write_clip(f"Bob_StiltsWalk{gait}{tier}", walk, frames, travel(SPEED.get(gait, SPEED[""]), frames) * factor)
+for sneak, hunch in (("", 0), ("Sneak", HUNCH)): write_clip(f"Bob_StiltsIdle{sneak}", {f: pose(f / 90, stride=0.0, roll=0.5, hunch=hunch) for f in range(0, 91, 3 if hunch else 1)}, 90, 0)      # a slow sway: never quite still
 
 # over a low fence: one tall step with each foot, as far as the game's own vault carries (OVER, the Translation_Data of Bob_VaultOver_End)
 OVER, OVER_FRAMES = 0.75, 40

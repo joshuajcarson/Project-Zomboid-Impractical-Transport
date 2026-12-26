@@ -1,13 +1,13 @@
 """Writes every anim node of the transports into media/AnimSets/player (all but the hand-made bumped/fall_stilts.xml). The clips come from tools/blender/.
   python tools/make_gait_nodes.py
-A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it); actions (laid
-over the others while the rider reads, eats or loots); maskingleft (the layer for the left hand, on stilts for the legs). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
+A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it, or after sitting); sitonground, sitonground-sitting and sitext (sitting down on the ground, resting there, the game's fidgets meanwhile); actions (laid
+over the others while the rider reads, eats or loots); maskingleft (the layer for the left hand, on stilts and aiming skates for the legs). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
-"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup", on stilts also "climb"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall, or on stilts after a drop that ends face down), LeftHandMask ("stilts"), TrikePushed and TrikePushing ("walk" or "Run"; the friend also "heave"), TrikeLetGo (the friend has let go); the rest are the engine's own.
+"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup", on stilts also "climb"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall, or on stilts after a drop that ends face down; <Name>Rest after sitting on the ground with a held ride), LeftHandMask ("stilts", "skates"), TrikePushed and TrikePushing ("walk" or "Run"; the friend also "heave"), TrikeLetGo (the friend has let go); the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib
 PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets/player"
-RIDE, SPECIAL, TRANSITION = 80, 85, 90      # priorities: riding and standing; slips, glides, turns, fences and reading; getting on and off
+RIDE, SNEAK, SPECIAL, TRANSITION = 80, 82, 85, 90      # priorities: riding and standing; the same while sneaking; slips, glides, turns, fences and reading; getting on and off
 STATES = {"movement": "", "run": "Run", "sprint": "Run"}      # moving states -> clip suffix of the gait
 TIERS = ("", "T1", "T2")                                      # clip suffix of each <Name>Tier
 # steps: where in the ride clip RideStep is set (the pogo touches down at 0.83, the tricycle squeaks once a round, the others go round twice)
@@ -26,7 +26,7 @@ LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
 NOTHING = ("Bip01_DressBack",)      # a node limited to this bone leaves the pose below it as it is
 
 
-def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}, loops=True):
+def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}, loops=True, out=None):
     """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number) or ("STRNEQ", a string)}; events: (name, "Start", "End" or a share of the clip, value);
     spin: the clip turns the rider; bones: the only bones the clip moves (with all below them, or with a ! alone); blends: {the node after: another blend time into that one}; loops=False: the clip carries the rider and then stays on its last pose (a looping one starts over before its variable is cleared); twists=False: the chest does not turn towards where the character wants to go."""
     lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority}</m_ConditionPriority>"]
@@ -37,6 +37,7 @@ def write(folder, name, clip, conditions, priority, blend, once=False, spin=Fals
     if not twists: lines.append("<m_maxTorsoTwist>0.00</m_maxTorsoTwist>")
     if speed: lines.append(f"<m_SpeedScale>{speed:.2f}</m_SpeedScale>")
     lines.append(f"<m_BlendTime>{blend:.2f}</m_BlendTime>")
+    if out: lines.append(f"<m_BlendOutTime>{out:.2f}</m_BlendOutTime>")      # how long it lasts under the next one, which fades in at its own pace
     for variable, value in conditions.items():
         kind, tag, text = ("BOOL", "m_Value", str(value).lower()) if isinstance(value, bool) else (value[0], "m_Value", value[1]) if isinstance(value, tuple) else ("STRING", "m_StringValue", value)
         lines += ["<m_Conditions>", f"\t<m_Name>{variable}</m_Name>", f"\t<m_Type>{kind}</m_Type>", f"\t<{tag}>{text}</{tag}>", "</m_Conditions>"]
@@ -54,6 +55,12 @@ for name, t in TRANSPORTS.items():
     tiers = list(enumerate(t.get("tiers", TIERS)))
     numbered = lambda stem, level: stem if level == 0 else f"{stem}_t{level}"
     write("idle", f"idle_{low}", t["idle"], active | {"isMoving": False}, RIDE, 0.40)
+    # the game's own variable; at a run it does not sneak. Up to the ankles in sand (tier 4) nobody does
+    write("idle", f"idle_{low}_sneak", f"{t['idle']}Sneak", active | {"isMoving": False, "sneaking": True}, SNEAK, 0.40)
+    for level, tier in tiers:
+        if tier != "S":
+            write("movement", numbered(f"walk_{low}_sneak", level), f"{t['ride']}Sneak{tier}", active | {"isMoving": True, "sneaking": True, f"{name}Tier": str(level)}, SNEAK, 0.40,
+                  events=[("SetVariable", at, "RideStep=true") for at in t["steps"]])
     for state, gait in t.get("states", STATES).items():
         for level, tier in tiers:
             stem = f"{'walk' if state == 'movement' else state}_{low}"
@@ -97,17 +104,26 @@ for name, (lands_on, hit) in FALLS.items():      # the events are the ones of th
 # The vehicle lies beside the rider until they take it up. Skates are on the feet: the game's own get-up does.
 for name in ("Pogo", "Trike", "Uni"):
     write("getup", f"getup_{name.lower()}", f"Bob_{name}GetUp", {"RideGetUp": name}, RIDE, 0.10, once=True)
+# Sitting on the ground, the game's way to rest: on the tricycle itself, or with the ride lying beside the rider. The engine waits for SitGroundStarted.
+for name in ("Pogo", "Trike", "Uni"):
+    low, active = name.lower(), {f"{name}Active": True}
+    write("sitonground", f"rest_{low}_in", f"Bob_{name}RestIn", active, RIDE, 0.20, once=True, events=[("SitGroundStarted", "End", "")] + ([("PlaySound", 0.9, "SurfaceSitDown")] if name != "Trike" else []))      # on the tricycle nobody sits down
+    write("sitonground-sitting", f"rest_{low}", f"Bob_{name}Rest", active, RIDE, 0.30)
+    write("sitext", f"rest_{low}", f"Bob_{name}Rest", active, SPECIAL, 0.10, once=True, events=[("ExtFinishing", 0.5, "")], bones=NOTHING)      # the game's fidgets would take the hands off the grips
+    write("getup", f"rest_{low}_out", f"Bob_{name}RestOut", {"RideGetUp": f"{name}Rest"}, RIDE, 0.10, once=True, out=0.40)
 # On stilts the rider clambers up as when putting them on: the game's own get-up ends on the ground, and the rider would float up from there. Without them it is the right one.
-for state in ("idle", *STATES): write(state, "climb_stilts", "Bob_StiltsClimb", {"StiltsActive": True, "StiltsTransition": "climb"}, TRANSITION, 0.20, once=True)      # from standing on the floor, after sitting
 write("getup", "clamber_stilts", "Bob_StiltsMount", {"RideGetUp": "Stilts", "StiltsActive": True}, RIDE, 0.10, once=True)
+for state in ("idle", *STATES): write(state, "climb_stilts", "Bob_StiltsClimb", {"StiltsActive": True, "StiltsTransition": "climb"}, TRANSITION, 0.20, once=True)      # from standing on the floor, after sitting
 
 # Off the stilts the rider lies on the belly: the game's own clip gets them up.
 write("idle", "getup_stilts", "Bob_GetUp_Front", {"StiltsActive": False, "StiltsTransition": "getup"}, TRANSITION, 0.10, once=True)
 
-# Aiming and swinging on stilts: the game's own clips for everything above the hips, ours for the legs and the height, on the layer the game has for bags in the left hand.
+# Aiming and swinging on stilts and skates: the game's own clips for everything above the hips, ours for the legs and the height, on the layer the game has for bags in the left hand.
 # They are there at once: while they blend in, the game's pose below already stands on the ground.
-for name, clip, moving, other in (("aim_stilts", "Bob_StiltsIdle", False, "strafe_stilts"), ("strafe_stilts", "Bob_StiltsWalk", True, "aim_stilts")):
-    write("maskingleft", name, clip, {"StiltsActive": True, "LeftHandMask": "stilts", "isMoving": moving}, RIDE, 0.01, blends={other: 0.25}, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
+for name, clip, moving, other in (("aim_stilts", "Bob_StiltsIdle", False, "strafe_stilts"), ("strafe_stilts", "Bob_StiltsWalk", True, "aim_stilts"),
+                                  ("aim_skates", "Bob_SkateIdle", False, "strafe_skates"), ("strafe_skates", "Bob_SkateShuffle", True, "aim_skates")):
+    legs = name.split("_")[1]
+    write("maskingleft", name, clip, {f"{legs.title()}Active": True, "LeftHandMask": legs, "isMoving": moving}, RIDE, 0.01, blends={other: 0.25}, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
 
 # The game's own looting nodes take the whole body and the height, over that layer: these are the same clips without that. Low places are left to the game.
 for name, clip, position, priority in (("loot_stilts", "Bob_IdleLooting_Mid", ("STRNEQ", "Low"), RIDE), ("loothigh_stilts", "Bob_IdleLooting_High", "High", SPECIAL)):

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>rest_trike_out</m_Name>
+	<m_AnimName>Bob_TrikeRestOut</m_AnimName>
+	<m_Priority>80</m_Priority>
+	<m_ConditionPriority>80</m_ConditionPriority>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.10</m_BlendTime>
+	<m_BlendOutTime>0.40</m_BlendOutTime>
+	<m_Conditions>
+		<m_Name>RideGetUp</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>TrikeRest</m_StringValue>
+	</m_Conditions>
+</animNode>

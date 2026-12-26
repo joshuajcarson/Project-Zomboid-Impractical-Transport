@@ -172,12 +172,19 @@ commands.smokestate = function(p, a)
     return true, "logged"
 end
 
+-- smokesneak|1/0: crouch, or stand up again
+commands.smokesneak = function(p, a)
+    p:setSneaking(tostring(a and a.a) == "1")
+    return true, tostring(p:isSneaking())
+end
 -- smokeprofile|field|value: change a number in the profile of the transport in use (e.g. stumble|0.5); experiments only, a restart restores the file's values
 commands.smokeprofile = function(p, a)
     local field, value = a and a.a, a and a.b
     local profile = ImpracticalTransport.getProfile(p)
     if not profile then return false, "not riding" end
-    profile[field] = tonumber(value)
+    local group, inner = field:match("^(%w+)%.(%w+)$")      -- such as stopFall.walk
+    if group then profile, field = profile[group], inner end
+    if value then profile[field] = tonumber(value) end      -- without one: only tell
     return true, field .. "=" .. tostring(profile[field])
 end
 
