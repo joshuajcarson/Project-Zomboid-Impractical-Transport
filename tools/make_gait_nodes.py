@@ -110,10 +110,12 @@ write("getup", "clamber_stilts", "Bob_StiltsMount", {"RideGetUp": "Stilts", "Sti
 # Off the stilts the rider lies on the belly: the game's own clip gets them up.
 write("idle", "getup_stilts", "Bob_GetUp_Front", {"StiltsActive": False, "StiltsTransition": "getup"}, TRANSITION, 0.10, once=True)
 
-# Aiming and swinging on stilts: the game's own clips for everything above the hips, ours for the legs and the height, on the layer the game has for bags in the left hand.
+# Aiming and swinging on stilts and skates: the game's own clips for everything above the hips, ours for the legs and the height, on the layer the game has for bags in the left hand.
 # They are there at once: while they blend in, the game's pose below already stands on the ground.
-for name, clip, moving, other in (("aim_stilts", "Bob_StiltsIdle", False, "strafe_stilts"), ("strafe_stilts", "Bob_StiltsWalk", True, "aim_stilts")):
-    write("maskingleft", name, clip, {"StiltsActive": True, "LeftHandMask": "stilts", "isMoving": moving}, RIDE, 0.01, blends={other: 0.25}, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
+for name, clip, moving, other in (("aim_stilts", "Bob_StiltsIdle", False, "strafe_stilts"), ("strafe_stilts", "Bob_StiltsWalk", True, "aim_stilts"),
+                                  ("aim_skates", "Bob_SkateIdle", False, "strafe_skates"), ("strafe_skates", "Bob_SkateShuffle", True, "aim_skates")):
+    legs = name.split("_")[1]
+    write("maskingleft", name, clip, {f"{legs.title()}Active": True, "LeftHandMask": legs, "isMoving": moving}, RIDE, 0.01, blends={other: 0.25}, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
 
 # The game's own looting nodes take the whole body and the height, over that layer: these are the same clips without that. Low places are left to the game.
 for name, clip, position, priority in (("loot_stilts", "Bob_IdleLooting_Mid", ("STRNEQ", "Low"), RIDE), ("loothigh_stilts", "Bob_IdleLooting_High", "High", SPECIAL)):

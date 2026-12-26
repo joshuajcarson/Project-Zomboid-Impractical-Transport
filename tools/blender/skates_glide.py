@@ -1,4 +1,4 @@
-"""The roller skates' clips: Bob_SkateGlide{,Run}{,T1,T2,F,S}, Bob_SkateIdle, Bob_SkateCoast{,Run}{,T1,T2,F,S}. S is the fight against sand, snow and water.
+"""The roller skates' clips: Bob_SkateGlide{,Run}{,T1,T2,F,S}, Bob_SkateIdle, Bob_SkateShuffle (the legs while aiming), Bob_SkateCoast{,Run}{,T1,T2,F,S}. S is the fight against sand, snow and water.
   blender -b -P tools/blender/skates_glide.py        (then look at them: tools/blender/pose_preview.py)
 Feet that push out and glide with all wheels level, bent knees, the body leaning into it like a speed skater's. The back is not a board: the weight goes over
 the gliding foot, the shoulders twist against the hips, and the arms swing across the chest a little after them."""
@@ -74,6 +74,8 @@ for gait, like, hunch in (("", "", 0), ("Run", "Run", 0), ("Sneak", "", HUNCH)):
         else: clip, length = glide, frames
         if gait != "Sneak" or tier != "S": write_clip(f"Bob_SkateGlide{gait}{tier}", clip, length, travel(SPEED[like], length) * factor)      # nobody sneaks out of sand
 for sneak, hunch in (("", 0), ("Sneak", HUNCH)): write_clip(f"Bob_SkateIdle{sneak}", {f: pose(f / 90, 8, stride=0.0, loose=0.25, hunch=hunch) for f in range(0, 91, 3 if hunch else 1)}, 90, 0)      # a slow sway: never quite still
+
+write_clip("Bob_SkateShuffle", {f: pose(f / 24, 8, stride=0.4, loose=0.3) for f in range(0, 25, 2)}, 24, 0)      # only the legs of it are used: the game's clip carries the rider, any way
 
 # coast: the rider keeps gliding after the keys are released. It starts at the speed of the stride clip of that gait and tier and eases out to zero, so it is
 # never faster than skating. The Lua plays each clip for exactly its length (profile.coast).
