@@ -50,6 +50,44 @@ commands.smokestumble = function(p, a)
     return true, "stumbled"
 end
 
+-- smokehit: for ten ticks the player's state reads as a zombie's bite. There are no zombies in the test world, and the engine clears a setHitReaction from Lua within a tick
+commands.smokehit = function(p, a)
+    local methods, ticks = getmetatable(p).__index, 10
+    local real = methods.getActionStateName
+    methods.getActionStateName = function() return "hitreaction-bite" end
+    local function count()
+        ticks = ticks - 1
+        if ticks <= 0 then methods.getActionStateName = real; Events.OnTick.Remove(count) end
+    end
+    Events.OnTick.Add(count)
+    return true, "bitten"
+end
+
+-- smokethreat|1 or 0: the client's list of zombies holds one, a tile away and part of a floor higher, as on stairs
+commands.smokethreat = function(p, a)
+    local methods = getmetatable(getCell()).__index
+    ImpracticalTransport.smokeZombies = ImpracticalTransport.smokeZombies or methods.getZombieList
+    local zombie = { getZ = function() return p:getZ() + 0.4 end, DistTo = function() return 1 end, isDead = function() return false end, isFakeDead = function() return false end }
+    setmetatable(zombie, { __index = function() return function() return 0 end end })      -- the harness asks it for more
+    methods.getZombieList = tonumber(a.a) == 1 and function() return { size = function() return 1 end, get = function() return zombie end } end or ImpracticalTransport.smokeZombies
+    return true, "threat " .. tostring(a.a)
+end
+
+-- smokegrab: our items on the ground nearby go into the pack
+commands.smokegrab = function(p, a)
+    local found = 0
+    for dx = -3, 3 do
+        for dy = -3, 3 do
+            local sq = getCell():getGridSquare(p:getX() + dx, p:getY() + dy, p:getZ())
+            local objects = sq and sq:getWorldObjects()
+            for i = 0, (objects and objects:size() or 0) - 1 do
+                if objects:get(i):getItem():getFullType():find("ImpracticalTransport", 1, true) then found = found + 1; ISTimedActionQueue.add(ISGrabItemAction:new(p, objects:get(i), 1)) end
+            end
+        end
+    end
+    return true, "grabbed " .. found
+end
+
 -- smokemap|1 or 0: open or close the world map; no argument: is the player kept from moving?
 commands.smokemap = function(p, a)
     if a and a.a == "1" then ISWorldMap.ShowWorldMap(p:getPlayerNum()) elseif a and a.a == "0" then ISWorldMap.HideWorldMap(p:getPlayerNum()) end
@@ -446,13 +484,13 @@ commands.smokeoption = function(p, a)
     return true, a.a .. "=" .. ImpracticalTransport.option(a.a)
 end
 
--- smokehear: from now on logs every step sound of a ride when it is due, "HEAR <ms> coast=<is the skater gliding>" (the test client has no sound)
+-- smokehear: from now on logs every step sound of a ride when it is due, "HEAR <ms> coast=<is the skater gliding>", and "PLAYED" for each that sounds (the test client has no sound)
 commands.smokehear = function(p, a)
     if not ImpracticalTransport.smokeHears then      -- once, also after a reload of the bot
         local option = ImpracticalTransport.option
         ImpracticalTransport.smokeHears = true
         ImpracticalTransport.option = function(id)
-            if id == "frequency" then print(string.format("HEAR %d coast=%s", getTimestampMs(), tostring(p:getVariableBoolean("SkatesCoast")))) end
+            if id == "frequency" then print(string.format("HEAR %d coast=%s", getTimestampMs(), tostring(p:getVariableBoolean("SkatesCoast")))) elseif id == "volume" then print("PLAYED") end
             return option(id)
         end
     end

@@ -168,6 +168,23 @@ def check_dropped():
     game.bot("smokestumble"); time.sleep(0.4); game.take("Unicycle"); time.sleep(5)
     expect_log(start, "getup_uni/", "losing the ride in a fall broke the fall off"); game.nothing_left()
 
+def check_let_go():
+    """A held ride cannot fight. With a zombie near, a rider who tries lets go of it, and so does one who is bitten: it lies beside them and the hands are free."""
+    def shove():
+        with game.keys(game.SHOVE): time.sleep(0.3)
+    def aim():
+        with game.aiming(): time.sleep(0.6)
+    def held(): return "name=-" not in game.bot("smokewhere")
+    for item in ("PogoStick", "Tricycle", "Unicycle"):
+        with game.riding(item):
+            aim(); shove(); time.sleep(0.5); held() or fail(f"a rider with nobody near let go of the {item}")
+            for name, act in (("aims", aim), ("shoves", shove), ("is bitten", lambda: game.bot("smokehit"))):
+                game.bot("smokethreat", 0 if name == "is bitten" else 1); time.sleep(0.4); act(); time.sleep(0.5); game.bot("smokethreat", 0)
+                held() and fail(f"a rider who {name} keeps the {item} in the hands and cannot fight back"); time.sleep(2)
+                grabbed = game.bot("smokegrab"); time.sleep(3)
+                grabbed == "grabbed 1" or fail(f"the {item} is not on the ground once after the rider {name}: {grabbed}")
+                game.ride(item)
+
 def check_bounces():
     """The mod logs a landing per 0.8 s hop (the sound itself is an anim event and cannot be counted without ears)."""
     with game.riding("PogoStick"):
@@ -182,7 +199,9 @@ def check_sounds():
         with game.riding(item):
             game.walk(14); time.sleep(2); start = len(game.log()); time.sleep(seconds); game.bot("stop"); time.sleep(2)
         return [(int(ms), coast == "true") for ms, coast in re.findall(r"HEAR (\d+) coast=(\w+)", game.log()[start:])]
-    squeaks = len(heard("Tricycle", 8)); print(f"tricycle squeaks in 8 s: {squeaks} (expected 10)")
+    before = game.log().count("PLAYED"); squeaks = len(heard("Tricycle", 8)); print(f"tricycle squeaks due in 8 s: {squeaks} (expected 10)")
+    played = game.log().count("PLAYED") - before; print(f"played, the start included: {played} (expected about 6)")
+    3 <= played <= 9 or fail("not about half of the squeaks sound")
     8 <= squeaks <= 12 or fail("the tricycle does not squeak once per turn of the pedals")
     for _ in range(3):
         steps = heard("RollerSkates", 3); any(coast for _, coast in steps) or fail("the skates are silent while they glide")
@@ -396,10 +415,10 @@ def check_reading():
     with game.riding("PogoStick"):
         shoot.raise_window(); game.server("heal", game.USER); game.chat(f'/additem "{game.USER}" Base.Book'); time.sleep(3)
         game.bot("smokestow", "Base.Book"); time.sleep(4); game.bot("smokeuse", "read", "Base.Book"); time.sleep(5)      # out of the bag, as players do
-        with game.keys(game.W): time.sleep(6)
-        now = game.bot("smokewhere"); time.sleep(3)
+        with game.keys(game.W):
+            time.sleep(8); left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1])      # still riding: a rest of 3 s makes up for it
+        print("endurance after 8 s of riding:", left); now = game.bot("smokewhere"); time.sleep(1)
         "read_pogo" in now or fail(f"riding on ended the reading: {now}")
-        left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1]); print("endurance after 6 s of riding:", left)
         left < 1 or fail("the endurance the ride cost came back")
         game.stop(); game.chat("/removeitem Base.Book 0"); time.sleep(1)
 
@@ -475,7 +494,7 @@ def stage_play():
     join()
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_bounces(); check_sounds(); check_streak(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
+    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")

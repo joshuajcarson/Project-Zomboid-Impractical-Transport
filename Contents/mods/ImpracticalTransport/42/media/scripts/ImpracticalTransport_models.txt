@@ -41,4 +41,18 @@ module Base
             offset = -0.1734 -0.1050 -0.5744,
         }
     }
+
+    /* worn rides lying on the floor: the same models without the survivor's skeleton */
+    model RollerSkates_Ground
+    {
+        mesh = ImpracticalTransport/RollerSkates_Ground,
+        texture = ImpracticalTransport/RollerSkates_texture,
+        scale = 1,
+    }
+    model Stilts_Ground
+    {
+        mesh = ImpracticalTransport/Stilts_Ground,
+        texture = ImpracticalTransport/Stilts_texture,
+        scale = 1,
+    }
 }

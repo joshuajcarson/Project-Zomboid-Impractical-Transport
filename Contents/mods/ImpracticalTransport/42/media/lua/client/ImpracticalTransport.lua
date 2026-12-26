@@ -27,7 +27,7 @@ local PROFILES = {
         name = "Pogo", mountSeconds = 1.2,
         speed = { [""] = 0.86, Run = 1.6, Sprint = 2.0 },
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.0018, drainRun = 1.6, drainSprint = 2.5,
+        drain = 0.0009, drainRun = 1.6, drainSprint = 2.5,
         stumble = 0.0125, stumbleRun = 3.0, stumbleSprint = 6.0,
         noise = { period = 0.8, at = 0.83, radius = 30 },      -- the landing of each hop clip
     },
@@ -37,7 +37,7 @@ local PROFILES = {
         speed = { [""] = 0.58, Run = 0.78 },
         slip = 0.03, slipRun = 2.0, slipSeconds = { 1.0, 2.0 }, slipFall = 0.25,
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.0015, drainRun = 1.5, drainSprint = 1.5,
+        drain = 0.0011, drainRun = 1.5, drainSprint = 1.5,      -- the game gives a tricycle rider more back than the others: at 0.00075 riding was a rest
         stumble = 0.0015, stumbleRun = 3.0, stumbleSprint = 3.0,      -- falling back off the seat is rare; slipping is the common failure
     },
     ["ImpracticalTransport.RollerSkates"] = {
@@ -47,7 +47,7 @@ local PROFILES = {
         stopFall = { walk = 0.05, run = 0.25 },      -- chance that stopping ends in a fall (winded riders and bad ground make it likelier)
         coast = { walk = 0.6, run = 1.2 },      -- seconds of gliding on after the keys are released: the length of the Bob_SkateCoast clips
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.0015, drainRun = 1.5, drainSprint = 1.5,
+        drain = 0.00075, drainRun = 1.5, drainSprint = 1.5,
         stumble = 0.01, stumbleRun = 4.0, stumbleSprint = 4.0,
         climbFall = { climbfence = 0.4, climbwindow = 0.5, climbwall = 0.6 }, carFall = 0.35, stairFall = 0.6, fightFall = 0.15,
         wetPaved = 2, noise = { period = 1, at = 0.5, radius = 20, pavedOnly = true },
@@ -58,7 +58,7 @@ local PROFILES = {
         groundPow = 2,
         speed = { [""] = 0.55, Run = 0.8 },
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.0025, drainRun = 1.6, drainSprint = 1.6,
+        drain = 0.00125, drainRun = 1.6, drainSprint = 1.6,
         stumble = 0.025, stumbleRun = 3.0, stumbleSprint = 4.0,
         climbFall = { climbwindow = 1 }, carFall = 1, strides = true, tall = true,
         fallEndurance = 0.4,      -- a fall is a drop from a second-storey floor (the clip and sound are in AnimSets bumped/fall_stilts.xml)
@@ -69,7 +69,7 @@ local PROFILES = {
         speed = { [""] = 0.46, Run = 0.62 },
         slip = 0.10, slipRun = 2.5, slipSeconds = { 0.8, 1.4 },      -- a wobble that usually recovers
         tier1 = 0.8, tier2 = 0.5,
-        drain = 0.002, drainRun = 1.6, drainSprint = 1.6,
+        drain = 0.001, drainRun = 1.6, drainSprint = 1.6,
         stumble = 0.02, stumbleRun = 4.0, stumbleSprint = 4.0,      -- and a real fall about every 50 s
     },
 }
@@ -441,12 +441,33 @@ local function updateAim(player, rider, onStilts)
     end
 end
 
--- None of these is a weapon: no aiming, no swinging while one is in hand (the weapon poses would hold it at odd angles).
-local function blockAiming(player, rider, isHeld)
-    if isHeld == rider.aimBlocked then return end
-    rider.aimBlocked = isHeld
-    player:setIgnoreAimingInput(isHeld)
-    player:setAuthorizeMeleeAction(not isHeld)
+-- None of these is a weapon: no aiming, no swinging, no shoving while one is in hand (those poses would hold it at odd angles). But with a zombie near,
+-- a rider who tries to fight lets go of it, and one who is attacked is knocked off: they stand beside it with free hands.
+local THREAT_TILES, LOOK_AROUND_MS = 6, 250
+local function isThreatened(player, rider)
+    if getTimestampMs() < (rider.lookAt or 0) then return rider.threatened end
+    rider.lookAt, rider.threatened = getTimestampMs() + LOOK_AROUND_MS, false
+    local zombies = getCell():getZombieList()
+    for i = 0, zombies:size() - 1 do
+        local zombie = zombies:get(i)
+        if math.abs(zombie:getZ() - player:getZ()) < 1 and zombie:DistTo(player) < THREAT_TILES and not zombie:isDead() and not zombie:isFakeDead() then rider.threatened = true; break end      -- z is a fraction on stairs
+    end
+    return rider.threatened
+end
+local function blockFighting(player, rider, isHeld)
+    local blocked = isHeld and (player:getVehicle() ~= nil or not isThreatened(player, rider))
+    if blocked ~= rider.aimBlocked then
+        rider.aimBlocked = blocked
+        player:setIgnoreAimingInput(blocked)
+        player:setAuthorizeMeleeAction(not blocked)
+        player:setAuthorizeShoveStomp(not blocked)
+    end
+    if not isHeld or isDown(player) or player:getVehicle() then return end
+    local isHit = player:getActionStateName():lower():find("hitreaction", 1, true) == 1
+    if not isHit and (blocked or not (player:isAiming() or player:isAttacking() or player:isDoShove())) then return end
+    log("let go: %s", isHit and "hit" or "fights")
+    ISTimedActionQueue.clear(player)
+    player:dropHandItems()      -- the engine's own: at once, and the server hears of it
 end
 
 -- Now and then the game fails to load a clip (docs/research/engine-notes.md, area 6). Its node then plays nothing: the rider is stuck in it until the game is
@@ -700,7 +721,7 @@ end
 
 -- Random slips and falls: rarer for fit riders, much likelier once winded; never while mounting, and no second fall within the cooldown.
 local function rollAccidents(player, rider, profile, ride)
-    if ImpracticalTransport.calm or rider.mountUntil then return end
+    if ImpracticalTransport.calm or rider.mountUntil or rider.threatened and not profile.worn then return end      -- with zombies near a fall would be the end
     local risk = (rider.pushed and PUSHED_RISK[rider.pushed] or 1) * (1 + (1 - ride.endurance) * WINDED_RISK) * ride.ground.stumble * (isDistracted(player) and DISTRACTED_RISK or 1) * ride.seconds
     if profile.slip and not rider.pushed and not rider.slipUntil and accident(rate(profile, "slip", ride.gait) * risk) then
         ImpracticalTransport.slip(player, profile)
@@ -824,7 +845,8 @@ end
 Events.OnPlayerUpdate.Add(function(player)
     if not player:isLocalPlayer() then return end
     local rider, profile = riderOf(player), ImpracticalTransport.getProfile(player)
-    blockAiming(player, rider, profile ~= nil and not profile.worn)
+    blockFighting(player, rider, profile ~= nil and not profile.worn)
+    profile = ImpracticalTransport.getProfile(player)      -- they may just have let go
     payEndurance(player, rider)
     if profile then updateClimb(player, rider, profile) end
     local ridden = ImpracticalTransport.getRide(player)
