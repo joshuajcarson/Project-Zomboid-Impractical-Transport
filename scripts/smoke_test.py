@@ -415,10 +415,10 @@ def check_reading():
     with game.riding("PogoStick"):
         shoot.raise_window(); game.server("heal", game.USER); game.chat(f'/additem "{game.USER}" Base.Book'); time.sleep(3)
         game.bot("smokestow", "Base.Book"); time.sleep(4); game.bot("smokeuse", "read", "Base.Book"); time.sleep(5)      # out of the bag, as players do
-        with game.keys(game.W): time.sleep(6)
-        now = game.bot("smokewhere"); time.sleep(3)
+        with game.keys(game.W):
+            time.sleep(8); left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1])      # still riding: a rest of 3 s makes up for it
+        print("endurance after 8 s of riding:", left); now = game.bot("smokewhere"); time.sleep(1)
         "read_pogo" in now or fail(f"riding on ended the reading: {now}")
-        left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1]); print("endurance after 6 s of riding:", left)
         left < 1 or fail("the endurance the ride cost came back")
         game.stop(); game.chat("/removeitem Base.Book 0"); time.sleep(1)
 
