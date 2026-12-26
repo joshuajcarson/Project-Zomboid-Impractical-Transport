@@ -290,6 +290,14 @@ def check_hazards():
         for chance in was: game.bot("smokeprofile", chance, 1)
         def press(seconds, *keys):
             with game.keys(*keys): time.sleep(seconds)
+        steady = {"stumble": 1, "stopFall.walk": 1, "stopFall.run": 1}; before = {name: float(game.bot("smokeprofile", name).split("=")[1]) for name in steady}
+        for chance, share in steady.items(): game.bot("smokeprofile", chance, share)
+        start = len(game.log())
+        with game.aiming():
+            for _ in range(5): press(0.8, 0x1F); time.sleep(0.6)      # S
+        "ImpracticalTransport stumble" in game.log()[start:] and fail("a skater who only aims and steps about falls for no reason they can see")
+        time.sleep(1); press(3, game.W); time.sleep(5); expect_log(start, "ImpracticalTransport stumble", "the test cannot tell: with these chances a skater who does not aim has to fall")
+        for chance, share in before.items(): game.bot("smokeprofile", chance, share)
         def causes(what, noticed, act):
             shoot.raise_window(); start = len(game.log()); act(); time.sleep(4)
             expect_log(start, f"ImpracticalTransport {noticed}", f"skates: the mod did not notice a {what}"); expect_log(start, "ImpracticalTransport stumble", f"skates: no fall after a {what}")

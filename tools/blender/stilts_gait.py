@@ -1,4 +1,4 @@
-"""The stilts' clips: Bob_StiltsWalk{,Run}{,T1,T2}, Bob_StiltsIdle, Bob_StiltsOverStart and Bob_StiltsOver (striding over a low fence), Bob_StiltsMount and
+"""The stilts' clips: Bob_StiltsWalk{,Run,Sneak}{,T1,T2}, Bob_StiltsIdle{,Sneak}, Bob_StiltsOverStart and Bob_StiltsOver (striding over a low fence), Bob_StiltsMount and
 Bob_StiltsDismount (between lying on the belly and standing) and Bob_StiltsClimb (up from standing on the floor, after the game's way up from a seat).
   blender -b -P tools/blender/stilts_gait.py        (then look at them: tools/blender/pose_preview.py)
 Stiff straight legs, high slow steps, arms out like a tightrope walker and a wobbling sway."""

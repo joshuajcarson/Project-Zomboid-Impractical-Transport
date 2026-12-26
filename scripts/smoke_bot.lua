@@ -182,7 +182,9 @@ commands.smokeprofile = function(p, a)
     local field, value = a and a.a, a and a.b
     local profile = ImpracticalTransport.getProfile(p)
     if not profile then return false, "not riding" end
-    profile[field] = tonumber(value)
+    local group, inner = field:match("^(%w+)%.(%w+)$")      -- such as stopFall.walk
+    if group then profile, field = profile[group], inner end
+    if value then profile[field] = tonumber(value) end      -- without one: only tell
     return true, field .. "=" .. tostring(profile[field])
 end
 

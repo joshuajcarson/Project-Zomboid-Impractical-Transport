@@ -87,8 +87,6 @@ local SURFACES = {
     { "clay",   speed = 0.85, stumble = 1.5 },      -- blends_natural_01 Clay: the same as bare dirt
     { "grass",  speed = 0.90, stumble = 1.3 },
     { "floors_exterior_natural", speed = 0.90, stumble = 1.3 },      -- the old grass floor set (no FloorMaterial)
-    { "floor_carpet", speed = 0.90, stumble = 1.0 },
-    { "floors_interior_carpet", speed = 0.90, stumble = 1.0 },
     -- neutral, except for a profile with `paved` (skates)
     { "road_",  speed = 1.0, stumble = 1.0, paved = true },
     { "floors_exterior_street", speed = 1.0, stumble = 1.0, paved = true },      -- sidewalks and pavers (no FloorMaterial)
@@ -865,7 +863,7 @@ Events.OnPlayerUpdate.Add(function(player)
     updateAim(player, rider, isRiding and profile.worn and not rider.climb and profile.name:lower())
     resend(player, rider)      -- after that: it must not send ours over what the engine has just set
     updatePushing(player, rider, isRiding)
-    updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil)
+    updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil and not isSeated(player))      -- a resting rider stays put
     if not isRiding then rider.square = nil; return end
     if rider.slipUntil and (rider.pushed or getTimestampMs() > rider.slipUntil) then
         rider.slipUntil = nil

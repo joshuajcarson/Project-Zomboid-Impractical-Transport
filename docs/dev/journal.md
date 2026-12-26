@@ -11,7 +11,7 @@ The second round after the owner's playtest: what needed new clips. The sounds p
 - **Where a laid-down ride can lie** is what the right arm reaches from a deep crouch without folding the elbow; found by trying positions in `falls.py`, which stops when the hand misses the grip.
 - **Chairs and beds are not covered:** there the game's own pose plays with the ride in the hand.
 - **Placed stilts hovered** (#141): each lies tipped by 13 degrees now, on a strap and the tip of the pole.
-- **Carpets** are a ground of their own: a tenth slower.
+- **A ground speed of 0.9 changes no pace,** only endurance: speed comes from the clip, and the next slower one starts below 0.8. So carpet is left for #129, where it has to be under that to be felt.
 - **Lesson:** a check of ours that walks before a shove needs the accidents off, or a random fall fails it.
 
 ## The owner's first real playtest: the quick fixes (2026-12-25, branch `claude/playtest-fixes`, #130 #133 #135 #138 #139, half of #129)

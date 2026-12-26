@@ -1,4 +1,4 @@
-"""The roller skates' clips: Bob_SkateGlide{,Run}{,T1,T2,F,S}, Bob_SkateIdle, Bob_SkateShuffle (the legs while aiming), Bob_SkateCoast{,Run}{,T1,T2,F,S}. S is the fight against sand, snow and water.
+"""The roller skates' clips: Bob_SkateGlide{,Run}{,T1,T2,F,S}, Bob_SkateGlideSneak{,T1,T2,F}, Bob_SkateIdle{,Sneak}, Bob_SkateShuffle (the legs while aiming), Bob_SkateCoast{,Run}{,T1,T2,F,S}. S is the fight against sand, snow and water.
   blender -b -P tools/blender/skates_glide.py        (then look at them: tools/blender/pose_preview.py)
 Feet that push out and glide with all wheels level, bent knees, the body leaning into it like a speed skater's. The back is not a board: the weight goes over
 the gliding foot, the shoulders twist against the hips, and the arms swing across the chest a little after them."""
