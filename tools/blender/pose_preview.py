@@ -1,5 +1,5 @@
 """Preview the SHIPPED models on a posed rider without the game: reads the .X model, its texture, the clip and the attachment exactly as they are in the mod.
-  blender -b -P tools/blender/pose_preview.py -- [<Model>[:<clip>[:<frame>]] ...] [--out previews]      e.g. Tricycle:Bob_TrikeDismount:16; default: every model
+  blender -b -P tools/blender/pose_preview.py -- [<Model>[:<clip>[:<frame>]] ...] [--out <folder, from the repo's root>]      e.g. Tricycle:Bob_TrikeDismount:16; default: every model, into previews/
   python tools/blender/pose_preview.py ...            the same with the `bpy` module from PyPI instead of a Blender install
 The rider is a mannequin of capsules strung on the clip's own skeleton (no game files needed, so limb thickness is approximate). The held model sits at
 Bip01_Prop1 * T(offset) * Rx Ry Rz, the engine's formula (docs/research/engine-notes.md, area 1). Per model it writes <Model>_pose.png: side, front and the
@@ -128,7 +128,7 @@ def preview(model, out, clip=None, frame=None):
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     out = ROOT / "previews"
-    if "--out" in args: i = args.index("--out"); out = pathlib.Path(args[i + 1]); del args[i:i + 2]
+    if "--out" in args: i = args.index("--out"); out = ROOT / args[i + 1]; del args[i:i + 2]      # absolute: Blender puts a relative path at the root of C:, not in the current folder
     out.mkdir(parents=True, exist_ok=True)
     for spec in args or CLIPS:
         model, *clip = spec.split(":"); preview(model, out, *clip)
