@@ -459,6 +459,8 @@ def check_sprint_keys():
         game.bot("smokesit", 1); time.sleep(4); game.bot("smokesit", "then"); time.sleep(3)
         with game.keys(game.W): time.sleep(0.5); climbs = game.bot("smokewhere"); time.sleep(3)
         "state=idle" in climbs and "Node: climb_stilts" in climbs or fail(f"a movement key during the climb onto the stilts starts it over: {climbs}")
+        game.bot("smokesit", 1); time.sleep(4); game.bot("smokesit", "then"); time.sleep(3); game.bot("smokemap", 1); time.sleep(4); behind = game.bot("smokemap"); game.bot("smokemap", 0); time.sleep(1); after = game.bot("smokemap")
+        (behind, after) == ("held true", "held false") or fail(f"the end of the climb onto the stilts lets the keys move a player behind the open map, or they stay held: {behind}, then {after}")
     game.teleport("dirt_field")
     with game.riding("RollerSkates"):
         for keys, glide in (((game.W,), "walk"), ((game.RUN, game.W), "run"), ((game.SPRINT, game.W), "run")):

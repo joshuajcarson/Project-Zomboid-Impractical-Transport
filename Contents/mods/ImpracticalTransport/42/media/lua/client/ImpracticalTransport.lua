@@ -578,11 +578,14 @@ Events.OnTick.Add(function()
 end)
 
 -- The game's way up from a chair, a bed or the ground ends with the feet on the floor: on stilts the rider clambers up from there, right after it.
-local function climbAfterSitting(player, rider, profile)
+local function isSeated(player)
     local state = player:getActionStateName()
-    if state:find("siton", 1, true) == 1 or state == "onbed" then
+    return state:find("siton", 1, true) == 1 or state == "onbed"
+end
+local function climbAfterSitting(player, rider, profile)
+    if isSeated(player) then
         rider.sat = profile.tall
-    elseif rider.sat and state == "getup" then
+    elseif rider.sat and player:getActionStateName() == "getup" then
         rider.mountUntil = getTimestampMs() + profile.climbSeconds * 1000      -- counts from the end of the get-up
         set(player, rider.kind .. "Transition", "climb")
     else
@@ -593,8 +596,9 @@ end
 -- The clip that gets the rider on does not carry them, but a movement key would put the engine in another state, where the clip starts over.
 local function holdStill(player, rider)
     if isDown(player) then rider.still = nil; return end      -- the engine holds a fallen player itself, and lets go of them
-    local still = rider.riding and rider.mountUntil ~= nil
-    if still or rider.still then player:setBlockMovement(still) end      -- every tick: closing the map lets go too
+    local still = rider.riding and rider.mountUntil ~= nil and not isSeated(player)      -- a key gets them up from a seat
+    local map = ISWorldMap_instance and ISWorldMap_instance:isVisible()      -- it has the same block of its own, and ends it when it closes
+    if still or rider.still and not map then player:setBlockMovement(still) end      -- every tick, since closing the map in the middle ends ours too
     rider.still = still
 end
 
