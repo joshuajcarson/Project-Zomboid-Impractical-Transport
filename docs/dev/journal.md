@@ -8,6 +8,7 @@ Working notes moved out of the README (milestone history, resume notes, human te
 - **The way up from standing is a clip of its own,** `Bob_StiltsClimb`: a squat, hands on the floor, the poles slide out behind, then the heave of the mount. With the mount clip, which begins on the belly, the rider went from upright to flat in 0.2 s, seen by the UX director on film. Putting the stilts on is different: the game has the rider kneel for it.
 - **Sent to a chair during the climb,** the rider stood on the ground for a moment: the engine goes into the state `strafe`. A mount node there started the climb over and was then cut off (on film; the node log shows only one entry). Now walking orders wait for the climb like everything else, and a movement key does nothing while a rider gets on any ride (`holdStill`): it started the clip over too.
 - **Left as it is:** on the last step to a chair the rider stands on the ground for about 0.4 s, then on the stilts, then sits.
+- **The game test has a world without zombies now** (the owner's idea): three ate the tester at the foot of the stairs while the area was loading, and the test said that the mod had not noticed the stairs. The RL harness keeps its own world: with none at all it cannot spawn its zombies (its journal, 2026-10-28).
 - **No live check for the second shove** (#122): positions come too seldom. `check_repo.py` fails if a glide's node loops.
 
 ## Small faults in the sounds (2026-12-25, branch `claude/sound-bugs`, #117)

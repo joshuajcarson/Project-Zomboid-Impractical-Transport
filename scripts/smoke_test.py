@@ -37,6 +37,19 @@ def extra_mods():
     folders = [pathlib.Path(f) for f in os.environ.get("PZ_EXTRA_MODS", "").split(";") if f]
     return {re.search(r"(?m)^id=(\S+)", max(f.glob("42*/mod.info")).read_text(encoding="utf-8"))[1]: f for f in folders}
 
+WORLD = "impractical"      # a world of our own on the RL harness's server, without any zombies: they ate two testers. The harness's own world needs its zombies
+
+def write_world():
+    """Our world's settings: the harness's, with our mods, real time (so noon stays noon for the whole run) and nobody but the players."""
+    folder = RL / ".pzdata/Server"
+    ini = re.sub(r"(?m)^Mods=.*$", f"Mods={';'.join(['RLBridge', MOD_ID, *extra_mods()])}", (folder / "rl.ini").read_text(encoding="utf-8"))
+    (folder / f"{WORLD}.ini").write_text(ini, encoding="utf-8")
+    sandbox = (folder / "rl_SandboxVars.lua").read_text(encoding="utf-8")
+    for name, value in {"DayLength": "27", "Zombies": "6", "PopulationMultiplier": "0.0", "PopulationStartMultiplier": "0.0", "PopulationPeakMultiplier": "0.0"}.items():
+        sandbox, found = re.subn(rf"(?m)^(\s*{name} = )[\d.]+", rf"\g<1>{value}", sandbox)
+        found == 1 or fail(f"the harness's sandbox settings have {found} lines for {name}")
+    (folder / f"{WORLD}_SandboxVars.lua").write_text(sandbox, encoding="utf-8")
+
 def stage_server():
     rc = subprocess.run([sys.executable, str(RL / "scripts" / "track_game_version.py")], cwd=RL).returncode
     rc and print("WARN game classes the RL harness depends on changed (see its docs/version-notes.md); results may be unreliable")
@@ -46,25 +59,19 @@ def stage_server():
             shutil.rmtree(dst / mod_id, ignore_errors=True); shutil.copytree(folder, dst / mod_id)
     from pzrl.launcher import kill_stale, _ps, LOGS
     kill_stale(); pc.start_watch()
-    (RL / ".pzdata/Saves/Multiplayer/rl/map/1000/1439.bin").unlink(missing_ok=True)      # the daycare's chunk is made anew: check_placed must not see what an earlier run left or took there
-    subprocess.run(["powershell", "-NoProfile", "-File", str(RL / "scripts" / "install-mods.ps1"), "-Enable", "RLBridge"], check=True)
-    # install-mods.ps1 gets one string from -File, so it cannot take two mods: write the list (';'-separated) ourselves.
-    ini = RL / ".pzdata" / "Server" / "rl.ini"
-    ini.write_text(re.sub(r"(?m)^Mods=.*$", f"Mods={';'.join(['RLBridge', MOD_ID, *extra_mods()])}", ini.read_text(encoding="utf-8")), encoding="utf-8")
+    (RL / f".pzdata/Saves/Multiplayer/{WORLD}/map/1000/1439.bin").unlink(missing_ok=True)      # the daycare's chunk is made anew: check_placed must not see what an earlier run left or took there
+    subprocess.run(["powershell", "-NoProfile", "-File", str(RL / "scripts" / "install-mods.ps1"), "-ServerName", WORLD], check=True)      # only copies the harness's own mod
+    write_world()      # after it: with no list it empties ours
     LOGS.mkdir(exist_ok=True)
     log = LOGS / f"smoke-server-{time.strftime('%Y%m%d-%H%M%S')}.log"
-    sandbox = RL / ".pzdata" / "Server" / "rl_SandboxVars.lua"      # DayLength 27 = real time, so noon stays noon for the whole run
-    original = sandbox.read_text(encoding="utf-8")
-    sandbox.write_text(re.sub(r"(?m)^(\s*DayLength = )\d+", r"\g<1>27", original), encoding="utf-8")
-    _ps(["-File", str(RL / "scripts" / "start-server.ps1"), "-JavaAgent", str(RL / "agent" / "rl-agent.jar"),
+    _ps(["-File", str(RL / "scripts" / "start-server.ps1"), "-ServerName", WORLD, "-JavaAgent", str(RL / "agent" / "rl-agent.jar"),
          "-ChannelPort", "17600", "-Dev"], stdout=open(log, "wb"), stderr=subprocess.STDOUT)
     deadline = time.time() + 900
-    while time.time() < deadline:      # the RL repo's own runs want their usual day length back as soon as the server has read the file
+    while time.time() < deadline:
         text = log.read_bytes().replace(b"\x00", b"").decode("utf-8", "replace")
         if "*** SERVER STARTED" in text: break
         time.sleep(5)
-    else: sandbox.write_text(original, encoding="utf-8"); fail(f"server did not start, see {log}")
-    sandbox.write_text(original, encoding="utf-8")
+    else: fail(f"server did not start, see {log}")
     bad = [l for l in text.splitlines() if MOD_ID.lower() in l.lower() and ERR.search(l)] or \
           [l for l in text.splitlines() if re.search("|".join(ITEMS), l) and ERR.search(l)]
     re.search(r"required mod .* not found", text) and fail(f"server could not find a mod in its list, see {log}")

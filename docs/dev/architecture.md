@@ -61,7 +61,7 @@ The bot's own commands are in `scripts/smoke_bot.lua`, each with a comment.
 Traps
 - The server checksums scripts, so any mod edit needs a full server boot.
 - Items must be added server-side (`/additem`) and hands changed only by real equip and unequip actions, or client and server disagree and nothing can be equipped.
-- Clear the zombies after every teleport (`game.teleport` does): one killed a tester in god mode, and a dead tester's name cannot be used again (`PZ_TESTER` sets another).
+- The game test has a world of its own, `impractical`, on the RL harness's server, made without any zombies (`write_world`; the owner's idea). Zombies killed two testers, one of them in god mode, and `game.teleport` still clears them. Spawning some for a test does not work there. A dead tester's name cannot be used again (`PZ_TESTER` sets another).
 - A bot argument with a double quote runs but is never acknowledged.
 - A tester's name can be in the game once: restart a client only after the old one is closed ("User is already connected"). Two clients with different names do run at once if about 26 GB of memory (RAM and page file, see `pc.py`) is free: give the second its own data folder with `PZ_RL_CLIENT_CACHE` and copy `.pzclient/mods` into it.
 - A timed action started from Lua ends at once for an admin; `smokeuse` switches that off. Items only the client knows are refused by the server, and the action with them.
