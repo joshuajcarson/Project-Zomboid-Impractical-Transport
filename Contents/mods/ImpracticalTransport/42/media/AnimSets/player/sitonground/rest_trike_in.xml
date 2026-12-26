@@ -16,9 +16,4 @@
 		<m_Time>End</m_Time>
 		<m_ParameterValue></m_ParameterValue>
 	</m_Events>
-	<m_Events>
-		<m_EventName>PlaySound</m_EventName>
-		<m_TimePc>0.6</m_TimePc>
-		<m_ParameterValue>SurfaceSitDown</m_ParameterValue>
-	</m_Events>
 </animNode>

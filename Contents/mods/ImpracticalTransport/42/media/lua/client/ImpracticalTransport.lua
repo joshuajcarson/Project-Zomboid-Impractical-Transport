@@ -252,7 +252,7 @@ end
 --   kind: the Name of the last transport, so its anim variables can be cleared after the item is gone
 --   last: the profile of the tick before, false for none; putOn: a worn ride was put on and its mount clip is still to come
 --   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
---   staysOn: they get up from resting on the tricycle
+--   staysOn: they get up from resting on the tricycle, and never leave it
 --   sat: on stilts they sit or lie down, or are getting up from that
 --   still: they cannot move, because they are getting on
 --   owed: endurance the ride has cost since the server was last told
@@ -503,7 +503,8 @@ end
 local function updateFall(player, rider, ridden)
     local down, fall, getUp = isDown(player), rider.sent.RideFall or "", rider.sent.RideGetUp or ""
     if down and fall ~= "" then updateLostClips(player, rider, fall) end
-    rider.staysOn = not down and getUp == "TrikeRest"      -- they rested on it: nothing to get on
+    if down and player:getActionStateName() ~= "getup" and getUp:find("Rest", 1, true) then getUp = "" end      -- knocked over while they rested
+    rider.staysOn = down and getUp == "TrikeRest"
     if not down then fall, getUp = ridden and ridden.name or "", "" end
     if rider.lost[fall .. "Fall"] then fall, getUp = "", "" end
     local state = player:getActionStateName()
@@ -635,7 +636,7 @@ local function updateRiding(player, rider, profile)
         rider.kind, rider.streak = profile.name, nil
     end
     local isHeld = profile ~= nil and not profile.worn
-    local thrown = isHeld and (isDown(player) or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
+    local thrown = isHeld and (isDown(player) and not rider.staysOn or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
     -- Somebody on the ground gets up first: ending the ride in the middle of that would throw them back onto the belly.
     local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player) and not (rider.putOn and (isUpright(player, profile) or GUN[currentAction(player).Type]))) and not rider.lost[profile.name]
     if riding ~= rider.riding then
@@ -643,7 +644,7 @@ local function updateRiding(player, rider, profile)
         setRiding(player, rider, riding)
         rider.sightAt = riding and isHeld and rider.besideIt and getTimestampMs() + ARMS_BACK_SECONDS * 1000 or nil      -- not after a swap cancelled on the way off: that never hid it
         local stepsOff = not riding and profile and currentAction(player).ipDismount
-        if riding and (isHeld and not rider.staysOn or rider.putOn) or stepsOff then      -- any other action has arms of its own and hides a held ride: no clip for that
+        if riding and (isHeld or rider.putOn) or stepsOff then      -- any other action has arms of its own and hides a held ride: no clip for that
             rider.putOn = nil
             rider.mountUntil = getTimestampMs() + (stepsOff and DISMOUNT_LIMIT_SECONDS or profile.mountSeconds) * 1000
             set(player, rider.kind .. "Transition", riding and "mount" or "dismount")
@@ -863,7 +864,7 @@ Events.OnPlayerUpdate.Add(function(player)
     updateAim(player, rider, isRiding and profile.worn and not rider.climb and profile.name:lower())
     resend(player, rider)      -- after that: it must not send ours over what the engine has just set
     updatePushing(player, rider, isRiding)
-    updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil and not isSeated(player))      -- a resting rider stays put
+    updatePushed(player, rider, isRiding and profile.name == "Trike" and not rider.mountUntil and not isSeated(player) and not isDown(player))      -- a resting rider stays put
     if not isRiding then rider.square = nil; return end
     if rider.slipUntil and (rider.pushed or getTimestampMs() > rider.slipUntil) then
         rider.slipUntil = nil

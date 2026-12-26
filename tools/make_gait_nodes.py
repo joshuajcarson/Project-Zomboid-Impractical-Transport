@@ -26,7 +26,7 @@ LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
 NOTHING = ("Bip01_DressBack",)      # a node limited to this bone leaves the pose below it as it is
 
 
-def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}, loops=True):
+def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}, loops=True, out=None):
     """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number) or ("STRNEQ", a string)}; events: (name, "Start", "End" or a share of the clip, value);
     spin: the clip turns the rider; bones: the only bones the clip moves (with all below them, or with a ! alone); blends: {the node after: another blend time into that one}; loops=False: the clip carries the rider and then stays on its last pose (a looping one starts over before its variable is cleared); twists=False: the chest does not turn towards where the character wants to go."""
     lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority}</m_ConditionPriority>"]
@@ -37,6 +37,7 @@ def write(folder, name, clip, conditions, priority, blend, once=False, spin=Fals
     if not twists: lines.append("<m_maxTorsoTwist>0.00</m_maxTorsoTwist>")
     if speed: lines.append(f"<m_SpeedScale>{speed:.2f}</m_SpeedScale>")
     lines.append(f"<m_BlendTime>{blend:.2f}</m_BlendTime>")
+    if out: lines.append(f"<m_BlendOutTime>{out:.2f}</m_BlendOutTime>")      # how long it lasts under the next one, which fades in at its own pace
     for variable, value in conditions.items():
         kind, tag, text = ("BOOL", "m_Value", str(value).lower()) if isinstance(value, bool) else (value[0], "m_Value", value[1]) if isinstance(value, tuple) else ("STRING", "m_StringValue", value)
         lines += ["<m_Conditions>", f"\t<m_Name>{variable}</m_Name>", f"\t<m_Type>{kind}</m_Type>", f"\t<{tag}>{text}</{tag}>", "</m_Conditions>"]
@@ -106,10 +107,10 @@ for name in ("Pogo", "Trike", "Uni"):
 # Sitting on the ground, the game's way to rest: on the tricycle itself, or with the ride lying beside the rider. The engine waits for SitGroundStarted.
 for name in ("Pogo", "Trike", "Uni"):
     low, active = name.lower(), {f"{name}Active": True}
-    write("sitonground", f"rest_{low}_in", f"Bob_{name}RestIn", active, RIDE, 0.20, once=True, events=[("SitGroundStarted", "End", ""), ("PlaySound", 0.6, "SurfaceSitDown")])
+    write("sitonground", f"rest_{low}_in", f"Bob_{name}RestIn", active, RIDE, 0.20, once=True, events=[("SitGroundStarted", "End", "")] + ([("PlaySound", 0.9, "SurfaceSitDown")] if name != "Trike" else []))      # on the tricycle nobody sits down
     write("sitonground-sitting", f"rest_{low}", f"Bob_{name}Rest", active, RIDE, 0.30)
     write("sitext", f"rest_{low}", f"Bob_{name}Rest", active, SPECIAL, 0.10, once=True, events=[("ExtFinishing", 0.5, "")], bones=NOTHING)      # the game's fidgets would take the hands off the grips
-    write("getup", f"rest_{low}_out", f"Bob_{name}RestOut", {"RideGetUp": f"{name}Rest"}, RIDE, 0.10, once=True)
+    write("getup", f"rest_{low}_out", f"Bob_{name}RestOut", {"RideGetUp": f"{name}Rest"}, RIDE, 0.10, once=True, out=0.40)
 # On stilts the rider clambers up as when putting them on: the game's own get-up ends on the ground, and the rider would float up from there. Without them it is the right one.
 write("getup", "clamber_stilts", "Bob_StiltsMount", {"RideGetUp": "Stilts", "StiltsActive": True}, RIDE, 0.10, once=True)
 for state in ("idle", *STATES): write(state, "climb_stilts", "Bob_StiltsClimb", {"StiltsActive": True, "StiltsTransition": "climb"}, TRANSITION, 0.20, once=True)      # from standing on the floor, after sitting
