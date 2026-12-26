@@ -50,9 +50,16 @@ commands.smokestumble = function(p, a)
     return true, "stumbled"
 end
 
--- smokesit|1 or 0: sit down on the ground, as the player's menu does, or get up again
+-- smokemap|1 or 0: open or close the world map; no argument: is the player kept from moving?
+commands.smokemap = function(p, a)
+    if a and a.a == "1" then ISWorldMap.ShowWorldMap(p:getPlayerNum()) elseif a and a.a == "0" then ISWorldMap.HideWorldMap(p:getPlayerNum()) end
+    return true, "held " .. tostring(p:isBlockMovement())
+end
+
+-- smokesit|1, 0 or then: sit down on the ground, as the player's menu does, get up again, or get up for an action as after a click on a door
 commands.smokesit = function(p, a)
-    if a and a.a == "0" then p:setVariable("forceGetUp", true) else p:reportEvent("EventSitOnGround") end
+    if a and a.a == "then" then ISTimedActionQueue.add(ISWaitWhileGettingUp:new(p))
+    elseif a and a.a == "0" then p:setVariable("forceGetUp", true) else p:reportEvent("EventSitOnGround") end
     return true, "sitting " .. tostring(a and a.a)
 end
 

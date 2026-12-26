@@ -2,6 +2,19 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## A glide onto faster ground, and up from a chair on stilts (2026-12-25, branch `claude/glide-and-stilts`, #109, #122, #123)
+- **A glide that came from dirt onto a road sped up again** (1.65 tiles instead of 0.70): the faster clip started from its beginning. A glide keeps the clip it began with; only ground that stops the wheels (sand, snow, water) changes it.
+- **After sitting on a chair, a bed or the ground, a rider on stilts clambers up.** The game's own way up ends with the feet on the floor, and from there they were at full height at once. The mount is set while they still get up, so that no picture of the tall pose comes in between; its time counts from the end of the get-up. A click on a door or a menu entry gets a seated player up through the action `ISWaitWhileGettingUp`, which must not count as busy, or it ends the climb.
+- **The way up from standing is a clip of its own,** `Bob_StiltsClimb`: a squat, hands on the floor, the poles slide out behind, then the heave of the mount. With the mount clip, which begins on the belly, the rider went from upright to flat in 0.2 s, seen by the UX director on film. Putting the stilts on is different: the game has the rider kneel for it.
+- **Sent to a chair during the climb,** the rider stood on the ground for a moment: the engine goes into the state `strafe`. A mount node there started the climb over and was then cut off (on film; the node log shows only one entry). Now walking orders wait for the climb like everything else, and a movement key does nothing while a rider gets on any ride (`holdStill`): it started the clip over too. The world map has the same block of its own, which must not be released with ours (found by the exploratory tester).
+- **versionMin is 42.21** (#55): older builds do not know the item types we use, and 42.21 is the oldest we have notes on.
+- **Left as it is:** on the last step to a chair the rider stands on the ground for about 0.4 s, then on the stilts, then sits.
+- **The game test has a world without zombies now** (the owner's idea): three ate the tester at the foot of the stairs while the area was loading, and the test said that the mod had not noticed the stairs. The RL harness keeps its own world: with none at all it cannot spawn its zombies (its journal, 2026-10-28).
+- **No live check for the second shove** (#122): positions come too seldom. `check_repo.py` fails if a glide's node loops.
+
+## The held rides are listed as Sports (2026-12-25, branch `claude/sports-label`)
+The owner saw the tricycle listed as "Weapon" in the inventory: without a `DisplayCategory` the game shows the item's type, and the held rides are weapon items so that they can be held in both hands. They chose the game's own category "Sports" over a new "Transport". Skates and stilts stay Clothing.
+
 ## Small faults in the sounds (2026-12-25, branch `claude/sound-bugs`, #117)
 - **A skater who ran glided on only as far as after a walk** (0.30 tiles, now 0.70). The game forgets the run in the same tick in which the keys go up, so only the test bot, whose run flag stays, ever got the long glide. The mod remembers a run for 0.3 s. The chance to fall while stopping is as it was, so for a person it is still the walk's: raising it is a question of taste, not a fix.
 - **A second shove after every glide,** found by the UX director on film: the clip looped, and started over in the moment before the game had left it (speed 0.1, then 0.8 tiles a second again). `loops=False` in `make_gait_nodes.py` lets it stay on its last pose. The log's "coast distance" is written before that moment, so it never showed it.

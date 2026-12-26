@@ -1,5 +1,5 @@
 """The stilts' clips: Bob_StiltsWalk{,Run}{,T1,T2}, Bob_StiltsIdle, Bob_StiltsOverStart and Bob_StiltsOver (striding over a low fence), Bob_StiltsMount and
-Bob_StiltsDismount (between lying on the belly and standing).
+Bob_StiltsDismount (between lying on the belly and standing) and Bob_StiltsClimb (up from standing on the floor, after the game's way up from a seat).
   blender -b -P tools/blender/stilts_gait.py        (then look at them: tools/blender/pose_preview.py)
 Stiff straight legs, high slow steps, arms out like a tightrope walker and a wobbling sway."""
 import math, pathlib, sys
@@ -94,6 +94,8 @@ STAND = (rig.pelvis.y, rig.pelvis.z + RAISE - CROUCH, 3, 0.0, 0.0, 0.11 * METRE,
 FLAT = (0.00, 0.06, 88, -0.84, 0.18, 0.12, 1, 0.30, 0)
 PLANK = (0.00, 0.24, 80, -0.80, 0.06, 0.14, 1, 0.28, 0)
 BRIDGE = (-0.06, 0.47, 152, -0.66, 0.045, 0.17, 1, 0.12, 0)
+FLOOR = (rig.pelvis.y, rig.pelvis.z - CROUCH, 3, 0.0, -RAISE, 0.11 * METRE, 0, 0.2, 0)      # as the game leaves them, with the poles in the floor
+FOLD = (-0.08, 0.50, 140, -0.35, 0.045, 0.15, 1, 0.14, 0)
 RISE = (-0.02, 0.72, 70, -0.32, 0.03, 0.15, 0, 0.16, 0.6)
 
 
@@ -107,4 +109,5 @@ def moves(keys):
 
 sway = lambda pitch, flail: (*STAND[:2], pitch, *STAND[3:8], flail)
 write_clip("Bob_StiltsMount", moves([(0, FLAT), (10, FLAT), (24, PLANK), (30, PLANK), (48, BRIDGE), (56, BRIDGE), (68, RISE), (78, sway(-14, 1)), (88, sway(12, 0.8)), (96, STAND)]) | {102: pose(0.0, stride=0.0, roll=0.5)}, 102, 0)
+write_clip("Bob_StiltsClimb", moves([(0, FLOOR), (4, FLOOR), (20, FOLD), (24, FOLD), (36, BRIDGE), (42, BRIDGE), (54, RISE), (64, sway(-14, 1)), (74, sway(12, 0.8)), (82, STAND)]) | {88: pose(0.0, stride=0.0, roll=0.5)}, 88, 0)
 write_clip("Bob_StiltsDismount", {0: pose(0.0, stride=0.0, roll=0.5)} | moves([(5, STAND), (13, sway(-9, 0.6)), (26, RISE), (36, BRIDGE), (42, BRIDGE), (54, PLANK), (62, FLAT), (66, FLAT)]), 66, 0)

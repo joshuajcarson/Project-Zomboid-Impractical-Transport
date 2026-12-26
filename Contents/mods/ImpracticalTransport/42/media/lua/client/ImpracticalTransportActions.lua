@@ -56,10 +56,10 @@ function ISWearClothing:start()
 end
 
 -- Whatever is ordered on the way up on the stilts waits until the rider stands, and is no reason to step off before (ipWaits). Here, because nearly
--- every action has a waitToStart of its own. Walking there does not wait.
+-- every action has a waitToStart of its own. Walking waits too: another state of the engine would start the climb over. Only waiting to be up from a seat does not.
 local vanillaBegin = ISBaseTimedAction.begin
 function ISBaseTimedAction:begin()
-    if ImpracticalTransport.isClimbingUp(self.character) and not ImpracticalTransport.WALKING[self.Type] then
+    if ImpracticalTransport.isClimbingUp(self.character) and self.Type ~= "ISWaitWhileGettingUp" then
         self.ipWaits = true
         local vanillaWait = self.waitToStart
         self.waitToStart = function(action)

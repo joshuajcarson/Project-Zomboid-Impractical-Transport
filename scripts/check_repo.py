@@ -38,6 +38,7 @@ clips = {f.stem for f in (MEDIA / "anims_X").rglob("*.X")} | VANILLA_CLIPS
 for f in (MEDIA / "anims_X").rglob("*.X"):
     f.read_text(encoding="latin-1").startswith("xof 0303txt") or bad(f"{f.relative_to(ROOT)}: not a text DirectX file")
 for f in (MEDIA / "AnimSets").rglob("*.xml"):
+    if f.name.startswith("coast_") and "<m_Looped>false</m_Looped>" not in f.read_text(encoding="utf-8"): bad(f"{f.relative_to(ROOT)}: a glide that loops ends in a second shove")
     m = re.search(r"<m_AnimName>([^<]+)</m_AnimName>", f.read_text(encoding="utf-8"))
     if m and m.group(1) not in clips: bad(f"{f.relative_to(ROOT)}: clip {m.group(1)} is not in anims_X/Bob")
 
@@ -48,6 +49,9 @@ for f in (ROOT / name for name in subprocess.run(["git", "ls-files"], cwd=ROOT, 
 for f in (MEDIA / "scripts").glob("*.txt"):
     for icon in re.findall(r"^\s*Icon\s*=\s*(\w+)", f.read_text(encoding="utf-8"), re.M):
         (MEDIA / "textures" / f"Item_{icon}.png").exists() or bad(f"{f.name}: Icon {icon} has no textures/Item_{icon}.png")
+
+for name, body in re.findall(r"^\s*item\s+(\w+)\s*\{(.*?)\}", (MEDIA / "scripts/ImpracticalTransport_items.txt").read_text(encoding="utf-8"), re.M | re.S):
+    "DisplayCategory" in body or bad(f"item {name} has no DisplayCategory: the inventory calls a held ride a weapon")
 
 # Loot: every list the loot file uses is in our verified names file, every item is one of ours.
 loot = (MEDIA / "lua/server/ImpracticalTransportLoot.lua").read_text(encoding="utf-8")

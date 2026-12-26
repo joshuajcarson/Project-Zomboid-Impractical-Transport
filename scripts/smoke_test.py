@@ -37,6 +37,19 @@ def extra_mods():
     folders = [pathlib.Path(f) for f in os.environ.get("PZ_EXTRA_MODS", "").split(";") if f]
     return {re.search(r"(?m)^id=(\S+)", max(f.glob("42*/mod.info")).read_text(encoding="utf-8"))[1]: f for f in folders}
 
+WORLD = "impractical"      # a world of our own on the RL harness's server, without any zombies: they ate two testers. The harness's own world needs its zombies
+
+def write_world():
+    """Our world's settings: the harness's, with our mods, real time (so noon stays noon for the whole run) and nobody but the players."""
+    folder = RL / ".pzdata/Server"
+    ini = re.sub(r"(?m)^Mods=.*$", f"Mods={';'.join(['RLBridge', MOD_ID, *extra_mods()])}", (folder / "rl.ini").read_text(encoding="utf-8"))
+    (folder / f"{WORLD}.ini").write_text(ini, encoding="utf-8")
+    sandbox = (folder / "rl_SandboxVars.lua").read_text(encoding="utf-8")
+    for name, value in {"DayLength": "27", "Zombies": "6", "PopulationMultiplier": "0.0", "PopulationStartMultiplier": "0.0", "PopulationPeakMultiplier": "0.0"}.items():
+        sandbox, found = re.subn(rf"(?m)^(\s*{name} = )[\d.]+", rf"\g<1>{value}", sandbox)
+        found == 1 or fail(f"the harness's sandbox settings have {found} lines for {name}")
+    (folder / f"{WORLD}_SandboxVars.lua").write_text(sandbox, encoding="utf-8")
+
 def stage_server():
     rc = subprocess.run([sys.executable, str(RL / "scripts" / "track_game_version.py")], cwd=RL).returncode
     rc and print("WARN game classes the RL harness depends on changed (see its docs/version-notes.md); results may be unreliable")
@@ -46,25 +59,19 @@ def stage_server():
             shutil.rmtree(dst / mod_id, ignore_errors=True); shutil.copytree(folder, dst / mod_id)
     from pzrl.launcher import kill_stale, _ps, LOGS
     kill_stale(); pc.start_watch()
-    (RL / ".pzdata/Saves/Multiplayer/rl/map/1000/1439.bin").unlink(missing_ok=True)      # the daycare's chunk is made anew: check_placed must not see what an earlier run left or took there
-    subprocess.run(["powershell", "-NoProfile", "-File", str(RL / "scripts" / "install-mods.ps1"), "-Enable", "RLBridge"], check=True)
-    # install-mods.ps1 gets one string from -File, so it cannot take two mods: write the list (';'-separated) ourselves.
-    ini = RL / ".pzdata" / "Server" / "rl.ini"
-    ini.write_text(re.sub(r"(?m)^Mods=.*$", f"Mods={';'.join(['RLBridge', MOD_ID, *extra_mods()])}", ini.read_text(encoding="utf-8")), encoding="utf-8")
+    (RL / f".pzdata/Saves/Multiplayer/{WORLD}/map/1000/1439.bin").unlink(missing_ok=True)      # the daycare's chunk is made anew: check_placed must not see what an earlier run left or took there
+    subprocess.run(["powershell", "-NoProfile", "-File", str(RL / "scripts" / "install-mods.ps1"), "-ServerName", WORLD], check=True)      # only copies the harness's own mod
+    write_world()      # after it: with no list it empties ours
     LOGS.mkdir(exist_ok=True)
     log = LOGS / f"smoke-server-{time.strftime('%Y%m%d-%H%M%S')}.log"
-    sandbox = RL / ".pzdata" / "Server" / "rl_SandboxVars.lua"      # DayLength 27 = real time, so noon stays noon for the whole run
-    original = sandbox.read_text(encoding="utf-8")
-    sandbox.write_text(re.sub(r"(?m)^(\s*DayLength = )\d+", r"\g<1>27", original), encoding="utf-8")
-    _ps(["-File", str(RL / "scripts" / "start-server.ps1"), "-JavaAgent", str(RL / "agent" / "rl-agent.jar"),
+    _ps(["-File", str(RL / "scripts" / "start-server.ps1"), "-ServerName", WORLD, "-JavaAgent", str(RL / "agent" / "rl-agent.jar"),
          "-ChannelPort", "17600", "-Dev"], stdout=open(log, "wb"), stderr=subprocess.STDOUT)
     deadline = time.time() + 900
-    while time.time() < deadline:      # the RL repo's own runs want their usual day length back as soon as the server has read the file
+    while time.time() < deadline:
         text = log.read_bytes().replace(b"\x00", b"").decode("utf-8", "replace")
         if "*** SERVER STARTED" in text: break
         time.sleep(5)
-    else: sandbox.write_text(original, encoding="utf-8"); fail(f"server did not start, see {log}")
-    sandbox.write_text(original, encoding="utf-8")
+    else: fail(f"server did not start, see {log}")
     bad = [l for l in text.splitlines() if MOD_ID.lower() in l.lower() and ERR.search(l)] or \
           [l for l in text.splitlines() if re.search("|".join(ITEMS), l) and ERR.search(l)]
     re.search(r"required mod .* not found", text) and fail(f"server could not find a mod in its list, see {log}")
@@ -230,6 +237,10 @@ def check_skates(walking):
         game.server("heal", game.USER); time.sleep(2)
         game.bot("smokenode", 900); start = len(game.log()); game.walk(-12); time.sleep(4); game.stop(); time.sleep(1)
         expect_log(start, "coast_skates_run/Bob_SkateCoastRun", "the skates do not glide on after stopping")      # the engine calls a bot's walk a run
+        game.bot("smokeground", "neutral"); start = len(game.log()); game.walk(12); time.sleep(4); game.bot("stop"); time.sleep(0.5); game.bot("smokeground", "road_"); time.sleep(2)
+        glides = [float(d) for d in re.findall(r"coast distance (\S+) tiles", game.log()[start:])]
+        "coast distance" not in game.log()[start:].split("forced to road_")[0] or fail("the test changed the ground only after the glide")
+        glides and glides[-1] < 1 or fail(f"a glide that comes from slow onto fast ground speeds up again: {glides} tiles")
         game.bot("smokeground", "sand"); stuck = len(game.log()); ride_speed("RollerSkates", walking, 0.3); game.bot("smokeground", "off")
         expect_log(stuck, "clip=Bob_SkateGlideS", "the skater does not struggle on sand")
         game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(6)      # parked cars block the walk
@@ -274,18 +285,27 @@ def check_one_ride():
         game.put_away(second); game.take(first); game.take(second)
     game.nothing_left()
 
+def climb_ms(log, clip="mount_stilts"):
+    """How long each climb onto the stilts in this piece of the client log lasted."""
+    times = [(node, int(t)) for t, node in re.findall(r"NODE \d+ t=(\d+) (\S+?)/", log)]
+    return [after - t for (node, t), (_, after) in zip(times, times[1:]) if node == clip]
+
 def check_stilts(walking):
     """Up from the ground, walk, and down again to the ground, the way a player puts them on and takes them off."""
     game.bot("smokenode", 12000); start = len(game.log())
     with game.riding("Stilts"):
         expect_log(start, "mount_stilts/Bob_StiltsMount", "nobody clambered up on the stilts")
         game.put_away("Stilts"); start = len(game.log()); game.bot("smokewear", "Stilts"); time.sleep(3); game.bot("smokebusy", 1); time.sleep(6); climb = game.log()[start:]
-        times = [(node, int(t)) for t, node in re.findall(r"NODE \d+ t=(\d+) (\S+?)/", climb)]; up = [after - t for (node, t), (_, after) in zip(times, times[1:]) if node == "mount_stilts"]
+        up = climb_ms(climb)
         "SMOKEBUSY done" in climb and up and max(up) > 2500 or fail(f"something ordered on the way up on the stilts does not wait for it, the rider jumps to full height: {up} ms")
         game.put_away("Stilts"); game.chat(f'/additem "{game.USER}" Base.Hammer'); time.sleep(2); start = len(game.log()); game.bot("smokewear", "Stilts"); game.bot("smokeequipaction", "Hammer"); time.sleep(9); climb = game.log()[start:]
         "+EquipItem" not in climb[climb.find("mount_stilts/"):].split("idle_stilts/")[0] or fail("something queued behind putting the stilts on runs during the climb: the rider jumps to full height")
         "mount_stilts/" in climb or fail("something queued behind putting the stilts on: nobody clambered up")
         game.bot("smokeunequipaction"); time.sleep(3); game.chat("/removeitem Base.Hammer 0"); time.sleep(1)
+        for order in (0, "then"):
+            game.bot("smokesit", 1); time.sleep(4); start = len(game.log()); game.bot("smokesit", order); game.bot("smokebusy", 1); time.sleep(9); climb = game.log()[start:]
+            "climb_stilts/" in climb and "idle_stilts/" not in climb.split("climb_stilts/")[0] or fail(f"after sitting on the ground on stilts nobody clambers up ({order}): the rider jumps to full height")
+            up = climb_ms(climb, "climb_stilts"); "SMOKEBUSY done" in climb and up and max(up) > 2500 or fail(f"something ordered while getting up from the ground on stilts does not wait for the climb ({order}): {up} ms")
         ride_speed("Stilts", walking, 0.7)
         time.sleep(1); game.bot("smokemask") == "stilts" or fail("the legs are not held up before the aim: the rider dips when it starts")
         game.bot("smokeface", 0, 5); time.sleep(2); game.bot("smokeface", 0, -5); time.sleep(0.2); turned = game.bot("smokewhere"); time.sleep(2)
@@ -435,6 +455,13 @@ def check_sprint_keys():
             game.teleport("dirt_field")
     print(f"real keys: run {speeds['Run']:.2f}, sprint {speeds['Sprint']:.2f} tiles/s")
     speeds["Sprint"] > speeds["Run"] * 1.1 or fail("holding the sprint key is not clearly faster than run")
+    with game.riding("Stilts"):
+        game.bot("smokesit", 1); time.sleep(4); game.bot("smokesit", "then"); time.sleep(3)
+        with game.keys(game.W): time.sleep(0.5); climbs = game.bot("smokewhere"); time.sleep(3)
+        "state=idle" in climbs and "Node: climb_stilts" in climbs or fail(f"a movement key during the climb onto the stilts starts it over: {climbs}")
+        game.bot("smokesit", 1); time.sleep(4); game.bot("smokesit", "then"); time.sleep(3); game.bot("smokemap", 1); time.sleep(4); behind = game.bot("smokemap"); game.bot("smokemap", 0); time.sleep(1); after = game.bot("smokemap")
+        (behind, after) == ("held true", "held false") or fail(f"the end of the climb onto the stilts lets the keys move a player behind the open map, or they stay held: {behind}, then {after}")
+    game.teleport("dirt_field")
     with game.riding("RollerSkates"):
         for keys, glide in (((game.W,), "walk"), ((game.RUN, game.W), "run"), ((game.SPRINT, game.W), "run")):
             shoot.raise_window(); start = len(game.log())
