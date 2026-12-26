@@ -2,8 +2,15 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## A sound for every kind of floor (2026-12-26, branch `claude/floor-sounds`, #129)
+The owner heard a mild and a strong version: "They didn't sound the same, but they were close enough to me that I am fine with either". So the strong one, which has the better chance to be noticed in the game.
+- **Four kinds:** the street keeps the sound it had; a smooth floor indoors adds a room's echo; soft ground (sand, dirt, grass, snow, water) is dull and softer; carpet is nearly silent. They are made from the street's recordings (`tools/make_floor_sounds.py`), so nothing new needs a credit.
+- **Which floor** is the `sound` of its `SURFACES` entry. Floors without an entry are mostly the wood and tiles of a house; outdoors they sound like the street, since a porch has no walls to echo.
+- **Carpet is slower now** (0.75, under every `tier1`), so the slower clips play: about 40 % slower than on wood, measured on all five. Checked on a real carpet in a Rosewood house too (7915,11462, nine squares long).
+- **`compare_sounds.py`** measures the floors too.
+
 ## Looser riders, sneaking, and a rest on the tricycle (2026-12-26, branch `claude/looser-riders`, #128 #131 #132 #137 #141)
-The second round after the owner's playtest: what needed new clips. The sounds per floor (#129) wait for the owner's ear.
+The second round after the owner's playtest: what needed new clips. The sounds per floor (#129) came after it.
 - **The tricycle rider's upper body was a board** (#132). The back now leans against the hips over the leg that pushes (`rig.loosen`), and the hips slide along. The first try could not be seen at the size the game draws: it took 1.7 times as much.
 - **Sneaking** (#137) hunches the rider by the same 32 degrees on all five rides, at the same speed and loudness. The variable `sneaking` is the engine's own and reaches other players by itself.
 - **Aiming on skates** (#128): small rolling steps, through the same layer as on stilts (`updateAim`). No fall without a visible cause while aiming; the one after a swing stays.

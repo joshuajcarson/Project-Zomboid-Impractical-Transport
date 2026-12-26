@@ -90,8 +90,8 @@ class Mixer:
 
 
 def clips(sound):
-    """[(file, volume)] of one of our sounds, from the sound script."""
-    block = re.search(rf"sound ImpracticalTransport{sound}\s*\{{(.*?)\n    \}}", (MEDIA / "scripts/ImpracticalTransport_sounds.txt").read_text(encoding="utf-8"), re.S)[1]
+    """[(file, volume)] of one of our sounds, from the sound scripts."""
+    block = re.search(rf"sound ImpracticalTransport{sound}\s*\{{(.*?)\n    \}}", "".join(p.read_text(encoding="utf-8") for p in MEDIA.glob("scripts/*_sounds.txt")), re.S)[1]
     return [(MEDIA.parent / file, float(volume)) for file, volume in re.findall(r"file = (\S+?),.*?volume = ([\d.]+)", block)]
 
 
@@ -153,6 +153,9 @@ def main(rides):
     for ride, pace in [(ride, pace) for ride in rides for pace in ("walk", "run")]:
         node, sound = RIDES[ride]; files = clips(sound); folder = "movement" if pace == "walk" else pace
         take(f"OURS {ride}, {pace}", a_minute(MEDIA / f"AnimSets/player/{folder}/{pace}_{node}.xml", "RideStep=true"), [lambda f=files[n % len(files)]: mixer.play_file(*f, 2) for n in range(HITS)])
+    for ride, floor in [(ride, floor) for ride in rides for floor in ("Smooth", "Soft", "Carpet")]:
+        node, sound = RIDES[ride]
+        take(f"OURS {ride}, {floor}", a_minute(MEDIA / f"AnimSets/player/movement/walk_{node}.xml", "RideStep=true"), [lambda f=f: mixer.play_file(*f, 2) for f in clips(sound + floor)])
     if "Tricycle" in rides: take("OURS horn", "now and then", [lambda: mixer.play_file(*clips("TrikeHorn")[0], 2)])
     for name, (event, values, rate) in VANILLA.items():
         if isinstance(rate, str) and "/" in rate: rate = a_minute(GAME / f"media/AnimSets/player/{rate}.xml", "<m_EventName>Footstep")

@@ -14,6 +14,12 @@ local COAST_VOLUME = 0.6        -- the wheels of a gliding skater slow down
 
 local heard = {}                -- per player: horn = the last TrikeHorn value, step = when the last step was, due = part of a step sound still owed (the frequency option)
 
+-- The ending of a step sound's name on the floor under the player; the plain name is the street's.
+function ImpracticalTransport.stepFloor(player)
+    local square, kind = player:getCurrentSquare(), ImpracticalTransport.groundOf(player).sound or ""
+    return kind == "Smooth" and square and square:isOutside() and "" or kind      -- a porch has no walls to echo
+end
+
 local function play(player, sound, share)
     local volume = share * ImpracticalTransport.option("volume") * getCore():getOptionSoundVolume() / 10      -- the game's own slider does not reach sounds that are files
     if volume <= 0 then return end
@@ -36,7 +42,7 @@ local function listenTo(player, me)
     for name, sound in pairs(STEP_SOUND) do
         if player:getVariableBoolean(name .. "Active") then
             ears.due = ears.due + HEARD * ImpracticalTransport.option("frequency") * ZombRandFloat(0.5, 1.5)      -- uneven, or it would always be the same foot
-            if ears.due >= 1 then ears.due = ears.due - 1; play(player, sound, (player:getVariableBoolean("SkatesCoast") and COAST_VOLUME or 1) * ZombRandFloat(0.7, 1)) end
+            if ears.due >= 1 then ears.due = ears.due - 1; play(player, sound .. ImpracticalTransport.stepFloor(player), (player:getVariableBoolean("SkatesCoast") and COAST_VOLUME or 1) * ZombRandFloat(0.7, 1)) end
         end
     end
 end

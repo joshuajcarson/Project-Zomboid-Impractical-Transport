@@ -81,6 +81,7 @@ The harness has no sound. The owner has heard the sounds in files, not in the ga
 | R40 | Skates | Aim, step about, swing | Small rolling steps; a fall only after a swing | |
 | R41 | Pogo, tricycle, unicycle | Sit down on the ground, wait, then walk off | Slumped over the handlebar; the other two lie beside you and are picked up again. Tell me if getting up is too slow with zombies near (about 1 s, then getting on) | |
 | R42 | Pogo, tricycle, unicycle, with sound | Sit down on the ground | The sound of sitting down fits what you see; none on the tricycle | |
+| R43 | All, with sound | Ride from the street into a house, over a carpet, out on grass | An echo indoors, nearly nothing on carpet, dull on grass; clearly slower on carpet | |
 
 ## Round 3 (2026-12-21): new models and the fixes after them, seen in game by the harness only
 | # | Item | What to check | Pass looks like | Result |
