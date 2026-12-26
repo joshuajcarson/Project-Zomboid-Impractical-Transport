@@ -109,6 +109,7 @@ for name in ("Pogo", "Trike", "Uni"):
     low, active = name.lower(), {f"{name}Active": True}
     write("sitonground", f"rest_{low}_in", f"Bob_{name}RestIn", active, RIDE, 0.20, once=True, events=[("SitGroundStarted", "End", "")] + ([("PlaySound", 0.9, "SurfaceSitDown")] if name != "Trike" else []))      # on the tricycle nobody sits down
     write("sitonground-sitting", f"rest_{low}", f"Bob_{name}Rest", active, RIDE, 0.30)
+    write("actions", f"rest_{low}", "Bob_IdleLooting_Mid", active | {"sitonground": True}, SNEAK, 0.20, bones=LEFT_ARM, speed=0.8)      # whatever they do there, reading and eating aside
     write("sitext", f"rest_{low}", f"Bob_{name}Rest", active, SPECIAL, 0.10, once=True, events=[("ExtFinishing", 0.5, "")], bones=NOTHING)      # the game's fidgets would take the hands off the grips
     write("getup", f"rest_{low}_out", f"Bob_{name}RestOut", {"RideGetUp": f"{name}Rest"}, RIDE, 0.10, once=True, out=0.40)
 # On stilts the rider clambers up as when putting them on: the game's own get-up ends on the ground, and the rider would float up from there. Without them it is the right one.

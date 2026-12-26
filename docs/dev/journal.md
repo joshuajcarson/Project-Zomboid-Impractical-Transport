@@ -2,6 +2,11 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. Newest sections are not guaranteed to be on top.
 
+## Three small faults (2026-12-26, branch `claude/small-faults`, #145 #146 #149)
+- **Doing something while resting** (#146) took the ride away for that long: for the mod the rider was busy beside it. Now the ride stays, and the left arm does the work (`actions/rest_*.xml`, the clip the game uses for rummaging). An action that shows a tool in the hands still takes the ride away, since the hands hold only one thing. Putting the ride away from the seat drops the rider to the ground when it is gone, not before.
+- **"N seconds without falling!" after a rest** (#145): only a real fall tells it. A fall never begins in the engine's `getup` state, a seat ends in it.
+- **Two squeaks when the ground changes** (#149): steps nearer than 450 ms are one clip fading into the next, except on skates and the unicycle, whose own steps come faster.
+
 ## A sound for every kind of floor (2026-12-26, branch `claude/floor-sounds`, #129)
 The owner heard a mild and a strong version: "They didn't sound the same, but they were close enough to me that I am fine with either". So the strong one, which has the better chance to be noticed in the game.
 - **Four kinds:** the street keeps the sound it had; a smooth floor indoors adds a room's echo; soft ground (sand, dirt, grass, snow, water) is dull and softer; carpet is nearly silent. They are made from the street's recordings (`tools/make_floor_sounds.py`), so nothing new needs a credit.

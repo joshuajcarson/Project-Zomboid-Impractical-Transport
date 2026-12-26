@@ -138,9 +138,10 @@ def check_held(item, name, walking):
     expect_log(start, f"fall_{low}/Bob_{name}Fall", f"the {item} fall clip never played")
     expect_log(start, f"getup_{low}/Bob_{name}GetUp", f"the {item} get-up clip never played, so the ride sinks into the floor")
     expect_log(start, mount, f"the rider did not mount the {item} again after a fall")
-    start = len(game.log()); game.bot("smokesit", 1); time.sleep(4); sat = game.bot("smokewhere"); game.bot("smokesit", 0); time.sleep(5)
+    start = len(game.log()); game.bot("smokesit", 1); time.sleep(4); sat = game.bot("smokewhere"); game.bot("smokefiddle", 2); time.sleep(3); game.bot("smokesit", 0); time.sleep(5)
     "state=sitonground" in sat or fail(f"the test could not make the rider sit down: {sat}")
     rested = game.log()[start:]; f"getup_{low}/" in rested and fail(f"getting up from sitting plays the {item}'s get-up after a fall")
+    re.search(r" sit_(action|loop)", rested) and fail(f"doing something while resting takes the rider off the {item} for a moment")
     all(f"{node}/" in rested for node in (f"rest_{low}_in", f"rest_{low}", f"rest_{low}_out")) or fail(f"sitting down on the ground, the {item} hangs in the hands instead of being rested on or laid down")
     (f"mount_{low}/" in rested) == (name != "Trike") or fail(f"after a rest the rider {'gets on the tricycle they already sit on' if name == 'Trike' else f'does not get on the {item} again'}")
     start = len(game.log()); game.put_away(item)      # like a player: a real unequip action has to finish while the transport's nodes are active
@@ -165,7 +166,10 @@ def check_streak():
     abs(seconds - lasted) <= 2.5 or fail("the time without falling is wrong")
     best.isdigit() and int(best) >= seconds or fail("the best time was not remembered")
     str(max(int(best), again)) in kept or fail("the server does not know the best time, so it would be lost on leaving")
-    game.give("PogoStick"); game.ride("PogoStick"); game.walk(14); time.sleep(13); game.stop(); game.put_away("PogoStick"); game.take("PogoStick")
+    game.give("PogoStick"); game.ride("PogoStick"); game.walk(14); time.sleep(13); game.stop()
+    start = len(game.log()); game.bot("smokesit", 1); time.sleep(4); game.bot("smokesit", 0); time.sleep(5)
+    "ImpracticalTransport streak" in game.log()[start:] and fail("standing up after a rest told the time without falling, as if it were a fall")
+    game.put_away("PogoStick"); game.take("PogoStick")
     start = len(game.log()); game.bot("smokefall"); time.sleep(6)
     "ImpracticalTransport streak" in game.log()[start:] and fail("a fall on foot told the time of an earlier ride")
 
@@ -213,12 +217,13 @@ def check_sounds():
     for _ in range(3):
         steps = heard("RollerSkates", 3); any(coast for _, coast in steps) or fail("the skates are silent while they glide")
         len(steps) > 1 and min(b - a for (a, _), (b, _) in zip(steps, steps[1:])) >= 190 or fail("two steps of the skates sound on top of each other")
-    with game.riding("Stilts"):
-        game.walk(16); time.sleep(2); start = len(game.log())
-        for ground in ("sand", "road_") * 4: game.bot("smokeground", ground); time.sleep(1.8)
-        game.bot("smokeground", "off"); game.stop(); taps = [int(ms) for ms in re.findall(r"HEAR (\d+)", game.log()[start:])]
-    gaps = [b - a for a, b in zip(taps, taps[1:])]; print(f"stilts, on changing ground: {len(taps)} taps, {min(gaps, default=0)} to {max(gaps, default=0)} ms apart")
-    len(taps) > 10 and min(gaps) >= 440 or fail("a stilt taps twice when the ground changes")
+    for item in ("Stilts", "Tricycle"):
+        with game.riding(item):
+            game.walk(16); time.sleep(2); start = len(game.log())
+            for ground in ("sand", "road_") * 4: game.bot("smokeground", ground); time.sleep(1.8)
+            game.bot("smokeground", "off"); game.stop(); taps = [int(ms) for ms in re.findall(r"HEAR (\d+)", game.log()[start:])]
+        gaps = [b - a for a, b in zip(taps, taps[1:])]; print(f"{item}, on changing ground: {len(taps)} steps, {min(gaps, default=0)} to {max(gaps, default=0)} ms apart")
+        len(taps) > 10 and min(gaps) >= 440 or fail(f"the {item} sounds twice when the ground changes")
     with game.riding("Tricycle"):      # neutral is a house's floor, but outdoors nothing echoes
         for ground, floor in (("sand", "Soft"), ("floor_carpet", "Carpet"), ("floors_interior_carpet", "Carpet"), ("road_", ""), ("neutral", "")):
             game.bot("smokeground", ground); game.walk(5); time.sleep(1); start = len(game.log()); time.sleep(4); floors = set(re.findall(r"PLAYED (\w*)", game.log()[start:])); game.stop()

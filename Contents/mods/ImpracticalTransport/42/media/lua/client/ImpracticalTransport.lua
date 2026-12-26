@@ -212,10 +212,16 @@ local function isUpright(player, profile)
         and not BENDS[player:getVariableString("WearClothingLocation")]
         and not (player:getVariableString("PerformingAction") == "Loot" and BENDS[player:getVariableString("LootPosition")])      -- many of the game's actions leave that one behind
 end
+-- Sitting on the ground, on the tricycle or with the ride beside them.
+function ImpracticalTransport.isResting(player)
+    local profile = ImpracticalTransport.getRide(player)
+    return profile ~= nil and not profile.worn and player:isSitOnGround()
+end
 local function isBusy(player)
     local action, profile = currentAction(player), ImpracticalTransport.getProfile(player)
     return action.Type ~= nil and not WALKING[action.Type] and not MEANWHILE[action.Type] and not action.ipRefused and not action.ipWaits
         and not (GUN[action.Type] and profile and profile.worn) and not isUpright(player, profile)
+        and not (ImpracticalTransport.isResting(player) and not action.ipHandsSet)      -- the left hand does it from the seat; with a tool in the hands the ride has to go
 end
 local function isDistracted(player) return MEANWHILE[currentAction(player).Type] == true end
 
@@ -526,7 +532,7 @@ end
 -- Tells a fallen rider how long they had kept going, and whether that is their best on this ride (kept with the character).
 local STREAK_SECONDS = 10      -- shorter ones are not worth mentioning
 local function updateStreak(player, rider)
-    if not rider.streak or not isDown(player) then return end
+    if not rider.streak or not isDown(player) or player:getActionStateName() == "getup" then return end      -- a fall begins in another state; this one also follows a seat
     local seconds = math.floor(rider.streak)
     rider.streak = nil
     if seconds < STREAK_SECONDS then return end

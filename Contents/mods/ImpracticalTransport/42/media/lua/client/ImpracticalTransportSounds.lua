@@ -7,8 +7,9 @@ local HEARING = 60              -- tiles; farther riders are silent, except for 
 local HORN_NOISE = 150          -- tiles in which zombies hear it, the same as a car's horn
 local HORN_SECONDS = 0.7
 
--- ms; nearer steps are one clip fading into the next: the last push of the skates and the first roll, or a stilt walker whose pace changes with the ground (they run at 500)
-local STEP_GAP, STILTS_GAP = 200, 450
+-- ms; nearer steps are one clip fading into the next, when the pace changes with the ground or a skater begins to roll
+local STEP_GAP, SHORT_GAP = 450, 200
+local QUICK = { "Skates", "Uni" }      -- their own steps come nearer than STEP_GAP
 local HEARD = 0.5                -- the share of the steps that sound, so that the joke lasts
 local COAST_VOLUME = 0.6        -- the wheels of a gliding skater slow down
 
@@ -28,6 +29,13 @@ local function play(player, sound, share)
     if volume < 1 then emitter:setVolume(handle, volume) end
 end
 
+local function gapOf(player)
+    for _, name in ipairs(QUICK) do
+        if player:getVariableBoolean(name .. "Active") then return SHORT_GAP end
+    end
+    return STEP_GAP
+end
+
 local function listenTo(player, me)
     local key = player:getUsername() .. player:getPlayerNum()
     local ears = heard[key]
@@ -36,7 +44,7 @@ local function listenTo(player, me)
     if horn ~= ears.horn then ears.horn = horn; play(player, "TrikeHorn", 1) end
     if not player:getVariableBoolean("RideStep") then return end
     player:setVariable("RideStep", false)
-    if getTimestampMs() - ears.step < (player:getVariableBoolean("StiltsActive") and STILTS_GAP or STEP_GAP) then return end
+    if getTimestampMs() - ears.step < gapOf(player) then return end
     ears.step = getTimestampMs()
     if math.abs(player:getX() - me:getX()) > HEARING or math.abs(player:getY() - me:getY()) > HEARING then return end
     for name, sound in pairs(STEP_SOUND) do
