@@ -13,6 +13,7 @@ MEDIA = ps.MEDIA
 XFILE = MEDIA / "models_X/ImpracticalTransport/Tricycle.X"
 TEXTURE = MEDIA / "textures/ImpracticalTransport/Tricycle_texture.png"
 ICON = MEDIA / "textures/Item_Tricycle.png"
+VIEW = (0, 0.06, 0.345), (1.8, 1.5, 1.0), 0, 0.95      # the icon: where to look, from where, roll, width
 
 # key points the ride clip and the attachment depend on (metres, model frame)
 HUB = (0.0, 0.40, 0.20)             # front wheel hub: the feet go round it
@@ -63,7 +64,7 @@ def build():
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build(); mk.bake(obj, TEXTURE); ps.export_x(obj, XFILE, texture=TEXTURE)
-    mk.icon(obj, ICON, (0, 0.06, 0.345), (1.8, 1.5, 1.0), scale=0.95)
+    mk.icon(obj, ICON, *VIEW)
 
 
 if __name__ == "__main__":

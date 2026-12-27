@@ -30,3 +30,6 @@ Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_floor_s
 # hand-written sound script and the stilts icon (tools/blender/stilts_model.py)
 Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_sounds.txt
 Contents/mods/ImpracticalTransport/42/media/textures/Item_Stilts.png
+
+# tools/blender/colours.py: the icons of looks B, C and D
+Contents/mods/ImpracticalTransport/42/media/textures/Item_*_[BCD].png

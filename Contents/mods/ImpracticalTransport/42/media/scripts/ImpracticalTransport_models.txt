@@ -15,11 +15,89 @@ module Base
         }
     }
 
+    model PogoStick_3d_B
+    {
+        mesh = ImpracticalTransport/PogoStick,
+        texture = ImpracticalTransport/PogoStick_B_texture,
+        scale = 1,
+
+        attachment Bip01_Prop1
+        {
+            rotate = 90.0000 0.0000 -16.8000,
+            offset = -0.0989 0.1000 -0.6909,
+        }
+    }
+
+    model PogoStick_3d_C
+    {
+        mesh = ImpracticalTransport/PogoStick,
+        texture = ImpracticalTransport/PogoStick_C_texture,
+        scale = 1,
+
+        attachment Bip01_Prop1
+        {
+            rotate = 90.0000 0.0000 -16.8000,
+            offset = -0.0989 0.1000 -0.6909,
+        }
+    }
+
+    model PogoStick_3d_D
+    {
+        mesh = ImpracticalTransport/PogoStick,
+        texture = ImpracticalTransport/PogoStick_D_texture,
+        scale = 1,
+
+        attachment Bip01_Prop1
+        {
+            rotate = 90.0000 0.0000 -16.8000,
+            offset = -0.0989 0.1000 -0.6909,
+        }
+    }
+
     /* the tricycle and unicycle: R = Ry(16.8) Rx(90) Ry(180) written as rotate -90 0 -163.2 (see the pogo note); the offset cancels the grip point */
     model Tricycle_3d
     {
         mesh = ImpracticalTransport/Tricycle,
         texture = ImpracticalTransport/Tricycle_texture,
+        scale = 1,
+
+        attachment Bip01_Prop1
+        {
+            rotate = -90.0000 0.0000 -163.2000,
+            offset = 0.0062 -0.1673 -0.5346,
+        }
+    }
+
+    model Tricycle_3d_B
+    {
+        mesh = ImpracticalTransport/Tricycle,
+        texture = ImpracticalTransport/Tricycle_B_texture,
+        scale = 1,
+
+        attachment Bip01_Prop1
+        {
+            rotate = -90.0000 0.0000 -163.2000,
+            offset = 0.0062 -0.1673 -0.5346,
+        }
+    }
+
+    model Tricycle_3d_C
+    {
+        mesh = ImpracticalTransport/Tricycle,
+        texture = ImpracticalTransport/Tricycle_C_texture,
+        scale = 1,
+
+        attachment Bip01_Prop1
+        {
+            rotate = -90.0000 0.0000 -163.2000,
+            offset = 0.0062 -0.1673 -0.5346,
+        }
+    }
+
+    model Tricycle_3d_D
+    {
+        mesh = ImpracticalTransport/Tricycle,
+        texture = ImpracticalTransport/Tricycle_D_texture,
         scale = 1,
 
         attachment Bip01_Prop1
@@ -42,17 +120,54 @@ module Base
         }
     }
 
-    /* worn rides lying on the floor: the same models without the survivor's skeleton */
+    model Unicycle_3d_B
+    {
+        mesh = ImpracticalTransport/Unicycle,
+        texture = ImpracticalTransport/Unicycle_B_texture,
+        scale = 1,
+
+        attachment Bip01_Prop1
+        {
+            rotate = -90.0000 0.0000 -163.2000,
+            offset = -0.1734 -0.1050 -0.5744,
+        }
+    }
+
+    model Unicycle_3d_C
+    {
+        mesh = ImpracticalTransport/Unicycle,
+        texture = ImpracticalTransport/Unicycle_C_texture,
+        scale = 1,
+
+        attachment Bip01_Prop1
+        {
+            rotate = -90.0000 0.0000 -163.2000,
+            offset = -0.1734 -0.1050 -0.5744,
+        }
+    }
+
+    model Unicycle_3d_D
+    {
+        mesh = ImpracticalTransport/Unicycle,
+        texture = ImpracticalTransport/Unicycle_D_texture,
+        scale = 1,
+
+        attachment Bip01_Prop1
+        {
+            rotate = -90.0000 0.0000 -163.2000,
+            offset = -0.1734 -0.1050 -0.5744,
+        }
+    }
+
+    /* worn rides lying on the floor: the same models without the survivor's skeleton. No texture here: then the game paints them in the pair's own look (textureChoices) */
     model RollerSkates_Ground
     {
         mesh = ImpracticalTransport/RollerSkates_Ground,
-        texture = ImpracticalTransport/RollerSkates_texture,
         scale = 1,
     }
     model Stilts_Ground
     {
         mesh = ImpracticalTransport/Stilts_Ground,
-        texture = ImpracticalTransport/Stilts_texture,
         scale = 1,
     }
 }

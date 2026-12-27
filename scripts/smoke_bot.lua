@@ -42,6 +42,18 @@ commands.smokeclear = function(p, a)
     return true, "cleared"
 end
 
+-- smokelooks|Type: the look of every such item in the pack: id=model or texture number/ground model/icon
+commands.smokelooks = function(p, a)
+    getPlayerInventory(0):refreshBackpacks()
+    local out, items = {}, p:getInventory():getItemsFromType(a.a)
+    for i = 0, items:size() - 1 do
+        local item = items:get(i)
+        local look = instanceof(item, "HandWeapon") and item:getWeaponSprite() or item:getVisual():getTextureChoice()
+        table.insert(out, item:getID() .. "=" .. look .. "/" .. item:getWorldStaticItem():gsub("Base%.", "") .. "/" .. (item:getTex() and item:getTex():getName():match("Item_([%w_]+)") or "none"))
+    end
+    return true, table.concat(out, " ")
+end
+
 -- smokestumble: force the stumble the rider would otherwise get by chance (the mod's own function, so its variables are the ones tested)
 commands.smokestumble = function(p, a)
     local profile = ImpracticalTransport.getProfile(p)
@@ -333,7 +345,7 @@ commands.smokeunwear = function(p, a)
     return true, "queued"
 end
 
--- smokeattach|ModelName|ox,oy,oz,rx,ry,rz: LIVE attachment tuner. Sets the offset and rotate of a model script's Bip01_Prop1 attachment in the running game (the same
+-- smokeattach|ModelName|ox,oy,oz,rx,ry,rz: LIVE attachment tuner. Sets the offset and rotate of a model script's Bip01_Prop1 attachment in the running game, and of its looks B, C and D (the same
 -- Vector3f objects the vanilla debug attachment editor edits); no value = just log the current ones. ModelName without the module is looked up in Base ("Unicycle_3d").
 commands.smokeattach = function(p, a)
     local name = (a and a.a) or "Unicycle_3d"
@@ -347,8 +359,11 @@ commands.smokeattach = function(p, a)
         local n = {}
         for x in tostring(v):gmatch("[^,]+") do n[#n + 1] = tonumber(x) end
         if #n ~= 6 then return false, "need ox,oy,oz,rx,ry,rz" end
-        attach:getOffset():set(n[1], n[2], n[3])
-        attach:getRotate():set(n[4], n[5], n[6])
+        for _, look in ipairs({ "", "_B", "_C", "_D" }) do
+            local model = getScriptManager():getModelScript(name .. look)
+            local at = model and model:getAttachmentById("Bip01_Prop1")
+            if at then at:getOffset():set(n[1], n[2], n[3]); at:getRotate():set(n[4], n[5], n[6]) end
+        end
     end
     local o, r = attach:getOffset(), attach:getRotate()
     local msg = string.format("ATTACH %s offset %.4f %.4f %.4f rotate %.4f %.4f %.4f", name, o:x(), o:y(), o:z(), r:x(), r:y(), r:z())

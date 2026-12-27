@@ -17,7 +17,11 @@ PAINTS = {
     "Orange": ((0.68, 0.37, 0.18), (0.55, 0.26, 0.10), 0.3, 0.15), "Chrome": ((0.60, 0.61, 0.61), (0.80, 0.80, 0.80), 0.4, 0.45),
     "Iron": ((0.33, 0.33, 0.35), STEEL, 0.6, 0.35), "Rubber": ((0.13, 0.13, 0.13), (0.24, 0.23, 0.22), 0.5, 0.2), "Vinyl": ((0.19, 0.18, 0.18), (0.36, 0.33, 0.30), 0.6, 0.2),
     "Wood": ((0.55, 0.40, 0.24), (0.36, 0.25, 0.15), 0.5, 0.35), "Suede": ((0.54, 0.18, 0.16), (0.68, 0.34, 0.28), 0.5, 0.3), "Lace": ((0.78, 0.74, 0.65), (0.7, 0.66, 0.58), 0.2, 0.2)}
-RUSTY = {"Red", "Teal", "Blue", "Chrome", "Iron", "Cream"}      # painted or bare metal: rust blooms through it
+METALS = {"Yellow": (0.74, 0.57, 0.17), "Green": (0.27, 0.43, 0.24), "Purple": (0.38, 0.26, 0.44), "Pink": (0.70, 0.41, 0.45), "Sky": (0.36, 0.52, 0.64), "Black": (0.17, 0.17, 0.18), "OrangeMetal": (0.70, 0.38, 0.15)}
+SUEDES = {"SuedeBlue": (0.22, 0.32, 0.52), "SuedeCream": (0.76, 0.72, 0.63), "SuedeBlack": (0.20, 0.19, 0.20), "SuedePurple": (0.38, 0.24, 0.44)}
+WOODS = {"WoodRed": (0.60, 0.20, 0.17), "WoodBlue": (0.24, 0.36, 0.56), "WoodYellow": (0.76, 0.59, 0.20), "WoodGreen": (0.28, 0.45, 0.27)}      # painted: bare wood shows at the edges
+PAINTS |= {n: (c, STEEL, 0.9, 0.35) for n, c in METALS.items()} | {n: (c, tuple(v + 0.18 for v in c), 0.5, 0.3) for n, c in SUEDES.items()} | {n: (c, (0.50, 0.37, 0.22), 0.8, 0.35) for n, c in WOODS.items()}
+RUSTY = {"Red", "Teal", "Blue", "Chrome", "Iron", "Cream", *METALS}      # painted or bare metal: rust blooms through it
 linear = lambda c: tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c)
 
 
@@ -31,15 +35,19 @@ def fillet(points, radius, steps=2):
 
 
 class Kit:
+    look = {}      # paint -> the paint to use instead, or a list of paints that successive parts take in turn (colours.py)
+
     def __init__(self, name):
-        self.name, self.verts, self.faces, self.paint, self.paints = name, [], [], [], []
+        self.name, self.verts, self.faces, self.paint, self.paints, self.turn = name, [], [], [], [], {}
 
     def _add(self, verts, faces, paint):
         """One closed or open shell; its faces are turned outwards as a group."""
         bm = bmesh.new(); vs = [bm.verts.new(v) for v in verts]
         for f in faces: bm.faces.new([vs[i] for i in f])
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bm.verts.index_update()
-        base = len(self.verts); self.verts += [tuple(v.co) for v in bm.verts]
+        to = self.look.get(paint, paint)
+        if isinstance(to, list): i = self.turn.get(paint, 0); self.turn[paint] = i + 1; to = to[i % len(to)]
+        paint, base = to, len(self.verts); self.verts += [tuple(v.co) for v in bm.verts]
         if paint not in self.paints: self.paints.append(paint)
         for f in bm.faces: self.faces.append([base + v.index for v in f.verts]); self.paint.append(self.paints.index(paint))
         bm.free()

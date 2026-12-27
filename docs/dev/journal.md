@@ -376,3 +376,15 @@ The owner: they walk on the stilts and fall over at doorways, and zombies never 
 - A zombie dressed by a script loses the clothes again on the client; only one that died in them is a real test. A zombie somebody stands on does not get up.
 - On the test server the risen player was gone after the tester left for another town and came back. Not looked into; nothing of ours removes zombies.
 - Single player can be tested without a click: start the client with `-debug` and a data folder of its own, and a small mod whose `OnFETick` calls `DebugScenarios.instance:launchScenario` with a scenario of ours (`Zombies = 6` for none). The first start empties the list of mods once. Tried there: a zombie on stilts at a car, hit from the front and from behind, and hearing a sound straight ahead.
+
+## Four looks per ride (2026-12-26, branch `claude/colours`, #148)
+
+The owner asked for at least three colours per transport and picked looks B, C and D from a sheet ("Go with that"); A is today's. One item type each, so loot and chances stay as they were. `tools/blender/colours.py` bakes them on the same mesh.
+
+- **Not the game's own way for held items.** `WeaponSpritesByIndex` rolls a look for every item that has none saved, so each ride of an older save would change colour on its first load. `ImpracticalTransportLooks.create` (`OnCreate`) picks once and writes only what the game saves anyway: the weapon sprite and `worldStaticModel` in the modData. An item of look A saves nothing extra.
+- `OnCreate` also runs for items that are being loaded; `load` then puts the saved values back. Only an icon would stay wrong, so the client sets the icon from the sprite when an inventory window lists its items. `getTexture` wants the whole path (`media/textures/Item_X.png`); a missing icon also hides the item on the ground.
+- Skates and stilts need no code: more `textureChoices` and `IconsForTexture`. Their ground models name no texture on purpose, then the game paints them with the pair's own choice. Older pairs have choice 0 saved.
+- The pogo stick's mesh had another UV layout than its script makes (same shape), so mesh, texture and icon of look A were made again. `colours.py` stops when that happens.
+- Tried in single player with a save from the published version (pack, bags, floor, feet, hands): all 36 items the same after the update, and after another save and load.
+
+**Removing the mod from a save (#90), tried in single player on the same save:** it loads without the mod and without an error of its own. Our rides are gone (also from the feet, the hands and out of bags), everything else is still there, also what lay behind them in the same bag. Added again: the old rides do not come back, new ones work. Not tried: on a server, in cars.

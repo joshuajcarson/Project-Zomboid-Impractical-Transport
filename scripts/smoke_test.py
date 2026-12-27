@@ -494,6 +494,19 @@ def check_window():
         sight and sight[0][0] == "true" and sight[-1][0] == "false" and ("false", "openwindow") not in sight and ("false", "closewindow") not in sight or fail(f"at a window the ride comes back too early, or not at all: {sight}")
     game.put_away("PogoStick"); game.take("PogoStick"); game.teleport("dirt_field"); game.nothing_left()
 
+def check_looks():
+    """The server picks a new item's look; the client has the same one for the hand and the icon, and on the ground for the held rides (worn ones: check_repo.py)."""
+    for item in ITEMS:
+        worn = item in ("RollerSkates", "Stilts"); game.chat(f'/additem "{game.USER}" ImpracticalTransport.{item} 12'); time.sleep(4)
+        look = "tostring(i:getVisual():getTextureChoice())" if worn else "i:getWeaponSprite()"
+        there = dict(x.split("=") for x in game.server("lua", f"local out, items = {{}}, getOnlinePlayers():get(0):getInventory():getItemsFromType('{item}') for n = 0, items:size() - 1 do local i = items:get(n) table.insert(out, i:getID() .. '=' .. {look}) end return table.concat(out, ' ')")["msg"].split())
+        here = dict(x.split("=") for x in game.bot("smokelooks", item).split()); looks = {}
+        for number, shown in here.items():
+            look, ground, icon = shown.split("/"); letter = ["", "_B", "_C", "_D"][int(look)] if worn else look.removeprefix(f"{item}_3d"); looks[letter or "_A"] = looks.get(letter or "_A", 0) + 1
+            (there.get(number), ground, icon) == (look, f"{item}_Ground" if worn else look, item + letter) or fail(f"{item} {number} looks different here and there: the server has {there.get(number)}, the client {shown}")
+        print(f"looks of {item}: {looks}"); len(here) >= 12 and len(looks) > 1 or fail(f"twelve new {item}s have {len(looks)} look(s) between {len(here)} of them")
+        game.take(item)
+
 def check_placed():
     """The tricycle in the Rosewood daycare lies there once, and its mark comes back from the chunk's file with it: the test server is killed, so whatever is not in that file is lost."""
     square = "local s = getSquare(8002, 11518, 0) if not s then return 'not loaded' end "
@@ -569,7 +582,7 @@ def stage_play():
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     walking > 1.6 or fail("the tester walks far too slowly to measure rides against (about 2.1 is right): are the feet hurt, or is there broken glass on the test field?")
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_placed()
+    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_looks(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     check_zombie()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
