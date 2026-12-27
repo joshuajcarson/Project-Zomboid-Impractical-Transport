@@ -4,7 +4,7 @@ Working notes moved out of the README (milestone history, resume notes, human te
 
 ## Weekly round (2026-12-27)
 - **Works on 42.23.0.** The full game test passes. Its first try failed on the tester alone, who carried 66 of 12 from the save tests: the default tester is now a new one (#160). After tests with a full pack, take a tester of your own (`PZ_TESTER`).
-- **A horn nobody blew:** each client remembers the last honk per player name, and a new character has none, which counted as a new honk. Found by reading, then heard twice in the log of the open game. Mended in #160.
+- **A horn nobody blew:** each client remembers the last honk per player name, and a new character has none, which counted as a new honk. Found by reading, then heard twice in the log of the open game. Mended in #160. Trap: a client whose own player is new gets the others' `TrikeHorn` empty first and the old value after it, which would still sound. It does not, because `OnTick` in the sounds file waits for its own player: keep that line first (seen with two clients, five times silent).
 - **`check_repo.py` runs `make_gait_nodes.py`** and compares (#57), so a node edited by hand no longer passes.
 - **Exploration:** emotes take a held ride along with the right arm (#163); exercise and dragging a body put the stilts into the floor (#164). Not reached: sheet ropes, fishing, animals, towing, dying on a ride, a second player.
 - **The PC** before the test: 49 of 64 GB of memory free, RAM 9 of 16, disk 348 of 931 (370 on 2026-12-23).
