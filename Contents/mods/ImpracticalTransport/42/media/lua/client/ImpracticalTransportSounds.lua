@@ -41,7 +41,10 @@ local function listenTo(player, me)
     local ears = heard[key]
     local horn = player:getVariableString("TrikeHorn")
     if not ears then ears = { horn = horn, step = 0, due = 0 }; heard[key] = ears end
-    if horn ~= ears.horn then ears.horn = horn; play(player, "TrikeHorn", 1) end
+    if horn ~= ears.horn then
+        ears.horn = horn
+        if horn ~= "" then play(player, "TrikeHorn", 1) end      -- a new character, or one who joined again, has not honked yet
+    end
     if not player:getVariableBoolean("RideStep") then return end
     player:setVariable("RideStep", false)
     if getTimestampMs() - ears.step < gapOf(player) then return end
