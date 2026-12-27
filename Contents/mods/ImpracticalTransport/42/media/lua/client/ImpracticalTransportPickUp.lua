@@ -7,7 +7,6 @@ require "TimedActions/ImpracticalTransportLayDownAction"
 
 local REACH = 1.3               -- tiles
 local GRAB_TIME = 40            -- in maxTime's unit; on a server its own item transaction decides
-local HOLD_MS = 300             -- a key that is held down keeps calling
 
 local function isRideToHold(item)
     local profile = item and ImpracticalTransport.PROFILES[item:getFullType()]
@@ -40,7 +39,7 @@ local function pickUp(player, object)
     player:faceThisObject(object)
     if isClient() then
         local floor = ISInventoryPage.GetFloorContainer(player:getPlayerNum())      -- the loot window fills it, but not while it is hidden
-        if not floor:contains(item) then floor:AddItem(item) end
+        if not floor:contains(item) then floor:clear(); floor:AddItem(item) end      -- cleared: what was taken from the ground stays listed, and blocks its own return
         ISTimedActionQueue.add(ISInventoryTransferUtil.newInventoryTransferAction(player, item, floor, player:getInventory()))
     else
         ISTimedActionQueue.add(ISGrabItemAction:new(player, object, GRAB_TIME))
@@ -64,10 +63,11 @@ local function layDown(player, item, profile)
 end
 
 local lastCall = 0
-Events.OnContextKey.Add(function(player)
+Events.OnContextKey.Add(function(player, msPressed)
     local now, before = getTimestampMs(), lastCall
     lastCall = now
-    if now - before < HOLD_MS or not ImpracticalTransport.canPickUp(player) then return end
+    -- A key that is held down keeps calling, but not while the rider gets on or off: a press that began before the last call is still the same one.
+    if now - msPressed <= before or not ImpracticalTransport.canPickUp(player) then return end
     local item = player:getPrimaryHandItem()
     if isRideToHold(item) then
         if ImpracticalTransport.isRiding(player) then layDown(player, item, ImpracticalTransport.PROFILES[item:getFullType()]) end

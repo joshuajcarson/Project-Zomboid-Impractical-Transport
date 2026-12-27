@@ -456,7 +456,7 @@ def check_push():
     expect_log(start, "let_go_trike/Bob_Idle.", "a friend who lets go does not stand still")
 
 def check_pick_up():
-    """The interact key on a held ride lays it down, and next to one on the ground takes it up and gets on; a door comes first."""
+    """The interact key on a held ride lays it down, and next to one on the ground takes it up and gets on, once per press; also with the UI hidden."""
     game.teleport("dirt_field")
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")):
         low = name.lower(); game.give(item); game.ride(item); game.bot("smokenode", 6000); start = len(game.log())
@@ -473,6 +473,12 @@ def check_pick_up():
         with game.aiming(): time.sleep(1); aimed = game.bot("smokefacing")
         game.bot("smokesit", 0); time.sleep(5)
         "sitting=true" in aimed and aimed.split()[0] != seen.split()[0] and "name=- " not in game.bot("smokewhere") or fail(f"sitting with the {item}, aiming does not turn the rider: {seen}, then {aimed}")
+        game.bot("smokeview", 0)      # the loot window no longer lists the ground
+        for hold, there in ((5, True), (5, False)):      # held for longer than it takes, and the second time on the ground for this item
+            with game.keys(game.CLIMB): time.sleep(hold)
+            time.sleep(3); lying = game.bot("smokelying")
+            (lying != "nothing") == there or fail(f"the interact key held for {hold} s with the {item}, UI hidden: on the ground: {lying}")
+        game.bot("smokeui")
         print(f"{item}: laid down and taken up with the interact key"); game.put_away(item); game.take(item); game.nothing_left()
 
 def check_snow():
