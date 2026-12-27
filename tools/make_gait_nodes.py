@@ -1,4 +1,4 @@
-"""Writes every anim node of the transports into media/AnimSets/player (all but the hand-made bumped/fall_stilts.xml). The clips come from tools/blender/.
+"""Writes every anim node of the transports into media/AnimSets/player (all but the hand-made bumped/fall_stilts.xml), and those of a zombie on stilts into media/AnimSets/zombie. The clips come from tools/blender/.
   python tools/make_gait_nodes.py
 A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it, or after sitting); sitonground, sitonground-sitting and sitext (sitting down on the ground, resting there, the game's fidgets meanwhile); actions (laid
 over the others while the rider reads, eats or loots); maskingleft (the layer for the left hand, on stilts and aiming skates for the legs). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
@@ -26,10 +26,11 @@ LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
 NOTHING = ("Bip01_DressBack",)      # a node limited to this bone leaves the pose below it as it is
 
 
-def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}, loops=True, out=None):
+def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}, loops=True, out=None, rank=None):
     """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number) or ("STRNEQ", a string)}; events: (name, "Start", "End" or a share of the clip, value);
     spin: the clip turns the rider; bones: the only bones the clip moves (with all below them, or with a ! alone); blends: {the node after: another blend time into that one}; loops=False: the clip carries the rider and then stays on its last pose (a looping one starts over before its variable is cleared); twists=False: the chest does not turn towards where the character wants to go."""
-    lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority}</m_ConditionPriority>"]
+    # rank: which nodes play at all; the best ones, all of them if several are equal in rank and in the number of conditions. priority then says whose bones win.
+    lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority if rank is None else rank}</m_ConditionPriority>"]
     if spin: lines += ["<m_DeferredBoneName>Bip01</m_DeferredBoneName>", "<m_deferredBoneAxis>Z</m_deferredBoneAxis>", "<m_useDeferedRotation>true</m_useDeferedRotation>"]
     elif not once: lines.append("<m_deferredBoneAxis>Y</m_deferredBoneAxis>")      # the axis along which the clip carries the rider
     if once or not loops: lines.append("<m_Looped>false</m_Looped>")
@@ -135,3 +136,53 @@ write("climbfence", "over_stilts_start", "Bob_StiltsOverStart", {"StiltsActive":
       events=[("VaultOverStarted", "Start", ""), ("SetVariable", "End", "ClimbFenceStarted=true")])
 write("climbfence", "over_stilts", "Bob_StiltsOver", {"StiltsActive": True, "ClimbFenceStarted": True, "ClimbFenceFinished": False}, SPECIAL, 0.05, once=True,
       events=[("SetVariable", 0.5, "RideStep=true"), ("SetVariable", 0.95, "ClimbFenceFinished=true"), ("SetCollidable", 0.9, "true")])
+
+# A player who dies infected on stilts rises on them: ImpracticalTransportZombies.lua sets StiltsZombie. Skates need nothing here: they stand on the ground.
+ZOMBIE, tall = "../zombie/", {"StiltsZombie": True}
+def zombie(state, name, clip, conditions={}, blend=0.35, **more): write(ZOMBIE + state, f"stilts_{name}", f"Bob_Stilts{clip}", tall | conditions, RIDE, blend, **more)
+# Standing and walking: ours alone, at one pace, whatever the zombie's own was.
+steps = [("Footstep", at, "walk") for at in (0.02, 0.52)]
+zombie("idle", "stand", "ZombieIdle"); zombie("pathfind", "stand", "ZombieIdle", {"bMoving": False})
+for state, clip, moving in (("walktoward", "ZombieWalk", {}), ("walktoward-network", "ZombieWalk", {}), ("pathfind", "ZombieWalk", {"bMoving": True}), ("lunge", "ZombieReach", {}), ("lunge-network", "ZombieReach", {})):
+    zombie(state, "walk", clip, moving, events=steps)
+# What they do standing. The engine waits for the events of the game's own nodes here, so those have to play too: a rank of 0 and as many conditions as they have make a tie, and all that tie play.
+# Our priority puts our clip on top, and it has to outlast theirs on the way out: they stand on the ground (an engine rule: only a layer of its own could leave the game's arms showing, and action groups are not read from mods).
+START = {"AttackOutcome": "start"}
+for state in ("attack", "attack-network"):
+    zombie(state, "grace", "ZombieReachIdle", START | {"targetSeenTime": ("LESS", 0.5), "bHasTarget": True}, 0.20, rank=0, out=0.30)
+    zombie(state, "bite", "ZombieBite", START | {"targetSeenTime": ("GTR", 0.5)}, 0.10, once=True, rank=0, out=0.30)
+    zombie(state, "bite_end", "ZombieBiteEnd", {}, 0.05, once=True, rank=0, out=0.30)
+zombie("face-target", "face", "ZombieReachIdle", {"isturning": False}, 0.20, rank=0, out=0.30)
+zombie("face-target", "face_turning", "ZombieReachIdle", {"isturning": True, "useRagdollVehicleCollison": False}, 0.20, rank=0, out=0.30)
+zombie("turnalerted", "turn", "ZombieIdle", once=True, rank=0, out=0.30)      # once: for a sound straight ahead the game has no condition, so ours plays alone, and the state ends with its clip
+zombie("thump", "bang", "ZombieBang", {}, 0.20, rank=0, out=0.30)
+for state in ("attackvehicle", "attackvehicle-network"):
+    zombie(state, "bite", "ZombieBang", {}, 0.20, rank=0, out=0.30); zombie(state, "bang", "ZombieBang", {"bPassengerExposed": False}, 0.20, rank=0, out=0.30)
+zombie("hitreaction", "hit", "ZombieStagger", {}, 0.10, once=True, rank=0, out=0.30)
+# From behind the game asks for one thing more. A few of its reactions have no such version, and there ours plays alone: hence the events.
+zombie("hitreaction", "hit_behind", "ZombieStagger", {"FromBehind": True}, 0.10, once=True, rank=0, out=0.30, events=[("FallOnFront", "Start", "false"), ("SetState", "Start", "")])
+# A step back from a belly shot has two conditions from the front and four from behind: ours instead of both, with their events.
+for name, reaction in (("hit_belly", "ShotBellyStep"), ("hit_belly_behind", "ShotBellyStepBehind")):
+    zombie("hitreaction", name, "ZombieStagger", {"HitReaction": reaction}, 0.10, once=True, events=[("FallOnFront", "Start", "false"), ("CancelKnockDown", "Start", "true"), ("SetState", "Start", "")])
+zombie("staggerback", "shoved", "ZombieStagger", {}, 0.10, once=True, events=[("SetState", "Start", "")])
+# Down from their full height, wherever the game lets a standing one fall; its own falls start from the ground. Ours plays alone, so it has the events of the game's node (check_repo.py compares them):
+# `down` for the states that knock down, not for `falldown`, which is on the floor when its clip ends.
+LANDS, front, behind = 0.65, {"FromBehind": False}, {"FromBehind": True}
+start, down, collide = ("SetState", "Start", ""), ("SetOnFloor", LANDS, "true"), ("Collide", 0.1, "")
+cancel, keep, killed = ("CancelKnockDown", "Start", "true"), ("CancelKnockDown", "Start", "false"), ("KilledByAttacker", "Start", "")
+def fall(onto, states, conditions, *events):
+    for state in states: zombie(state, f"fall_{onto.lower()}", f"ZombieFall{onto}", conditions, 0.10, once=True, events=[("FallOnFront", "Start", str(onto == "Front").lower()), *events, ("PlaySound", LANDS, "BodyHitGround")])
+for onto, hit in (("Back", front), ("Front", behind)):      # most fall away from the blow
+    fall(onto, ("falldown", "falldown-headleft", "falldown-headright", "falldown-uppercut", "falldown-fakedead"), hit)
+    fall(onto, ("vehicleCollision-falldown",), hit, down); fall(onto, ("falldown-knifedeath",), hit, ("PlayDeathSound", "Start", "")); fall(onto, ("falldown-speardeath1",), hit, killed)
+    fall(onto, ("knockeddown-headLeft", "knockeddown-headRight", "knockeddown-uppercut"), hit, start, down, collide)
+fall("Front", ("falldown-headtop",), {}); fall("Front", ("falldown-speardeath2",), {}, killed); fall("Front", ("knockeddown-headTop",), {}, start, down, collide)
+fall("Back", ("staggerback-knockeddown",), {}, start, down); fall("Front", ("staggerback-knockeddown-fromBehind",), {}, down)
+fall("Back", ("hitreaction-shothead-bwd",), {}, start, keep); fall("Front", ("hitreaction-shothead-fwd", "hitreaction-shothead-fwd02"), {}, start, cancel)
+fall("Back", ("knockeddown-shotChestL", "knockeddown-shotChestR"), {}, start, down, cancel); fall("Back", ("knockeddown-shotShoulderL", "knockeddown-shotShoulderR"), {}, start, cancel)
+for onto, hit in (("Front", front), ("Back", behind)): fall(onto, ("knockeddown-shotLegL", "knockeddown-shotLegR"), hit, start, down, keep)      # the leg goes from under it
+# Up again, the poles under them.
+for side, clip in (("Front", "Mount"), ("Back", "Heave")): zombie(f"getup-fromOn{side}", "up", clip, {}, 0.20, once=True, events=[("SetOnFloor", 0.5, "false"), ("IsAlmostUp", 0.7, "")])
+# A low fence is one tall step for them too, and never a trip.
+zombie("climbfence", "over_start", "OverStart", {"ClimbFenceStarted": False}, 0.05, once=True, events=[("SetVariable", "End", "ClimbFenceStarted=true")])
+zombie("climbfence", "over", "Over", {"ClimbFenceStarted": True}, 0.05, once=True, events=[("SetVariable", 0.95, "ClimbFenceFinished=true")])
