@@ -1,6 +1,6 @@
 # Human testing queue
 
-What only a person can judge, most important first, about ten rows. For each: what to do, what good looks like, and an empty column for what you saw. Longer lists from before 2026-12-27, with the answers of the first rounds, are in the git history of this file.
+What only a person can judge, most important first, about a dozen rows. For each: what to do, what good looks like, and an empty column for what you saw. Longer lists from before 2026-12-27, with the answers of the first rounds, are in the git history of this file.
 Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTransport.<Item>` gives a ride: `PogoStick`, `Tricycle`, `Unicycle`, `RollerSkates`, `Stilts`.
 
 ## Before the public release: one play session
@@ -11,10 +11,10 @@ Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTrans
 | 2 | Five minutes on each ride with sound: road, grass, carpet, indoors, walking and running | Rare enough that the joke lasts. An echo indoors, nearly nothing on carpet. No squeak sounds like a beep. If it is lost outdoors, tell me | |
 | 3 | Pogo stick, tricycle or unicycle: honk or bounce until zombies come, then fight, or let one bite | You let go at once and can fight: a bad start, but a chance | |
 | 4 | Skates: aim, step about, swing; stairs; climb a fence | Small rolling steps while aiming. Falls after about 1 swing in 7 and on 6 flights of stairs in 10: funny, not a death sentence | |
-| 5 | Stilts: put them on in a field, walk through a house, step over a fence, fight with a bat and a gun, take them off | The rider stays up, bonks at every door, and gets up and down with both palms on the ground | |
-| 6 | Fall off each ride, once with zombies near | The somersault, over backwards, like a tree, the splits, flat on the face: funny, about five seconds until riding again. "N seconds without falling!" | |
+| 5 | Stilts: put them on in a field, walk through a house, step over a fence, fight with a bat and a gun, take things from a counter and a high shelf, sit on a chair and on the ground and get up, take them off | The rider stays up, bonks at every door, and gets up and down with both palms on the ground. Not annoying when you rest often | |
+| 6 | Read, eat and drink on each ride; fall off each, once with zombies near | Book or food in the left hand, and clearly more falls. The somersault, over backwards, like a tree, the splits, flat on the face: funny, about five seconds until riding again. "N seconds without falling!" | |
 | 7 | Sneak (C), and sit down on the ground with each ride | Hunched but still funny. Resting on the tricycle's handlebar; the pogo stick and unicycle lie beside you and are picked up again | |
-| 8 | Ride at normal speed for five minutes, then run, in the rain too | Tiring, but slowly; clearly more falls on a wet road | |
+| 8 | Ride at normal speed for five minutes, then run; in the rain, and on sand or snow | Tiring, but slowly; clearly more falls on a wet road; a ridiculous struggle on sand and snow | |
 | 9 | Options, Mods: volume, frequency, falls at 0 and at 300 | Labels readable, each takes effect | |
 
 ## When there is a second person
@@ -23,7 +23,7 @@ Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTrans
 |---|------------|-----------------|--------|
 | 10 | Two PCs, one joining late: watch each other ride, read, fall and fight on stilts | Each sees and hears the other's ride, never sunk into the ground | |
 | 11 | Push the tricycle, at a walk and at a run, for ten minutes | Hands stay on the rider's shoulders, it starts and stops when you expect it, the falls stay funny | |
-| 12 | Die infected on stilts and meet the zombie with a new character, at a doorway | It walks tall, falls flat at the doorway, clambers up, and still is funny the third time | |
+| 12 | Die infected on stilts and meet the zombie with a new character: at a doorway, and with a bat, from the front and from behind | It walks tall, falls flat at the doorway, topples from its full height under the bat with a thud when it lands, clambers up, and still is funny the third time | |
 
 ## Loot run: toy stores to walk into (2026-12-24)
 For a playthrough where you find the rides like any player. As admin, paste the command into the chat: it puts you outside a door. Expect zombies, most of all in the malls. A shelf is filled once, when somebody first comes near, so pick a place your save has never been to: one you visited before the mod was on has none on its shelves.
