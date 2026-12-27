@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>stilts_face_turning</m_Name>
+	<m_AnimName>Bob_StiltsZombieReachIdle</m_AnimName>
+	<m_Priority>80</m_Priority>
+	<m_ConditionPriority>0</m_ConditionPriority>
+	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
+	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_BlendOutTime>0.30</m_BlendOutTime>
+	<m_Conditions>
+		<m_Name>StiltsZombie</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>isturning</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>useRagdollVehicleCollison</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+</animNode>

@@ -402,12 +402,16 @@ local function strideOver(player)
     end
 end
 
+function ImpracticalTransport.throughDoor(from, to)
+    return (to:getRoom() or from:getRoom()) and from:getDoorTo(to) ~= nil and from:DistTo(to) < 1.5
+end
+
 -- What a step onto another square can do: a door is a head too low for stilts (through it, but on the face), and stairs are no place for skates.
 local function updateStep(player, rider, profile)
     local square, last = player:getCurrentSquare(), rider.square
     rider.square = square
     if not square or not last or square == last or last:DistTo(square) > 1.5 or isDown(player) then return end
-    if profile.tall and (square:getRoom() or last:getRoom()) and last:getDoorTo(square) and accident(1) then
+    if profile.tall and ImpracticalTransport.throughDoor(last, square) and accident(1) then
         say(player, "Bonk")
         ImpracticalTransport.stumble(player, profile, BONK_ENDURANCE)
     elseif profile.stairFall and square:HasStairs() and not last:HasStairs() then
