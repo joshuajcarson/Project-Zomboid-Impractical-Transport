@@ -9,4 +9,7 @@
 	<m_AttachBone></m_AttachBone>
 	<m_MasksFolder>none</m_MasksFolder>
 	<textureChoices>ImpracticalTransport\RollerSkates_texture</textureChoices>
+	<textureChoices>ImpracticalTransport\RollerSkates_B_texture</textureChoices>
+	<textureChoices>ImpracticalTransport\RollerSkates_C_texture</textureChoices>
+	<textureChoices>ImpracticalTransport\RollerSkates_D_texture</textureChoices>
 </clothingItem>

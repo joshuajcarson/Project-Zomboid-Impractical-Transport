@@ -10,6 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 MEDIA = ROOT / "Contents/mods/ImpracticalTransport/42/media"
 TEXTURE = MEDIA / "textures/ImpracticalTransport/PogoStick_texture.png"
 ICON = MEDIA / "textures/Item_PogoStick.png"
+VIEW = (0, 0, 0.46), (2, -2.4, 1.0), -40, 1.15      # the icon: where to look, from where, roll, width
 XFILE = MEDIA / "models_X/ImpracticalTransport/PogoStick.X"
 PREVIEW = ROOT / "previews"
 GAME_UNITS_PER_METRE = 0.75  # the survivor is ~0.9 units tall and its arms are short, so the stick is larger than life: hands at the grips, feet on the pads
@@ -71,7 +72,7 @@ def export_x(obj, path, scale=GAME_UNITS_PER_METRE, texture=None):
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build(); mk.bake(obj, TEXTURE); export_x(obj, XFILE)
-    mk.icon(obj, ICON, (0, 0, 0.46), (2, -2.4, 1.0), roll=-40)
+    mk.icon(obj, ICON, *VIEW)
 
 
 if __name__ == "__main__":

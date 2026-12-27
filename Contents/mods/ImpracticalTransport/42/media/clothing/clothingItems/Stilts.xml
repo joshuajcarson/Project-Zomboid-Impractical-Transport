@@ -9,4 +9,7 @@
 	<m_AttachBone></m_AttachBone>
 	<m_MasksFolder>none</m_MasksFolder>
 	<textureChoices>ImpracticalTransport\Stilts_texture</textureChoices>
+	<textureChoices>ImpracticalTransport\Stilts_B_texture</textureChoices>
+	<textureChoices>ImpracticalTransport\Stilts_C_texture</textureChoices>
+	<textureChoices>ImpracticalTransport\Stilts_D_texture</textureChoices>
 </clothingItem>

@@ -12,6 +12,7 @@ MEDIA = ps.MEDIA
 XFILE = MEDIA / "models_X/ImpracticalTransport/Unicycle.X"
 TEXTURE = MEDIA / "textures/ImpracticalTransport/Unicycle_texture.png"
 ICON = MEDIA / "textures/Item_Unicycle.png"
+VIEW = (0, 0.0, 0.40), (1.0, -0.15, 0.3), -35, 0.95      # the icon: where to look, from where (side on: the single wheel reads as a circle), roll, width
 
 # key points the ride clip and the attachment depend on (metres, model frame)
 HUB = (0.0, 0.0, 0.25)               # wheel hub: the feet go round it
@@ -46,7 +47,7 @@ def build():
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     obj = build(); mk.bake(obj, TEXTURE); ps.export_x(obj, XFILE, texture=TEXTURE)
-    mk.icon(obj, ICON, (0, 0.0, 0.40), (1.0, -0.15, 0.3), roll=-35, scale=0.95)      # side on: the single wheel reads as a circle
+    mk.icon(obj, ICON, *VIEW)
 
 
 if __name__ == "__main__":

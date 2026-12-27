@@ -10,6 +10,8 @@ import pogo_stick as ps
 import zomboid_x as zx
 from clipio import BODY, export_worn
 
+VIEW = (0, 0, 0.02), (1.5, 1.6, 0.6), 20, 0.95      # the icon: where to look, from where, roll, width
+
 RAISE = 0.35                    # how far the pole tips hang below the sole (mesh units); stilts_gait.py lifts the rider by this much
 
 
@@ -57,7 +59,7 @@ def main():
     low, high = (Vector([pick(v.co[a] for v in ground.data.vertices) for a in range(3)]) for pick in (min, max))
     ground.data.transform(Matrix.Translation((0, -(low.y + high.y) / 2, -low.z)))
     ps.export_x(ground, ps.MEDIA / "models_X/ImpracticalTransport/Stilts_Ground.X", scale=1, texture=ps.MEDIA / "textures/ImpracticalTransport/Stilts_texture.png")
-    mk.icon(obj, ps.MEDIA / "textures/Item_Stilts.png", (0, 0, 0.02), (1.5, 1.6, 0.6), roll=20, scale=0.95)
+    mk.icon(obj, ps.MEDIA / "textures/Item_Stilts.png", *VIEW)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ from clipio import export_worn
 MEDIA = ps.MEDIA
 TEXTURE = MEDIA / "textures/ImpracticalTransport/RollerSkates_texture.png"
 ICON = MEDIA / "textures/Item_RollerSkates.png"
+VIEW = (0, -0.02, 0.025), (1.5, 1.1, 0.9), 0, 0.30      # the icon: where to look, from where, roll, width
 RAISE = 0.048                       # how far the wheels hang below the sole (mesh units); skates_glide.py lifts the rider by this much
 # The left foot's vertices in MaleBody.x lie inside this box (mesh units, x sideways, y the sole); toes at -z. The right foot mirrors it.
 FOOT = dict(x=(0.0659, 0.1366), sole=-0.001, z=(-0.0599, 0.1071))
@@ -53,7 +54,7 @@ def main():
     obj = build(); mk.bake(obj, TEXTURE, unit=0.3); export_worn(obj, "RollerSkates", lambda v: "Bip01_L_Foot" if v[0] > 0 else "Bip01_R_Foot")              # unit: a skate is a third of the size of the other models, so finer dirt
     ground = obj.copy(); ground.data = obj.data.copy(); ground.data.transform(Matrix.Translation((0, 0, RAISE - FOOT["sole"])))      # standing on the wheels
     ps.export_x(ground, MEDIA / "models_X/ImpracticalTransport/RollerSkates_Ground.X", scale=1, texture=TEXTURE)
-    mk.icon(obj, ICON, (0, -0.02, 0.025), (1.5, 1.1, 0.9), scale=0.30)
+    mk.icon(obj, ICON, *VIEW)
 
 
 if __name__ == "__main__":
