@@ -2,6 +2,19 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. New sections go on top; what stands below "Where the backlog lives now" is history.
 
+## Pick up and go (2026-12-27, branch `claude/pick-up-and-go`)
+
+From the owner's play session before the release. Their answers are in `docs/human-testing-queue.md`.
+
+- **The interact key** gets a held ride off the ground and the rider onto it, and on a ride lays it down (`ImpracticalTransportPickUp.lua`). The game's event `OnContextKey` comes only when the key found nothing else to do (door, window, fence, car, bed), so ours never competes and one press cannot climb a window and start a ride. That is what the Bicycle mod did to the owner, not ours. It also comes from a gamepad, and again and again while the key is held down: hence `HOLD_MS`.
+- **Laying down is an action of its own in `shared/`:** the server works out the time of an action itself, and the game's drop action would be over before the rider is off.
+- **On the ground the pogo stick and the unicycle lie** (`attachment world`; the engine applies its inverse). The tricycle stands. Also rides that already lie in a save.
+- **Trap:** on a server an item on the ground has no container until the loot window lists it, and with the UI hidden it never does: the transfer then fails without a word. `pickUp` puts the ride into the floor container itself, as the window does.
+- **Sitting:** the way the game sits, by its joint positions, not a copy of its clip. On the tricycle the rider stays on the saddle (asked for on 2026-12-25) with the hands on the thighs. Aiming is allowed while sitting, or nobody could look around.
+- **Skates get up on the wheels** after a fall and after sitting: before, the game's own get-up ended on the soles.
+- **"Silent" floors:** unknown ground always had the sound of a house floor. Carpet was up to 25 dB under the street, which nobody hears: now 6 to 14 dB, like grass. Unknown ground is printed only in debug.
+- **Unicycle** about 40 % faster, on every ground: 0.62 tiles a second measured.
+
 ## Weekly round (2026-12-27)
 - **Works on 42.23.0.** The full game test passes. Its first try failed on the tester alone, who carried 66 of 12 from the save tests: the default tester is now a new one (#160). After tests with a full pack, take a tester of your own (`PZ_TESTER`).
 - **A horn nobody blew:** each client remembers the last honk per player name, and a new character has none, which counted as a new honk. Found by reading, then heard twice in the log of the open game. Mended in #160. Trap: a client whose own player is new gets the others' `TrikeHorn` empty first and the old value after it, which would still sound. It does not, because `OnTick` in the sounds file waits for its own player: keep that line first (seen with two clients, five times silent).

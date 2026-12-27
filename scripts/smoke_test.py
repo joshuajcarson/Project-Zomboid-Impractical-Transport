@@ -455,6 +455,26 @@ def check_push():
     game.bot("smokeset", "TrikePushing"); start = len(game.log()); game.bot("smokeset", "TrikeLetGo", "true"); game.walk(3); time.sleep(2); game.stop(); game.bot("smokeset", "TrikeLetGo", "false")
     expect_log(start, "let_go_trike/Bob_Idle.", "a friend who lets go does not stand still")
 
+def check_pick_up():
+    """The interact key on a held ride lays it down, and next to one on the ground takes it up and gets on; a door comes first."""
+    game.teleport("dirt_field")
+    for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")):
+        low = name.lower(); game.give(item); game.ride(item); game.bot("smokenode", 6000); start = len(game.log())
+        with game.keys(game.CLIMB): time.sleep(0.2)
+        time.sleep(4); hands, lying = game.bot("smokehands"), game.bot("smokelying"); off = game.log()[start:]
+        hands == "hands empty" and lying.startswith(item) or fail(f"the interact key does not lay the {item} down: {hands}, on the ground: {lying}")
+        f"dismount_{low}/" in off and (name == "Trike" or f"laydown_{low}/" in off) or fail(f"laying the {item} down plays none of our clips")
+        start = len(game.log())
+        with game.keys(game.CLIMB): time.sleep(1.2)      # held down it still counts once
+        time.sleep(5); rider, lying = game.bot("smokewhere"), game.bot("smokelying"); on = game.log()[start:]
+        "name=- " not in rider and lying == "nothing" or fail(f"the interact key does not take the {item} up: {rider}, on the ground: {lying}")
+        f"mount_{low}/" in on and (name == "Trike" or f"pickup_{low}/" in on) or fail(f"taking the {item} up plays none of our clips")
+        game.bot("smokesit", 1); time.sleep(4); seen = game.bot("smokefacing")
+        with game.aiming(): time.sleep(1); aimed = game.bot("smokefacing")
+        game.bot("smokesit", 0); time.sleep(5)
+        "sitting=true" in aimed and aimed.split()[0] != seen.split()[0] and "name=- " not in game.bot("smokewhere") or fail(f"sitting with the {item}, aiming does not turn the rider: {seen}, then {aimed}")
+        print(f"{item}: laid down and taken up with the interact key"); game.put_away(item); game.take(item); game.nothing_left()
+
 def check_snow():
     """Winter lies on top of the floor, which keeps its name: the mod has to see it there."""
     with game.riding("RollerSkates"), game.snow():
@@ -585,7 +605,7 @@ def stage_play():
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     walking > 1.6 or fail("the tester walks far too slowly to measure rides against (about 2.1 is right): are the feet hurt, or is there broken glass on the test field?")
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_snow(); check_window(); check_looks(); check_placed()
+    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_pick_up(); check_snow(); check_window(); check_looks(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     check_zombie()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]

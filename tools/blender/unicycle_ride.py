@@ -13,7 +13,7 @@ rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
 LEAN = lean(rig.pitch_axis, 3); TURN = rig.turn(LEAN)
 SWAY, WAVE = 0.025 * METRE, 0.045 * METRE         # the rider rocks from side to side as the wheel turns, the arms drift gently
 CYCLE = {"": 24, "Run": 16}                       # frames per pedal turn: the run clip pedals faster
-SPEED = {"": 0.4, "Run": 0.6}                     # tiles/s aimed for
+SPEED = {"": 0.56, "Run": 0.86}                   # tiles/s aimed for
 def at(p): return fwd * p[1] * METRE - side * p[0] * METRE + up * p[2] * METRE      # model metres (x to the rider's right, y forward, z up) -> world
 SEAT_LIFT = (at(Vector(unicycle.SEAT)).z + 0.05 * METRE) - rig.hip_z                # the thigh root sits a little above the saddle top
 

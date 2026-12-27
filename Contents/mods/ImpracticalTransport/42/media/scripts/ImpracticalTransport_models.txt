@@ -13,6 +13,13 @@ module Base
             rotate = 90.0000 0.0000 -16.8000,
             offset = -0.0989 0.1000 -0.6909,
         }
+
+        /* on the ground it lies, on its middle (the engine applies this the other way round) */
+        attachment world
+        {
+            rotate = 90.0000 0.0000 0.0000,
+            offset = 0.0000 0.3480 -0.0487,
+        }
     }
 
     model PogoStick_3d_B
@@ -25,6 +32,12 @@ module Base
         {
             rotate = 90.0000 0.0000 -16.8000,
             offset = -0.0989 0.1000 -0.6909,
+        }
+
+        attachment world
+        {
+            rotate = 90.0000 0.0000 0.0000,
+            offset = 0.0000 0.3480 -0.0487,
         }
     }
 
@@ -39,6 +52,12 @@ module Base
             rotate = 90.0000 0.0000 -16.8000,
             offset = -0.0989 0.1000 -0.6909,
         }
+
+        attachment world
+        {
+            rotate = 90.0000 0.0000 0.0000,
+            offset = 0.0000 0.3480 -0.0487,
+        }
     }
 
     model PogoStick_3d_D
@@ -51,6 +70,12 @@ module Base
         {
             rotate = 90.0000 0.0000 -16.8000,
             offset = -0.0989 0.1000 -0.6909,
+        }
+
+        attachment world
+        {
+            rotate = 90.0000 0.0000 0.0000,
+            offset = 0.0000 0.3480 -0.0487,
         }
     }
 
@@ -118,6 +143,13 @@ module Base
             rotate = -90.0000 0.0000 -163.2000,
             offset = -0.1734 -0.1050 -0.5744,
         }
+
+        /* on the ground it lies, on its middle (the engine applies this the other way round) */
+        attachment world
+        {
+            rotate = 0.0000 0.0000 90.0000,
+            offset = 0.0473 0.3050 0.0000,
+        }
     }
 
     model Unicycle_3d_B
@@ -130,6 +162,12 @@ module Base
         {
             rotate = -90.0000 0.0000 -163.2000,
             offset = -0.1734 -0.1050 -0.5744,
+        }
+
+        attachment world
+        {
+            rotate = 0.0000 0.0000 90.0000,
+            offset = 0.0473 0.3050 0.0000,
         }
     }
 
@@ -144,6 +182,12 @@ module Base
             rotate = -90.0000 0.0000 -163.2000,
             offset = -0.1734 -0.1050 -0.5744,
         }
+
+        attachment world
+        {
+            rotate = 0.0000 0.0000 90.0000,
+            offset = 0.0473 0.3050 0.0000,
+        }
     }
 
     model Unicycle_3d_D
@@ -156,6 +200,12 @@ module Base
         {
             rotate = -90.0000 0.0000 -163.2000,
             offset = -0.1734 -0.1050 -0.5744,
+        }
+
+        attachment world
+        {
+            rotate = 0.0000 0.0000 90.0000,
+            offset = 0.0473 0.3050 0.0000,
         }
     }
 

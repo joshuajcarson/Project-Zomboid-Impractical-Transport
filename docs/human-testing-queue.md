@@ -7,15 +7,16 @@ Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTrans
 
 | # | What to do | Good looks like | Result |
 |---|------------|-----------------|--------|
-| 1 | Loot a toy store below without looking anything up, and leave on what you find | It feels like luck, not like a warehouse. You notice by yourself how to get on, and want to. Several colours turn up, the same in the hand, on the ground and as the icon | |
-| 2 | Five minutes on each ride with sound: road, grass, carpet, indoors, walking and running | Rare enough that the joke lasts. An echo indoors, nearly nothing on carpet. No squeak sounds like a beep. If it is lost outdoors, tell me | |
-| 3 | Pogo stick, tricycle or unicycle: honk or bounce until zombies come, then fight, or let one bite | You let go at once and can fight: a bad start, but a chance | |
-| 4 | Skates: aim, step about, swing; stairs; climb a fence | Small rolling steps while aiming. Falls after about 1 swing in 7 and on 6 flights of stairs in 10: funny, not a death sentence | |
-| 5 | Stilts: put them on in a field, walk through a house, step over a fence, fight with a bat and a gun, take things from a counter and a high shelf, sit on a chair and on the ground and get up, take them off | The rider stays up, bonks at every door, and gets up and down with both palms on the ground. Not annoying when you rest often | |
+| 1 | Loot a toy store below without looking anything up, and leave on what you find | It feels like luck, not like a warehouse. You notice by yourself how to get on, and want to. Several colours turn up, the same in the hand, on the ground and as the icon | 2026-12-27: all found in the Riverside toy stores; stilts and skates the hardest, tricycles the most; several colours seen |
+| 2 | Five minutes on each ride with sound: road, grass, carpet, indoors, walking and running | Rare enough that the joke lasts. An echo indoors, softer on carpet. No squeak sounds like a beep. If it is lost outdoors, tell me | 2026-12-27: "seemed fine", but silent on some floors: carpet, louder since |
+| 3 | Pogo stick, tricycle or unicycle: honk or bounce until zombies come, then fight, or let one bite | You let go at once and can fight: a bad start, but a chance | 2026-12-27: no word on the fight. Beside the pogo stick the pose looked unnatural and they could not turn by aiming: changed, look again (row 7) |
+| 4 | Skates: aim, step about, swing; stairs; climb a fence | Small rolling steps while aiming. Falls after about 1 swing in 7 and on 6 flights of stairs in 10: funny, not a death sentence | 2026-12-27: no word on the fight. After a fall the shoes stood on the ground, then rose onto the wheels: changed, look again |
+| 5 | Stilts: put them on in a field, walk through a house, step over a fence, fight with a bat and a gun, take things from a counter and a high shelf, sit on a chair and on the ground and get up, take them off | The rider stays up, bonks at every door, and gets up and down with both palms on the ground. Not annoying when you rest often | 2026-12-27: getting up from sitting "awkward but felt right with stilts" |
 | 6 | Read, eat and drink on each ride; fall off each, once with zombies near | Book or food in the left hand, and clearly more falls. The somersault, over backwards, like a tree, the splits, flat on the face: funny, about five seconds until riding again. "N seconds without falling!" | |
-| 7 | Sneak (C), and sit down on the ground with each ride | Hunched but still funny. Resting on the tricycle's handlebar; the pogo stick and unicycle lie beside you and are picked up again | |
-| 8 | Ride at normal speed for five minutes, then run; in the rain, and on sand or snow | Tiring, but slowly; clearly more falls on a wet road; a ridiculous struggle on sand and snow | |
-| 9 | Options, Mods: volume, frequency, falls at 0 and at 300 | Labels readable, each takes effect | |
+| 7 | Sneak (C), and sit down on the ground with each ride | Hunched but still funny. Sitting the way the game sits, on the tricycle a breather on the saddle; aiming turns you to look around | 2026-12-27: sneaking "looked nice". The way of sitting on all three held rides: changed, look again |
+| 8 | Ride at normal speed for five minutes, then run; in the rain, and on sand or snow | Tiring, but slowly; clearly more falls on a wet road; a ridiculous struggle on sand and snow | 2026-12-27: endurance good, the hit from a big fall too |
+| 9 | Options, Mods: volume, frequency, falls at 0 and at 300 | Labels readable, each takes effect | 2026-12-27: "fine and readable" |
+| 13 | Press E on the pogo stick, tricycle and unicycle, and again next to them; also with a door, a window or a car near | You get off and lay it down, pick it up and go. Doors, windows and cars come first | |
 
 ## When there is a second person
 

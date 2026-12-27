@@ -1,4 +1,4 @@
-"""Makes each ride's sound for the other floors out of the one for the street: a room's echo on a smooth floor, dull and softer on soft ground, nearly nothing on carpet.
+"""Makes each ride's sound for the other floors out of the one for the street: a room's echo on a smooth floor, dull and softer on soft ground, more so on carpet.
   python tools/make_floor_sounds.py      needs numpy; run it after tools/make_sounds.py, or after a change to a ride in ImpracticalTransport_sounds.txt
 Writes media/sound/<name>_<floor>_<n>.wav and the whole of media/scripts/ImpracticalTransport_floor_sounds.txt; ImpracticalTransportSounds.lua picks the floor."""
 import pathlib, re, wave
@@ -6,7 +6,7 @@ import numpy as np
 MEDIA = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media"
 RATE = 44100
 # floor: (highest Hz that stays, dB) for a ride that hits the ground, and for one whose sound comes from the axle, which the floor changes less
-DULL = {"Soft": ((700, -5), (2200, -4)), "Carpet": ((350, -11), (1500, -8))}
+DULL = {"Soft": ((700, -5), (2200, -4)), "Carpet": ((700, -4), (2000, -5))}      # carpet was nearly nothing: the owner took it for a floor without a sound
 AXLE = {"trike_squeak", "uni_creak"}
 
 
