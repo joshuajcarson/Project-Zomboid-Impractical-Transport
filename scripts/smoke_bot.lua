@@ -42,6 +42,18 @@ commands.smokeclear = function(p, a)
     return true, "cleared"
 end
 
+-- smokelooks|Type: the look of every such item in the pack: id=model or texture number/ground model/icon
+commands.smokelooks = function(p, a)
+    getPlayerInventory(0):refreshBackpacks()
+    local out, items = {}, p:getInventory():getItemsFromType(a.a)
+    for i = 0, items:size() - 1 do
+        local item = items:get(i)
+        local look = instanceof(item, "HandWeapon") and item:getWeaponSprite() or item:getVisual():getTextureChoice()
+        table.insert(out, item:getID() .. "=" .. look .. "/" .. item:getWorldStaticItem():gsub("Base%.", "") .. "/" .. (item:getTex() and item:getTex():getName():match("Item_([%w_]+)") or "none"))
+    end
+    return true, table.concat(out, " ")
+end
+
 -- smokestumble: force the stumble the rider would otherwise get by chance (the mod's own function, so its variables are the ones tested)
 commands.smokestumble = function(p, a)
     local profile = ImpracticalTransport.getProfile(p)

@@ -25,7 +25,8 @@ local function showIcons(page, stage)
             local items = button.inventory:getItemsFromType(name)
             for i = 0, items:size() - 1 do
                 local item = items:get(i)
-                item:setTexture(getTexture("Item_" .. item:getWeaponSprite():gsub("_3d", "")))
+                local icon = getTexture("media/textures/Item_" .. item:getWeaponSprite():gsub("_3d", "") .. ".png")
+                if icon then item:setTexture(icon) end
             end
         end
     end

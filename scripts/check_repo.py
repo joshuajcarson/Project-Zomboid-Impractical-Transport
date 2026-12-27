@@ -54,6 +54,19 @@ for name, body in re.findall(r"^\s*item\s+(\w+)\s*\{(.*?)\}", (MEDIA / "scripts/
     "DisplayCategory" in body or bad(f"item {name} has no DisplayCategory: the inventory calls a held ride a weapon")
     "WorldStaticModel" in body or bad(f"item {name} has no WorldStaticModel: it cannot be placed on the ground")
 
+# Looks: every colour of a ride has its model or texture choice, its texture and its icon, in the same order everywhere.
+models = dict(re.findall(r"^    model (\w+)\s*\{(.*?)^    \}", (MEDIA / "scripts/ImpracticalTransport_models.txt").read_text(encoding="utf-8"), re.M | re.S))
+looks = re.findall(r'"(\w*)"', re.search(r"local LOOKS = \{(.*?)\}", (MEDIA / "lua/shared/ImpracticalTransportLooks.lua").read_text(encoding="utf-8"))[1])
+for ride, worn in (("PogoStick", False), ("Tricycle", False), ("Unicycle", False), ("RollerSkates", True), ("Stilts", True)):
+    if worn:
+        choices = re.findall(r"<textureChoices>ImpracticalTransport\\(\w+)<", (MEDIA / f"clothing/clothingItems/{ride}.xml").read_text(encoding="utf-8"))
+        icons = re.search(rf"IconsForTexture = ({ride}[\w;]*)", (MEDIA / "scripts/ImpracticalTransport_items.txt").read_text(encoding="utf-8"))
+        choices == [f"{ride}{l}_texture" for l in looks] and icons and icons[1].split(";") == [ride + l for l in looks] or bad(f"{ride}: textureChoices and IconsForTexture do not list the looks {looks} in the same order")
+        "texture" in models[f"{ride}_Ground"] and bad(f"model {ride}_Ground names a texture: on the ground every pair would have that one look")
+    for look in looks:
+        if not worn: f"{ride}{look}_texture" in models.get(f"{ride}_3d{look}", "") or bad(f"no model {ride}_3d{look} with the texture {ride}{look}_texture")
+        for f in (f"Item_{ride}{look}.png", f"ImpracticalTransport/{ride}{look}_texture.png"): (MEDIA / "textures" / f).exists() or bad(f"textures/{f} is missing: run tools/blender/colours.py")
+
 # Loot: every list the loot file uses is in our verified names file, every item is one of ours.
 loot = (MEDIA / "lua/server/ImpracticalTransportLoot.lua").read_text(encoding="utf-8")
 known_lists = {l.strip() for l in (ROOT / "scripts/loot_list_names.txt").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")}

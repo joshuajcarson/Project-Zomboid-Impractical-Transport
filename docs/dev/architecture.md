@@ -25,6 +25,7 @@ It follows the pattern of the Bicycle and Kick Scooter workshop mods: an **item*
 Run any of them with `"C:\Program Files\Blender Foundation\Blender 4.1\blender.exe" -b -P tools/blender/<script>.py`. They write into `Contents/`.
 - `meshkit.py`: the modelling kit: low-poly parts, paints, the bake (one weathered 256 px texture per model), the mesh data for the `.X` file and the icon.
 - `pogo_stick.py`, `tricycle.py`, `unicycle.py`, `skates_model.py`, `stilts_model.py`: the models.
+- `colours.py`: looks B, C and D of every model (textures and icons only; look A is the model script's). Run it after a change to a model: it stops if the exported mesh is not from the same shape. How an item gets its look: `lua/shared/ImpracticalTransportLooks.lua`.
 - `rig.py`: the survivor posed with two-bone arms and legs, the held model kept in place or put at an exact spot (`place_model`), the pace tiers. The clip scripts are written on it.
 - `pogo_hop.py`, `tricycle_ride.py`, `unicycle_ride.py`, `skates_glide.py`, `stilts_gait.py`, `falls.py`, `turns.py`: the clips.
 - `clipio.py`: writes clips and skinned (worn) models. `zomboid_x.py`: reads the game's text `.X` files. The armature rest is the **skin bind pose** (T-pose), not the frames' first pose; keep that, it is what makes vanilla clips look right.
