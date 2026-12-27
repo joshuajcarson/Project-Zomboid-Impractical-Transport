@@ -110,21 +110,22 @@ For all: noon, dry, no panels on screen, a clean outfit (the tester's own clothe
 
 | # | Scene and joke | Place, angle, length | Command |
 |---|---|---|---|
-| 1 | **Living.** A grown survivor bounces along on the pogo stick with great dignity, turns a somersault, gets back on. Also the preview image. | Parking lot, facing the camera, 5 s, loops from riding to riding | Filmed, see below the table |
-| 2 to 6 | **Only the fall** of each ride, for the table: somersault, over backwards, like a tree, side splits, flat on the face from higher up. | Parking lot, the same distance and angle for all five, about 3 s, ending on the ground | Filmed, see below the table |
+| 1 | **Living.** A grown survivor bounces along on the pogo stick with great dignity. Also the preview image. | Parking lot, riding to the bottom left, 4 s, ends where the rider looks as at the start | Filmed, see below the table |
+| 2 to 6 | **Each ride at its best pace,** for the table, each in another colour. The owner wanted them seen from the side (2026-12-26), so that the ride shows | Parking lot, riding to the bottom right, 3 to 4 s | Filmed, see below the table |
+| 7 | **Only one fall,** the pogo stick's somersault, right after "47 seconds without falling!" | Parking lot, to the bottom left, 3 s, ending on the ground | Filmed, see below the table |
 | Gallery | **The horn.** One honk on an empty street. A pause. Every zombie turns round. | A street with 5 to 10 zombies, zoomed out, 4 s | Missing: a scene with zombies. `live.py bot smokehonk` honks. The GIF has no sound, so the caption has to say "horn" |
 | Gallery | **Unicycle with a book.** Rides along reading, falls like a tree, the book is gone. | Parking lot, towards the camera, 4 s | `python scripts/check_visuals.py Unicycle read at=parking_lot` films one second of it. Missing: a take that ends in the fall (`smokestumble`) |
 | Gallery | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, from the side, 4 s | `python scripts/check_visuals.py Stilts fence` films it from behind. Missing: a fence to cross sideways |
 | Gallery | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both from the side, 4 s | Missing: a scene for two players (issue 62) |
 
-**Filmed on 2026-12-23: 1 to 6,** approved by the owner. The rider wears a business suit, which suits the tone, has no name overhead, and rides straight towards the camera (`goto` with the same step in x and y). `pagefilm.py <Item ...>` dresses the tester, rides and lets them stumble (`smokestumble`) after 1.6 s; `cut.py` makes the GIFs. Both, with their helper `page.py` and the GIFs, are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB.
+**Filmed on 2026-12-27: 1 to 7.** The rider wears a business suit, which suits the tone, and has no name overhead. `page.py` dresses the tester, `ride.py <Item:look:left|right[:fall]>` films, `cut_ride.py` makes the GIFs and `page-preview.html`, the page as Steam will show it. They and the GIFs are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB. The first six, all falls and facing the camera, are in `old/` there.
 
-Not tried: whether Steam shows `[img]` inside `[table]`. If it does not, the five falls follow each other with the ride's name above each.
+Not tried: whether Steam shows `[img]` inside `[table]`. If it does not, the five rides follow each other with the ride's name above each.
 
 **Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still of the same scene (256 x 256), because the game's uploader and `package.py` want a PNG. It should replace today's drawing, which shows a two-wheeled bicycle, a ride we do not have. That drawing comes from `tools/make_preview.py`, which `release.md` says to run when the art changes: the script has to make the new still, or it will overwrite it.
 
 ### Still to build
-1. Done for these six by `handoffs/workshop-gifs/cut.py` (268 px, 60 colours chosen per GIF, all under 1 MB). Move it into `scripts/shoot.py` if more GIFs are cut.
+1. Done for these seven by `handoffs/workshop-gifs/cut_ride.py` (268 px, 60 colours chosen per GIF, all under 1 MB). Move it into `scripts/shoot.py` if more GIFs are cut.
 2. For the gallery only: the horn with zombies, reading into a fall, the push with two players.
 3. Sending the preview: SteamCMD takes a GIF as `previewfile` ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)), but `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page. Send the GIF last: the game's uploader sends `preview.png` and would probably replace it (not tried).
 
@@ -151,6 +152,7 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 | Fall rate from never to three times; everyone their own | `ImpracticalTransportOptions.lua`: 0 to 300% |
 | Fighting or being attacked on a held ride: you let go | `blockFighting` |
 | A zombie keeps the stilts and falls at doorways | `ImpracticalTransportZombies.lua` |
+| Existing saves: add, remove, what is lost | journal, "Release checks" (single player and server) |
 | Four colour schemes | `ImpracticalTransportLooks.lua` |
 | The friend who pushes is not harmed | `updatePushing` has no fall and no endurance cost for them |
 | Places to find them | `ImpracticalTransportLoot.lua`, `ImpracticalTransportPlaced.lua` |
@@ -158,7 +160,7 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 
 To settle before the page goes public:
 - **Paces:** measured again on 2026-12-23 with the real W key in the parking lot, every reading within 0.01: on foot 2.19 tiles a second, skates 2.00, with a full but not overweight pack. So the skates just about keep up; an overweight walker does 1.82. The other rides' paces are no longer on the page.
-- **Single player** has never been checked, by the journal. The page does not promise it, but most readers will assume it.
-- **Beside other mods** was last run before later changes to the skater's arms, the falls and the push. Run it again with `PZ_EXTRA_MODS`.
+- **Single player** was played on 2026-12-27: all five rides with real keys (on, walk, run, sneak, read, fall, get up, rest, off), no error of ours.
+- **Beside other mods** was run again on 2026-12-27: the whole game test passes with all three loaded, and changing between their rides and ours never left two active.
 - **Sounds** have been heard by the owner in files, not in the game (queue row 2), so the text says who hears them, never what they sound like.
 - **Two PCs** have not been tried, only two players on one.
