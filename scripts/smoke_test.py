@@ -480,6 +480,18 @@ def check_pick_up():
             (lying != "nothing") == there or fail(f"the interact key held for {hold} s with the {item}, UI hidden: on the ground: {lying}")
         game.bot("smokeui")
         print(f"{item}: laid down and taken up with the interact key"); game.put_away(item); game.take(item); game.nothing_left()
+    game.teleport("carpet"); game.give("PogoStick"); game.ride("PogoStick")
+    for name, y, dx, dy, height in (("a wall", 11463.5, 0, 1, 0), ("the stairs", 11460.5, -1, 0, 0.22), ("the foot of the stairs", 11460.5, 0, 1, 0)):      # on the rider's own spot where it cannot lie ahead
+        x = 7920.5 if name == "a wall" else 7921.5
+        name == "the foot of the stairs" or game.bot("tp", int(x), int(y)); time.sleep(4)      # to the tile's corner; walking does the rest
+        game.bot("goto", x, y); time.sleep(4); game.stop(); game.bot("smokeface", dx, dy); time.sleep(2)
+        with game.keys(game.CLIMB): time.sleep(0.2)
+        time.sleep(5); lying = game.bot("smokelying"); spot = re.match(r"PogoStick ([\d.]+),([\d.]+),([\d.]+)", lying)
+        own = spot and abs(float(spot[1]) - x) < 0.2 and abs(float(spot[2]) - y) < 0.2
+        spot and own == (name != "the foot of the stairs") and abs(float(spot[3]) - height) < 0.08 or fail(f"at {name} the pogo stick does not lie where it can be seen: {lying}")
+        with game.keys(game.CLIMB): time.sleep(0.2)
+        time.sleep(5.5); game.bot("smokelying") == "nothing" or fail(f"at {name} the pogo stick cannot be taken up again")
+    print("laid down at a wall and on stairs: in sight, and taken up again"); game.put_away("PogoStick"); game.take("PogoStick"); game.teleport("dirt_field"); game.nothing_left()
 
 def check_snow():
     """Winter lies on top of the floor, which keeps its name: the mod has to see it there."""

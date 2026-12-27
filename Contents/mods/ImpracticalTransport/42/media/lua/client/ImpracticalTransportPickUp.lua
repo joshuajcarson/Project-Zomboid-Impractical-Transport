@@ -66,7 +66,7 @@ local function layDown(player, item, profile)
         square, x, y = here, player:getX(), player:getY()
     end
     local turn = (math.deg(math.atan2(dy, dx)) + lies.turn) % 360
-    ISTimedActionQueue.add(ImpracticalTransportLayDownAction:new(player, item, square, x - square:getX(), y - square:getY(), math.max(0, player:getZ() - square:getZ()), turn, profile.mountSeconds + (profile.stoopSeconds or 0)))
+    ISTimedActionQueue.add(ImpracticalTransportLayDownAction:new(player, item, square, x - square:getX(), y - square:getY(), square == here and math.max(0, player:getZ() - here:getZ()) or 0, turn, profile.mountSeconds + (profile.stoopSeconds or 0)))
 end
 
 local lastCall = 0
