@@ -77,7 +77,7 @@ def teleport(place):
 def snow():
     """Snow on the ground meanwhile. It shows only in areas loaded after this, so teleport into one; the bot command smokesnow|on tells whether there is some here."""
     def let_it_snow(on):
-        server("lua", f"getCore():setForceSnow({str(on).lower()})"); server("settime", 12.5 if on else 12)      # the server looks at its snow when ten minutes have passed
+        server("lua", f"getCore():setForceSnow({str(on).lower()})"); server("settime", 11); time.sleep(1); server("settime", 12.5 if on else 12)      # the server looks at its snow when the clock enters another ten minutes: from 11 it always does
         bot("smokesnow", "on" if on else "off")
     try: let_it_snow(True); yield
     finally: let_it_snow(False)
