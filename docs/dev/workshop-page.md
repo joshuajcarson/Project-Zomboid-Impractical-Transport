@@ -56,7 +56,7 @@ Hold the pogo stick, tricycle or unicycle in both hands and walk. Wear the skate
 [list]
 [*]You can run. You are faster, and you fall sooner.
 [*]Rain, sand, snow, bushes and tiredness all make it worse.
-[*]On a pogo stick, tricycle or unicycle both hands are busy. Try to fight, or get attacked, and you let go of it. On skates and stilts you can fight as you are.
+[*]On a pogo stick, tricycle or unicycle both hands are busy. With a zombie near, try to fight and you let go of it. Get hit and you let go too. On skates and stilts you can fight as you are.
 [/list]
 
 [h2]Existing saves[/h2]
@@ -150,7 +150,7 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 | Skates and stairs, fences, fights | `stairFall` 0.6, `climbFall` 0.4 to 0.6, `fightFall` 0.15 |
 | Time without falling | `updateStreak`; told from ten seconds on |
 | Fall rate from never to three times; everyone their own | `ImpracticalTransportOptions.lua`: 0 to 300% |
-| Fighting on a held ride with a zombie near, or being hit: you let go | `blockFighting`. With no zombie near the blow is only refused; the page does not say so, its wording is the owner's to change |
+| Fighting on a held ride with a zombie near, or being hit: you let go | `blockFighting`. With no zombie near the blow is only refused |
 | A zombie keeps the stilts and falls at doorways | `ImpracticalTransportZombies.lua` |
 | Existing saves: add, remove, what is lost | journal, "Release checks" (single player and server) |
 | Four colour schemes | `ImpracticalTransportLooks.lua` |
