@@ -235,7 +235,10 @@ def check_sounds():
             game.bot("smokeground", "off"); game.stop(); taps = [int(ms) for ms in re.findall(r"HEAR (\d+)", game.log()[start:])]
         gaps = [b - a for a, b in zip(taps, taps[1:])]; print(f"{item}, on changing ground: {len(taps)} steps, {min(gaps, default=0)} to {max(gaps, default=0)} ms apart")
         len(taps) > 10 and min(gaps) >= 440 or fail(f"the {item} sounds twice when the ground changes")
-    with game.riding("Tricycle"):      # neutral is a house's floor, but outdoors nothing echoes
+    with game.riding("Tricycle"):
+        start = len(game.log()); game.bot("smokehonk"); time.sleep(1); honks = game.log()[start:].count("PLAYED"); game.bot("smokeset", "TrikeHorn"); time.sleep(1); after = game.log()[start:].count("PLAYED")
+        (honks, after) == (1, 1) or fail(f"the horn sounds {honks} times for one honk, and {after} once the rider is somebody new")
+        # neutral is a house's floor, but outdoors nothing echoes
         for ground, floor in (("sand", "Soft"), ("floor_carpet", "Carpet"), ("floors_interior_carpet", "Carpet"), ("road_", ""), ("neutral", "")):
             game.bot("smokeground", ground); game.walk(5); time.sleep(1); start = len(game.log()); time.sleep(4); floors = set(re.findall(r"PLAYED (\w*)", game.log()[start:])); game.stop()
             floors == {floor} or fail(f"on {ground} the tricycle sounds like {floors}, not {floor or 'the street'}")
