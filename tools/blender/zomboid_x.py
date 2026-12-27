@@ -1,5 +1,5 @@
 """Minimal reader for Project Zomboid's text DirectX .X files (player body + Bob animations), plus a Blender importer.
-Used for local previews only: it reads the game's own files from the install, nothing from the game is committed.
+Reads the game's own files from the install. The skeleton and three still poses that rig.py and clipio.py take from them end up in our clips (NOTICE.md); nothing else is committed.
 Run inside Blender (needs bpy/mathutils); parse_x() alone is plain Python."""
 import math
 import re

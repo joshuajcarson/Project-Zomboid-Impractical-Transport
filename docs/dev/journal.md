@@ -388,3 +388,14 @@ The owner asked for at least three colours per transport and picked looks B, C a
 - Tried in single player with a save from the published version (pack, bags, floor, feet, hands): all 36 items the same after the update, and after another save and load.
 
 **Removing the mod from a save (#90), tried in single player on the same save:** it loads without the mod and without an error of its own. Our rides are gone (also from the feet, the hands and out of bags), everything else is still there, also what lay behind them in the same bag. Added again: the old rides do not come back, new ones work. Not tried: on a server, in cars.
+
+## Release checks (2026-12-27, branch `claude/release-page`, #25, #27, #58, #60, #90)
+
+The owner approved the licence wording (three still poses named in `NOTICE.md`), the page text, and riding GIFs seen from the side with one fall at the end. The Workshop page itself still waits for their word. Terms and Modding Policy read again in a browser (the site refuses automatic readers): neither has changed.
+
+- **Beside Bicycle, Skateboard and Kick Scooter:** the whole game test passes with all three loaded, and changing between their rides and ours never left two active.
+- **Single player:** all five with real keys, from getting on to getting off; no error.
+- **Two players:** the other one sees every ride, fall, rest and sneak, and always the right colour; pushing works. A zombie on stilts falls only on the screen of the client that runs it (#157), and for about a minute after rising it has no clothes at all on the others: the game's own delay.
+- **Existing saves, single player (#90):** a save that never had the mod gets rides in new places. Rides in a car boot and a shelf stay the same through save and load. The mod removed: they are gone, everything else is the same. Added again: old rides, also the placed ones, do not come back twice.
+- **The same on a server (#90):** 29 rides in a pack, on the ground, in a shelf and in a car boot. Booted again: all the same. Without the mod: they are gone, the 100 other items are the same. Added again: nothing comes back, a new tricycle works.
+- Traps: `getCell():getVehicles()` is a Set without `get`; use a square's `getVehicleContainer()`. A script that restarts the server needs a new process for its channel. An overloaded tester (66 of 12) fails the game test: take a new `PZ_TESTER`.
