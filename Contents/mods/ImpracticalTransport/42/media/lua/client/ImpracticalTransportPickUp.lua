@@ -49,13 +49,20 @@ local function pickUp(player, object)
     ISTimedActionQueue.add(equip)
 end
 
+-- Whether a ride can lie there: not across a wall, on furniture, over the edge of a roof, or on stairs, which would hide it.
+local function isClear(square, from)
+    return square ~= nil and square:getFloor() ~= nil and not square:isSolid() and not square:isSolidTrans() and not square:HasStairs() and (square == from or not square:isBlockedTo(from))
+end
+
+local FAR_END = 0.45            -- tiles from the middle of a ride to its end
 -- Where the clips leave the ride: its middle, seen from the rider, in tiles, and how it is turned against them in degrees.
 local function layDown(player, item, profile)
     local lies, dx, dy = profile.lies, player:getForwardDirectionX(), player:getForwardDirectionY()
     local x, y = player:getX() + dx * lies.ahead - dy * lies.right, player:getY() + dy * lies.ahead + dx * lies.right
     local here = player:getCurrentSquare()
     local square = getCell():getGridSquare(math.floor(x), math.floor(y), here:getZ())
-    if not square or not square:getFloor() or square:isSolid() or square:isSolidTrans() or square ~= here and square:isBlockedTo(here) then      -- a wall, furniture, the edge of a roof
+    local beyond = getCell():getGridSquare(math.floor(x + dx * FAR_END), math.floor(y + dy * FAR_END), here:getZ())
+    if not isClear(square, here) or not isClear(beyond, square) then
         square, x, y = here, player:getX(), player:getY()
     end
     local turn = (math.deg(math.atan2(dy, dx)) + lies.turn) % 360
