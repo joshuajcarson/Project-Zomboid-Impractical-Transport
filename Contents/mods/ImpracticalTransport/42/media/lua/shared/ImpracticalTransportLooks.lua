@@ -4,7 +4,7 @@
 ImpracticalTransportLooks = {}
 
 local LOOKS = { "", "_B", "_C", "_D" }      -- "" = the first look: such an item has nothing extra to save, exactly like the rides from before there were colours
-local HELD = { "PogoStick", "Tricycle", "Unicycle" }
+local HELD = { "ImpracticalTransport.PogoStick", "ImpracticalTransport.Tricycle", "ImpracticalTransport.Unicycle" }      -- with the module: another mod may have a Tricycle too
 
 -- OnCreate of the held rides (ImpracticalTransport_items.txt). It runs for items that are being loaded too: loading then puts back what was saved.
 function ImpracticalTransportLooks.create(item)

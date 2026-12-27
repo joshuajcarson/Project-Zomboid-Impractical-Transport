@@ -64,6 +64,8 @@ for ride, worn in (("PogoStick", False), ("Tricycle", False), ("Unicycle", False
         choices == [f"{ride}{l}_texture" for l in looks] and icons and icons[1].split(";") == [ride + l for l in looks] or bad(f"{ride}: textureChoices and IconsForTexture do not list the looks {looks} in the same order")
         "texture" in models[f"{ride}_Ground"] and bad(f"model {ride}_Ground names a texture: on the ground every pair would have that one look")
     for look in looks:
+        place = lambda model: re.findall(r"^\s*((?:mesh|scale|rotate|offset) = .*)", models.get(model, ""), re.M)
+        worn or place(f"{ride}_3d{look}") == place(f"{ride}_3d") or bad(f"model {ride}_3d{look} has another mesh, scale, rotate or offset than {ride}_3d: it would sit differently in the hands")
         if not worn: f"{ride}{look}_texture" in models.get(f"{ride}_3d{look}", "") or bad(f"no model {ride}_3d{look} with the texture {ride}{look}_texture")
         for f in (f"Item_{ride}{look}.png", f"ImpracticalTransport/{ride}{look}_texture.png"): (MEDIA / "textures" / f).exists() or bad(f"textures/{f} is missing: run tools/blender/colours.py")
 

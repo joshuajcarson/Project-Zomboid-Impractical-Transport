@@ -495,7 +495,7 @@ def check_window():
     game.put_away("PogoStick"); game.take("PogoStick"); game.teleport("dirt_field"); game.nothing_left()
 
 def check_looks():
-    """The server picks a new item's look; the client shows the same one in the hand, on the ground and as the icon."""
+    """The server picks a new item's look; the client has the same one for the hand and the icon, and on the ground for the held rides (worn ones: check_repo.py)."""
     for item in ITEMS:
         worn = item in ("RollerSkates", "Stilts"); game.chat(f'/additem "{game.USER}" ImpracticalTransport.{item} 12'); time.sleep(4)
         look = "tostring(i:getVisual():getTextureChoice())" if worn else "i:getWeaponSprite()"
