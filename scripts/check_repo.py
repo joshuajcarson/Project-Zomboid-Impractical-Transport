@@ -1,8 +1,8 @@
 """Repo checks that need no game (run by CI and before every push):
   python scripts/check_repo.py
-XML well-formed, Lua compiles (Lua 5.1 through lupa), .X files have the DirectX header, every anim node names a clip that exists, no conflict markers, the mod's items point at textures that exist, and no clip has a pose a body cannot take (check_poses.py). Where the game is installed
+XML well-formed, Lua compiles (Lua 5.1 through lupa), .X files have the DirectX header, every anim node names a clip that exists, the anim nodes are what their generator writes, no conflict markers, the mod's items point at textures that exist, and no clip has a pose a body cannot take (check_poses.py). Where the game is installed
 (so not on CI) also that it still has every clip and loot list we use by name: a Zomboid update that renames one breaks us without an error. Exit 0 = pass."""
-import ast, pathlib, re, subprocess, sys
+import ast, pathlib, re, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 import check_assets, check_poses
 
@@ -41,6 +41,14 @@ for f in (MEDIA / "AnimSets").rglob("*.xml"):
     if f.name.startswith("coast_") and "<m_Looped>false</m_Looped>" not in f.read_text(encoding="utf-8"): bad(f"{f.relative_to(ROOT)}: a glide that loops ends in a second shove")
     m = re.search(r"<m_AnimName>([^<]+)</m_AnimName>", f.read_text(encoding="utf-8"))
     if m and m.group(1) not in clips: bad(f"{f.relative_to(ROOT)}: clip {m.group(1)} is not in anims_X/Bob")
+
+with tempfile.TemporaryDirectory() as folder:
+    subprocess.run([sys.executable, str(ROOT / "tools/make_gait_nodes.py"), folder], stdout=subprocess.DEVNULL, check=True)
+    nodes = lambda root: {f.relative_to(root).as_posix(): f.read_text(encoding="utf-8") for f in root.rglob("*.xml")}
+    ours, made = nodes(MEDIA / "AnimSets"), nodes(pathlib.Path(folder))
+    del ours["player/bumped/fall_stilts.xml"]      # made by hand
+    for name in sorted(ours.keys() | made.keys()):
+        ours.get(name) == made.get(name) or bad(f"AnimSets/{name} is not what tools/make_gait_nodes.py writes: " + ("delete it" if name not in made else "run it"))
 
 for f in (ROOT / name for name in subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()):
     if f.is_file() and f.suffix in {".py", ".lua", ".txt", ".md", ".xml"}:

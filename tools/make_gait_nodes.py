@@ -1,12 +1,12 @@
 """Writes every anim node of the transports into media/AnimSets/player (all but the hand-made bumped/fall_stilts.xml), and those of a zombie on stilts into media/AnimSets/zombie. The clips come from tools/blender/.
-  python tools/make_gait_nodes.py
+  python tools/make_gait_nodes.py [another AnimSets folder]      check_repo.py compares what it writes there with the committed nodes
 A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it, or after sitting); sitonground, sitonground-sitting and sitext (sitting down on the ground, resting there, the game's fidgets meanwhile); actions (laid
 over the others while the rider reads, eats or loots); maskingleft (the layer for the left hand, on stilts and aiming skates for the legs). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
 "1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup", on stilts also "climb"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall, or on stilts after a drop that ends face down; <Name>Rest after sitting on the ground with a held ride), LeftHandMask ("stilts", "skates"), TrikePushed and TrikePushing ("walk" or "Run"; the friend also "heave"), TrikeLetGo (the friend has let go); the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
-import pathlib
-PLAYER = pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets/player"
+import pathlib, sys
+PLAYER = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets") / "player"
 RIDE, SNEAK, SPECIAL, TRANSITION = 80, 82, 85, 90      # priorities: riding and standing; the same while sneaking; slips, glides, turns, fences and reading; getting on and off
 STATES = {"movement": "", "run": "Run", "sprint": "Run"}      # moving states -> clip suffix of the gait
 TIERS = ("", "T1", "T2")                                      # clip suffix of each <Name>Tier
