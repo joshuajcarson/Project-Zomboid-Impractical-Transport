@@ -1,6 +1,6 @@
 # Workshop page: draft for the public release (#27)
 
-Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). The thanks for the sounds came on 2026-12-25, at the owner's request; its wording is not theirs yet. Publishing it still needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
+Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). On 2026-12-26 the owner approved the whole text again, with the new lines (stilts zombie, colours, letting go in a fight, existing saves, the thanks for the sounds), and asked for riding GIFs instead of falls. Publishing it still needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
 
 ## Title
 **`[B42/MP] Impractical Transport`**: the name stays, and players look for the build and "MP" in the title. At most 128 bytes. It was on the draft the owner approved.
@@ -34,10 +34,14 @@ Without further ado, here are five ways to arrive later!
 [*]The tricycle has a horn. It's like a car horn. Zombies hear it from as far away as a car's. They do not mind that it is a tricycle.
 [*]A friend can push the tricycle. It is much faster than pedaling. You fall off far more often. The friend is not harmed.
 [*]Stilts step over low fences. They do not fit into cars. You will meet every door frame personally.
+[*]If you die infected on stilts, your zombie keeps them. It has the same trouble with doors.
 [*]You can fight on skates. Now and then it ends on the floor.
 [*]You can do stairs and fences on skates. Now and then it ends on the floor more often.
+[*]Every ride comes in four color schemes. None of them is faster.
 [*]Your record is kept. After a fall you are told how long you lasted. "47 seconds without falling!"
 [/list]
+
+(GIF 7)
 
 [hr][/hr]
 ```
@@ -52,8 +56,11 @@ Hold the pogo stick, tricycle or unicycle in both hands and walk. Wear the skate
 [list]
 [*]You can run. You are faster, and you fall sooner.
 [*]Rain, sand, snow, bushes and tiredness all make it worse.
-[*]You cannot aim or swing from a pogo stick, tricycle or unicycle. Both hands are busy. On skates and stilts you can.
+[*]On a pogo stick, tricycle or unicycle both hands are busy. Try to fight, or get attacked, and you let go of it. On skates and stilts you can fight as you are.
 [/list]
+
+[h2]Existing saves[/h2]
+You can add the mod to a save you already have. Rides turn up in places you have not visited yet. You can also remove it, but every ride in the world goes with it. Get off first, and copy your save before you do.
 
 [h2]Options[/h2]
 In Options, Mods: how loud the rides are, how often you hear them, and how often you fall, from never to three times as often. In multiplayer everyone sets their own.
@@ -142,7 +149,9 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 | Skates and stairs, fences, fights | `stairFall` 0.6, `climbFall` 0.4 to 0.6, `fightFall` 0.15 |
 | Time without falling | `updateStreak`; told from ten seconds on |
 | Fall rate from never to three times; everyone their own | `ImpracticalTransportOptions.lua`: 0 to 300% |
-| No aiming or swinging on held rides | `blockFighting`; with a zombie near, trying to drops the ride |
+| Fighting or being attacked on a held ride: you let go | `blockFighting` |
+| A zombie keeps the stilts and falls at doorways | `ImpracticalTransportZombies.lua` |
+| Four colour schemes | `ImpracticalTransportLooks.lua` |
 | The friend who pushes is not harmed | `updatePushing` has no fall and no endurance cost for them |
 | Places to find them | `ImpracticalTransportLoot.lua`, `ImpracticalTransportPlaced.lua` |
 | Beside the three RedChili mods | journal, "First release work" and "Snow, a looser skater"; `OTHER_RIDES` |
@@ -151,5 +160,5 @@ To settle before the page goes public:
 - **Paces:** measured again on 2026-12-23 with the real W key in the parking lot, every reading within 0.01: on foot 2.19 tiles a second, skates 2.00, with a full but not overweight pack. So the skates just about keep up; an overweight walker does 1.82. The other rides' paces are no longer on the page.
 - **Single player** has never been checked, by the journal. The page does not promise it, but most readers will assume it.
 - **Beside other mods** was last run before later changes to the skater's arms, the falls and the push. Run it again with `PZ_EXTRA_MODS`.
-- **Sounds** have been heard by the owner in files, not in the game (queue R1, R30 to R34), so the text says who hears them, never what they sound like.
+- **Sounds** have been heard by the owner in files, not in the game (queue row 2), so the text says who hears them, never what they sound like.
 - **Two PCs** have not been tried, only two players on one.
