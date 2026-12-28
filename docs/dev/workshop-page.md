@@ -1,6 +1,6 @@
-# Workshop page: draft for the public release (#27)
+# Workshop page (#27)
 
-Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). On 2026-12-26 the owner approved the whole text again, with the new lines (stilts zombie, colours, letting go in a fight, existing saves, the thanks for the sounds), and asked for riding GIFs instead of falls. Publishing it still needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
+Written 2026-12-23. **Live and public since 2026-12-27** with the owner's yes: this title and text, GIFs 1 to 7 in the gallery, GIF 1 as the preview image. `workshop.txt` holds the same text with the pictures' addresses. The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). On 2026-12-26 the owner approved the whole text again, with the new lines (stilts zombie, colours, letting go in a fight, existing saves, the thanks for the sounds), and asked for riding GIFs instead of falls. Every later change of the page needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
 
 ## Title
 **`[B42/MP] Impractical Transport`**: the name stays, and players look for the build and "MP" in the title. At most 128 bytes. It was on the draft the owner approved.
@@ -94,7 +94,7 @@ In `workshop.txt` every line needs `description=` in front of it.
 | Pixel size | none documented | the page shows the preview at 268 x 268; the game's own uploader takes our 256 x 256 PNG |
 
 - Not settled: players' guides give 5 MB for pictures uploaded on Steam's web page. We found no page of Valve's that says so, so plan for 1 MB everywhere.
-- [Steam's formatting help](https://steamcommunity.com/comment/Guide/formattinghelp) does not list `[img]`, but other Workshop pages use it, also with GIFs and with pictures that Steam hosts. Try one while the item is still friends-only.
+- [Steam's formatting help](https://steamcommunity.com/comment/Guide/formattinghelp) does not list `[img]`, but other Workshop pages use it, also with GIFs and with pictures that Steam hosts.
 - **Our GIFs are too big.** `check_visuals.py` writes rides of about 2 MB and falls of 5 to 9 MB. Tried on films we already have, four seconds each:
 
 | 4 seconds of | 268 px, 12 a second, 64 colours | 256 px, 8 a second, 32 colours |
@@ -120,14 +120,14 @@ For all: noon, dry, no panels on screen, a clean outfit (the tester's own clothe
 
 **Filmed on 2026-12-27: 1 to 7.** The rider wears a business suit, which suits the tone, and has no name overhead. `page.py` dresses the tester, `ride.py <Item:look:left|right[:fall]>` films, `cut_ride.py` makes the GIFs and `page-preview.html`, the page as Steam will show it. They and the GIFs are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB. The first six, all falls and facing the camera, are in `old/` there.
 
-Not tried: whether Steam shows `[img]` inside `[table]`. If it does not, the five rides follow each other with the ride's name above each.
+Steam shows `[img]` with GIFs it hosts itself, also inside `[table]`. The addresses come from the item's page "Add/edit images & videos"; a picture deleted there disappears from the text too.
 
 **Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still of the same scene (256 x 256), because the game's uploader and `package.py` want a PNG. It should replace today's drawing, which shows a two-wheeled bicycle, a ride we do not have. That drawing comes from `tools/make_preview.py`, which `release.md` says to run when the art changes: the script has to make the new still, or it will overwrite it.
 
 ### Still to build
 1. Done for these seven by `handoffs/workshop-gifs/cut_ride.py` (268 px, 60 colours chosen per GIF, all under 1 MB). Move it into `scripts/shoot.py` if more GIFs are cut.
 2. For the gallery only: the horn with zombies, reading into a fall, the push with two players.
-3. Sending the preview: SteamCMD takes a GIF as `previewfile` ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)), but `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page. Send the GIF last: the game's uploader sends `preview.png` and would probably replace it (not tried).
+3. Done: the GIF preview is live. To send another one: SteamCMD takes a GIF as `previewfile` ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)), but `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page. Send the GIF last: the game's uploader sends `preview.png` and would probably replace it (not tried).
 
 ## What works for similar mods
 Looked at on 2026-12-23: Bicycle! (about 379,000 subscribers), Skateboard! (161,000) and Kick Scooter! (51,000), all by RedChili; the first two show five stars.
@@ -158,7 +158,7 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 | Places to find them | `ImpracticalTransportLoot.lua`, `ImpracticalTransportPlaced.lua` |
 | Beside the three RedChili mods | journal, "First release work" and "Snow, a looser skater"; `OTHER_RIDES` |
 
-To settle before the page goes public:
+Settled before the page went public, except two PCs:
 - **Paces:** measured again on 2026-12-23 with the real W key in the parking lot, every reading within 0.01: on foot 2.19 tiles a second, skates 2.00, with a full but not overweight pack. So the skates just about keep up; an overweight walker does 1.82. The other rides' paces are no longer on the page.
 - **Single player** was played on 2026-12-27: all five rides with real keys (on, walk, run, sneak, read, fall, get up, rest, off), no error of ours.
 - **Beside other mods** was run again on 2026-12-27: the whole game test passes with all three loaded, and changing between their rides and ours never left two active.
