@@ -1,6 +1,8 @@
 # Releasing to the Steam Workshop
 
-An ordinary upload after a merge is step 7 of the skill `land-pr` ("Upload" below). The rest is for a new page text, picture or visibility, which the owner decides.
+**Nothing is uploaded by itself.** Since the mod is public, every upload is an update for all players, and too many annoy them. Merged changes wait on `main` until the owner asks for an update (their decision, 2026-12-27); a new page text, picture or visibility waits for their yes too. A serious bug in the live version (crashes, lost saves) is worth telling the owner at once, but it is still their call.
+
+What is merged and not on the Workshop yet: `git fetch --tags origin && git log --first-parent --oneline $(git tag -l 'workshop-*' | tail -1)..origin/main -- Contents`
 
 ## Before
 1. Re-read the Indie Stone [Terms](https://projectzomboid.com/blog/support/terms-conditions/) and [Modding Policy](https://projectzomboid.com/blog/modding-policy/) (NOTICE.md records the dates last checked: Terms 2022-10-06, Policy 2022-04-10). If either date changed, re-check NOTICE.md and `workshop.txt`'s credit line.
@@ -10,8 +12,8 @@ An ordinary upload after a merge is step 7 of the skill `land-pr` ("Upload" belo
 ## Build the folder
 `python scripts/package.py` builds `dist/ImpracticalTransport` (git-ignored) from tracked files only and lists what it contains: `workshop.txt`, `preview.png` (256x256), `Contents/mods/ImpracticalTransport/{42,common}`. It refuses to build if `scripts/check_assets.py` finds a game-asset-shaped file that is not in `scripts/asset_allowlist.txt`.
 
-## Upload (after a PR that changed `Contents/` is merged)
-From an up-to-date `main`: `python scripts/upload.py <Steam account name> "<what changed>"`. It builds the package and sends the mod files with SteamCMD; the page's text, pictures, tags and visibility stay as they are. The owner logs in to SteamCMD by hand once (`steamcmd`, then `login <account>`), and again when the script says so. Never put the account name or a password in the repo.
+## Upload (when the owner asks for an update)
+From an up-to-date `main`: `python scripts/upload.py <Steam account name> "<what changed>"`, with one note for everything since the last upload. It builds the package and sends the mod files with SteamCMD; the page's text, pictures, tags and visibility stay as they are. The owner logs in to SteamCMD by hand once (`steamcmd`, then `login <account>`), and again when the script says so. Never put the account name or a password in the repo.
 
 ## Upload by hand (page text, pictures, tags or visibility)
 The public page (text, pictures, Steam's limits) is in [workshop-page.md](workshop-page.md).

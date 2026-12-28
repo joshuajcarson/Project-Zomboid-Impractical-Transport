@@ -4,7 +4,7 @@ Working notes moved out of the README (milestone history, resume notes, human te
 
 ## Public on the Workshop (2026-12-27)
 
-The owner said "Publish and go Public". Checked from outside, without an account: title, text and visibility are live. The page does not mention the interact key yet, and the unicycle GIF shows its older, slower pace. Left for the gallery: the horn, a book into a fall, the fence, a push from a friend.
+The owner said "Publish and go Public". Checked from outside, without an account: title, text and visibility are live. The page does not mention the interact key yet, and the unicycle GIF shows its older, slower pace. Left for the gallery: the horn, a book into a fall, the fence, a push from a friend. Same day: no more uploads after each merge, only when the owner asks (`release.md`): "Constant updates annoy other players".
 
 ## Pick up and go (2026-12-27, branch `claude/pick-up-and-go`)
 
