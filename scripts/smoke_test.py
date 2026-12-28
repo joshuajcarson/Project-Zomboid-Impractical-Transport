@@ -469,7 +469,7 @@ def check_pick_up():
         time.sleep(5); rider, lying = game.bot("smokewhere"), game.bot("smokelying"); on = game.log()[start:]
         "name=- " not in rider and lying == "nothing" or fail(f"the interact key does not take the {item} up: {rider}, on the ground: {lying}")
         f"mount_{low}/" in on and (name == "Trike" or f"pickup_{low}/" in on) or fail(f"taking the {item} up plays none of our clips")
-        game.bot("smokesit", 1); time.sleep(4); seen = game.bot("smokefacing")
+        game.bot("smokeface", -1, 0); time.sleep(2); game.bot("smokesit", 1); time.sleep(4); seen = game.bot("smokefacing")      # away from where aiming() points
         with game.aiming(): time.sleep(1); aimed = game.bot("smokefacing")
         game.bot("smokesit", 0); time.sleep(5)
         "sitting=true" in aimed and aimed.split()[0] != seen.split()[0] and "name=- " not in game.bot("smokewhere") or fail(f"sitting with the {item}, aiming does not turn the rider: {seen}, then {aimed}")
