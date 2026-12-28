@@ -748,6 +748,29 @@ commands.smokefind = function(p, a)
     print(msg); return #found > 0, msg
 end
 
+-- smokefacing: where the player looks, in degrees, and whether they sit on the ground
+commands.smokefacing = function(p, a)
+    return true, string.format("%.0f sitting=%s", math.deg(math.atan2(p:getForwardDirectionY(), p:getForwardDirectionX())), tostring(p:isSitOnGround()))
+end
+
+-- smokelying: every ride of ours on the ground within two tiles: "Type x,y,z turn" for each
+commands.smokelying = function(p, a)
+    local found = {}
+    for dx = -2, 2 do
+        for dy = -2, 2 do
+            local square = getCell():getGridSquare(p:getX() + dx, p:getY() + dy, p:getZ())
+            local objects = square and square:getWorldObjects()
+            for i = 0, objects and objects:size() - 1 or -1 do
+                local object = objects:get(i)
+                if object:getItem():getFullType():find("ImpracticalTransport", 1, true) then
+                    found[#found + 1] = string.format("%s %.2f,%.2f,%.2f turn %.0f", object:getItem():getType(), object:getWorldPosX(), object:getWorldPosY(), object:getWorldPosZ(), object:getItem():getWorldZRotation())
+                end
+            end
+        end
+    end
+    return true, #found == 0 and "nothing" or table.concat(found, "; ")
+end
+
 -- smokeleft: every item of the mod still on or near the player: worn, in hand, in the pack or its bags, on the ground. Fails if there is one.
 commands.smokeleft = function(p, a)
     local found = {}

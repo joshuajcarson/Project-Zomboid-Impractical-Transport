@@ -3,7 +3,7 @@
 A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it, or after sitting); sitonground, sitonground-sitting and sitext (sitting down on the ground, resting there, the game's fidgets meanwhile); actions (laid
 over the others while the rider reads, eats or loots); maskingleft (the layer for the left hand, on stilts and aiming skates for the legs). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
-"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup", on stilts also "climb"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall, or on stilts after a drop that ends face down; <Name>Rest after sitting on the ground with a held ride), LeftHandMask ("stilts", "skates"), TrikePushed and TrikePushing ("walk" or "Run"; the friend also "heave"), TrikeLetGo (the friend has let go); the rest are the engine's own.
+"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup", "pickup", "laydown", on stilts also "climb"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall, or on stilts after a drop that ends face down; <Name>Rest after sitting on the ground with a held ride), LeftHandMask ("stilts", "skates"), TrikePushed and TrikePushing ("walk" or "Run"; the friend also "heave"), TrikeLetGo (the friend has let go); the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib, sys
 PLAYER = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets") / "player"
@@ -102,8 +102,14 @@ for name, (lands_on, hit) in FALLS.items():      # the events are the ones of th
     write("bumped", f"fall_{name.lower()}", f"Bob_{name}Fall", {"RideFall": name, "BumpDone": False, "BumpFall": True}, RIDE, 0.10, once=True,
           events=[(f"FallOn{lands_on}", 0.5, "true"), ("PlaySound", hit, "FallLight"), ("PlayerVoiceSound", hit, "PainFromFallLow"), ("SetVariable", "End", "BumpFallAnimFinished=true")])
 
-# The vehicle lies beside the rider until they take it up. Skates are on the feet: the game's own get-up does.
-for name in ("Pogo", "Trike", "Uni"):
+# From the ground with the interact key: the ride comes up with the rider, who then gets on; and the same way back.
+for name in ("Pogo", "Uni"):
+    low = name.lower()
+    for state in ("idle", *STATES): write(state, f"pickup_{low}", f"Bob_{name}PickUp", {f"{name}Active": True, f"{name}Transition": "pickup"}, TRANSITION, 0.05, once=True)
+    write("idle", f"laydown_{low}", f"Bob_{name}LayDown", {f"{name}Active": False, f"{name}Transition": "laydown"}, TRANSITION, 0.10, once=True, blends={"Idle": 0.5}, out=0.5)      # and stands up
+
+# The vehicle lies beside the rider until they take it up. On skates the rider comes up on the wheels, not on the soles.
+for name in ("Pogo", "Trike", "Uni", "Skates"):
     write("getup", f"getup_{name.lower()}", f"Bob_{name}GetUp", {"RideGetUp": name}, RIDE, 0.10, once=True)
 # Sitting on the ground, the game's way to rest: on the tricycle itself, or with the ride lying beside the rider. The engine waits for SitGroundStarted.
 for name in ("Pogo", "Trike", "Uni"):
@@ -113,6 +119,7 @@ for name in ("Pogo", "Trike", "Uni"):
     write("actions", f"busy_{low}", "Bob_IdleLooting_Mid", active | {"sitonground": True}, SNEAK, 0.20, bones=LEFT_ARM, speed=0.8)      # whatever they do there, reading and eating aside
     write("sitext", f"rest_{low}", f"Bob_{name}Rest", active, SPECIAL, 0.10, once=True, events=[("ExtFinishing", 0.5, "")], bones=NOTHING)      # the game's fidgets would take the hands off the grips
     write("getup", f"rest_{low}_out", f"Bob_{name}RestOut", {"RideGetUp": f"{name}Rest"}, RIDE, 0.10, once=True, out=0.40)
+write("getup", "rest_skates_out", "Bob_SkatesRestOut", {"RideGetUp": "SkatesRest"}, RIDE, 0.20, once=True)
 # On stilts the rider clambers up as when putting them on: the game's own get-up ends on the ground, and the rider would float up from there. Without them it is the right one.
 write("getup", "clamber_stilts", "Bob_StiltsMount", {"RideGetUp": "Stilts", "StiltsActive": True}, RIDE, 0.10, once=True)
 for state in ("idle", *STATES): write(state, "climb_stilts", "Bob_StiltsClimb", {"StiltsActive": True, "StiltsTransition": "climb"}, TRANSITION, 0.20, once=True)      # from standing on the floor, after sitting

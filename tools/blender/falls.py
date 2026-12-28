@@ -1,6 +1,7 @@
 """How each ride throws its rider: Bob_PogoFall, Bob_TrikeFall, Bob_UniFall, Bob_SkatesFall (the stilts use a clip of the game); and Bob_{Pogo,Trike,Uni}GetUp, since
 in the game's own get-up the vehicle hangs in a hand that is on the floor, and so sinks into it. For the same reason Bob_{Pogo,Uni}Rest{In,,Out}: sitting on the
-ground, the vehicle beside them.
+ground, the vehicle beside them. Bob_{Pogo,Uni}PickUp and LayDown: from stooping over the vehicle on the ground to where getting on begins, and back. Bob_Skates{GetUp,RestOut}:
+up onto the wheels, since the game's own get-up ends on the soles and the rider would float up from there.
   blender -b -P tools/blender/falls.py              (after the clips of getting on, which the get-ups lead into; then look at them: tools/blender/pose_preview.py)
 A fall is a list of keys (frame, easing towards it, Key): where the pelvis is, how far the body is pitched, and where hands and feet are, seen from the body.
 Every fall ends the way the game lies a character on its back or its front, since the engine takes over from there. The pelvis stays over the character's
@@ -80,6 +81,10 @@ class Vehicle:
     def between(self, start, end, w, aside):
         at = start.translation.lerp(end.translation, w) + rig.to_armature.to_3x3() @ aside
         return self.on_ground(Matrix.Translation(at) @ start.to_quaternion().slerp(end.to_quaternion(), smooth(w)).to_matrix().to_4x4())
+    def by_grip(self, start, end, w):
+        """The grip goes there in a flat curve, and the vehicle swings round it, its foot on the ground."""
+        turn = start.to_quaternion().slerp(end.to_quaternion(), smooth(w)).to_matrix().to_4x4(); at = (start @ self.grip).lerp(end @ self.grip, w) + rig.to_armature.to_3x3() @ (fwd * 0.16 * math.sqrt(math.sin(math.pi * min(w, 1 - 1e-9))))      # past the shoulder, not through it
+        return self.on_ground(Matrix.Translation(at - turn @ self.grip) @ turn)
 
 
 def write_fall(name, keys, lies_on, vehicle=None, bounce=0):
@@ -114,14 +119,15 @@ def take_hold(pose, grip):
         before = palm(); rig.arm("R", rig.to_world @ hand.matrix.translation + (grip - before) * 0.5, ELBOW)
     if (palm() - before).length > 0.005: sys.exit("the hand does not come to rest at the grip")
     return rig.local_pose(), palm() - grip
-def write_get_up(name, lies_on, vehicle, take=32, stands=54, last=62, clip=None):
-    """From lying there (or sitting, lies_on="Seat") to the first pose of getting on. The right hand holds the vehicle from frame `take` until it `stands`."""
+def starting(lies_on): return seated(0) if lies_on == "Seat" else show(STOOP, None) if lies_on == "Stoop" else rig.lying(lies_on)
+def write_get_up(name, lies_on, vehicle, take=32, stands=54, last=62, clip=None, by_grip=False):
+    """From lying there (or sitting, lies_on="Seat", or bent over it, "Stoop") to the first pose of getting on. The right hand holds the vehicle from frame `take` until it `stands`."""
     up_again = rig.first_pose(MEDIA / f"anims_X/Bob/Bob_{name}Mount.X"); held = rig.held(up_again)
-    keys = [(0, seated(0) if lies_on == "Seat" else rig.lying(lies_on)), *((f, show(k, None)) for f, k in FROM[lies_on]), (last, up_again)]; poses = {}
+    keys = [(0, starting(lies_on)), *((f, show(k, None)) for f, k in FROM[lies_on]), (last, up_again)]; poses = {}
     for (f0, a), (f1, b) in zip(keys, keys[1:]):
         for f in range(f0, f1 + 1): poses[f] = blend(a, b, smooth((f - f0) / (f1 - f0)))
     for f in range(last + 1):
-        w = smooth(max(0.0, min(1.0, (f - take) / (stands - take)))); prop = vehicle.between(vehicle.lying, held, w, (fwd - side * 0.6) * 0.28 * math.sin(math.pi * w))      # round the knees, not through them
+        w = smooth(max(0.0, min(1.0, (f - take) / (stands - take)))); prop = vehicle.by_grip(vehicle.lying, held, w) if by_grip else vehicle.between(vehicle.lying, held, w, (fwd - side * 0.6) * 0.28 * math.sin(math.pi * w))      # round the knees, not through them
         reach = smooth(max(0.0, min(1.0, (f - take + 10) / 10, (last - f) / 8)))
         if reach:
             holding, off = take_hold(poses[f], rig.to_world @ prop @ vehicle.grip); poses[f] = blend(poses[f], holding, reach)
@@ -137,7 +143,16 @@ def write_get_up(name, lies_on, vehicle, take=32, stands=54, last=62, clip=None)
     return poses
 
 
-def seated(breath): return show(low(0.09, -12 + 1.5 * breath, 0.30, hands=(0.27, -0.13, 0.07)), None)      # on the ground, knees up, the hands on them
+def seated(breath):
+    """The way the game sits on the ground (joints measured in Bob_SitGround_Idle): the left leg folded under, the right knee up with the wrist hanging over it, the left hand on the floor."""
+    turned = lambda pitch, yaw=0: rig.turn(lean(up, yaw) @ lean(rig.pitch_axis, pitch))
+    rig.start(Vector((rig.pelvis.x, 0, 0.086)), turned(-26)); rig.loosen(lean(rig.pitch_axis, -26), tilt=20, nod=40 + 1.5 * breath)      # slouched, the left shoulder down
+    at = lambda ahead, height, left: fwd * ahead + up * height + side * left
+    rig.leg("L", at(0.11, 0.045, -0.10), fwd + side - up * 0.25, turned(0, -80)); rig.leg("R", at(0.23, 0.07, -0.08), up + fwd * 0.3 - side * 0.1, turned(0))
+    rig.arm("L", at(-0.05, 0.09, 0.17), side * 0.3 - fwd, turned(-40, -50)); rig.arm("R", at(0.21, 0.29, -0.03), up * 0.3 - side, turned(-40))
+    rig.props_in_hand()
+    return rig.local_pose()
+STOOP = low(0.18, 58, 0.06, hands=(0.12, -0.25, 0.03)); FROM["Stoop"] = []      # bent over the vehicle, hand on it
 FROM["Seat"] = [(14, low(0.17, 52, 0.05, hands=(0.18, -0.26, 0.04)))]
 def write_rest(name, vehicle):
     """Off the ride, down with it in the hand, a breather beside it, and up again to where getting on begins."""
@@ -147,6 +162,11 @@ def write_rest(name, vehicle):
     for f in range(off): w = smooth(f / off); down[f] = rig.with_model_at(blend(riding, rises[last], w), vehicle.between(held, beside, w, Vector((0, 0, 0))))
     write_clip(f"Bob_{name}RestIn", down, last + off, 0.0)
     write_clip(f"Bob_{name}Rest", {f: rig.with_model_at(seated(math.sin(2 * math.pi * f / 100)), vehicle.lying) for f in range(0, 101, 5)}, 100, 0.0)
+
+
+def write_pick_up(name, vehicle):
+    last = 24; up = write_get_up(name, "Stoop", vehicle, take=0, stands=20, last=last, clip=f"Bob_{name}PickUp", by_grip=True)
+    write_clip(f"Bob_{name}LayDown", {last - f: pose for f, pose in up.items()}, last, 0.0)
 
 
 # The spring is pressed much too far and throws the rider into a somersault, flat on the back; the stick hops once more and falls over.
@@ -163,6 +183,7 @@ write_fall("Bob_PogoFall", [
     (50, "soft", Key(y=1.02, z=0.08, pitch=270, my=0.50, mz=0.03, mpitch=90).but(hands=(0.02, 0.05, 0.24), feet=(0.0, -0.42, 0.06))),
 ], "Back", POGO := Vehicle("PogoStick", 0.58, -0.50, lean(up, -40) @ lean(rig.pitch_axis, 90), pogo_stick.GRIP), bounce=32)
 write_rest("Pogo", Vehicle("PogoStick", 0.56, -0.50, lean(up, -32) @ lean(rig.pitch_axis, 90), pogo_stick.GRIP))      # further ahead than after a fall: within reach of the hand
+write_pick_up("Pogo", Vehicle("PogoStick", -0.02, 0.94, lean(rig.pitch_axis, -90), pogo_stick.GRIP))      # its handlebar at the rider's feet
 write_get_up("Pogo", "Back", POGO, stands=61)      # the hand stays on the stick, so it comes up along with the rider
 
 
@@ -206,6 +227,7 @@ write_fall("Bob_UniFall", [
 ], "Front", UNI := Vehicle("Unicycle", 0.76, 0.04, lean(fwd, 90), unicycle.GRIP), bounce=37)
 write_rest("Uni", UNI)
 write_get_up("Uni", "Front", UNI)
+write_pick_up("Uni", Vehicle("Unicycle", 0.10, 0.88, lean(up, -90) @ lean(fwd, 90), unicycle.GRIP))
 
 
 # The skates roll apart sideways, all the way down. A moment to take that in, hands on the floor, then the chest goes down between them and the legs swing in
@@ -227,3 +249,15 @@ write_fall("Bob_SkatesFall", [
     (43, "drop", split(0.08, 0.24, 86, y=0.10, back=0.32, level=0.0, hands=(0.08, 0.10, 0.14))),
     (54, "soft", split(0.06, 0.05, 90, y=0.12, back=0.42, level=0.0, hands=(0.04, 0.06, 0.16))),
 ], "Front")
+
+
+def write_up_on_wheels(clip, lies_on, last):
+    """Up again with the skates on: the keys of the other get-ups, but with the feet a wheel's height above the floor."""
+    end = rig.first_pose(MEDIA / "anims_X/Bob/Bob_SkateIdle.X")
+    wheels = lambda k: k.but(z=k.z + skates_model.RAISE) if k.level > 0 else k      # not on the knees; the feet are seen from the hips and come along
+    keys = [(0, starting(lies_on)), *((f, show(wheels(k), None)) for f, k in FROM[lies_on]), (last, end)]; poses = {}
+    for (f0, a), (f1, b) in zip(keys, keys[1:]):
+        for f in range(f0, f1 + 1): poses[f] = blend(a, b, smooth((f - f0) / (f1 - f0)))
+    write_clip(clip, poses, last, 0.0)
+write_up_on_wheels("Bob_SkatesGetUp", "Front", 58)
+write_up_on_wheels("Bob_SkatesRestOut", "Seat", 34)

@@ -16,6 +16,8 @@ ImpracticalTransport = ImpracticalTransport or {}
 -- mountSeconds: length of the mount clip; dismountSeconds: of the dismount clip, if it differs. Unequipping takes that long
 -- worn: on the feet, not in the hands: aiming stays possible, and nothing has to be mounted again after a fall: the get-up ends on the stilts
 -- climbSeconds: of the clip that takes a rider who stands on the floor up again, after sitting
+-- stoopSeconds: of the clips that take the ride up from the ground, before getting on, and lay it down after getting off (none for a tricycle, which stands)
+-- lies: where those clips have the ride on the ground (ImpracticalTransportPickUp.lua)
 -- getupSeconds: length of the clip that follows the dismount once the item is off
 -- climbFall: chance of falling after each of the engine's climbing states; carFall: chance of falling instead of getting into a car
 -- bogged: ground slower than this (sand, snow, water) plays the struggling clips
@@ -24,7 +26,7 @@ ImpracticalTransport = ImpracticalTransport or {}
 -- strides: walks over a low fence as if it were not there; tall: hits the head on every door frame
 local PROFILES = {
     ["ImpracticalTransport.PogoStick"] = {
-        name = "Pogo", mountSeconds = 1.2,
+        name = "Pogo", mountSeconds = 1.2, stoopSeconds = 0.8, lies = { ahead = 0.95, right = 0, turn = 90 },
         speed = { [""] = 0.86, Run = 1.6, Sprint = 2.0 },
         tier1 = 0.8, tier2 = 0.5,
         drain = 0.0009, drainRun = 1.6, drainSprint = 2.5,
@@ -33,7 +35,7 @@ local PROFILES = {
     },
     -- a child's tricycle under a grown rider: slow and tiring, but it rarely throws the rider
     ["ImpracticalTransport.Tricycle"] = {
-        name = "Trike", mountSeconds = 1.1,
+        name = "Trike", mountSeconds = 1.1, lies = { ahead = 0.35, right = 0, turn = 90 },
         speed = { [""] = 0.58, Run = 0.78 },
         slip = 0.03, slipRun = 2.0, slipSeconds = { 1.0, 2.0 }, slipFall = 0.25,
         tier1 = 0.8, tier2 = 0.5,
@@ -65,8 +67,8 @@ local PROFILES = {
     },
     -- a unicycle: balance is the whole job, so it wobbles often and falls more than the tricycle
     ["ImpracticalTransport.Unicycle"] = {
-        name = "Uni", mountSeconds = 1.1,
-        speed = { [""] = 0.46, Run = 0.62 },
+        name = "Uni", mountSeconds = 1.1, stoopSeconds = 0.8, lies = { ahead = 0.95, right = 0.2, turn = 180 },
+        speed = { [""] = 0.64, Run = 0.89 },
         slip = 0.10, slipRun = 2.5, slipSeconds = { 0.8, 1.4 },      -- a wobble that usually recovers
         tier1 = 0.8, tier2 = 0.5,
         drain = 0.001, drainRun = 1.6, drainSprint = 1.6,
@@ -78,7 +80,7 @@ ImpracticalTransport.PROFILES = PROFILES
 
 -- Ground under the rider, first match wins (lower-cased FloorMaterial property plus floor sprite name). Every number is a multiplier on top
 -- of the profile and of whatever vanilla already slows walking by: speed scales the hop, stumble scales the trip chance (endurance drain
--- rises as speed falls); sound is the kind of floor for ImpracticalTransportSounds.lua, the street's without one. Unmatched ground counts as 1. Unknown ground is printed once so this list can be extended. scripts/find_ground.py finds each class on the map.
+-- rises as speed falls); sound is the kind of floor for ImpracticalTransportSounds.lua, the street's without one. Unmatched ground counts as 1 and sounds like the floor of a house (NEUTRAL). In debug it is printed once so this list can be extended. scripts/find_ground.py finds each class on the map.
 local SURFACES = {
     { "snow",   speed = 0.55, stumble = 2.5, sound = "Soft" },
     { "water",  speed = 0.30, stumble = 3.0, sound = "Soft" },
@@ -138,7 +140,7 @@ function ImpracticalTransport.groundAt(square, forced)
     for _, surface in ipairs(SURFACES) do
         if label:find("%f[%a]" .. surface[1]) then return surface end      -- at a word start, so "tilesandstone" is not sand
     end
-    if not seenGround[label] then seenGround[label] = true; print("ImpracticalTransport unclassified ground: " .. label) end
+    if not seenGround[label] then seenGround[label] = true; log("unclassified ground: %s", label) end
     return NEUTRAL
 end
 
@@ -268,6 +270,7 @@ end
 --   last: the profile of the tick before, false for none; putOn: a worn ride was put on and its mount clip is still to come
 --   lost: names of profiles, or profile and tier, or profile and "Fall", whose clips failed to load; place, stuckIn: where, and in which node without a clip, they were at the last check
 --   staysOn: they get up from resting on the tricycle, and never leave it
+--   after: the transition that follows the one going on, and its length; pickedUp: the ride comes from the ground: up with it first
 --   sat: on stilts they sit or lie down, or are getting up from that
 --   seated: they sit or lie down, or are getting up from that
 --   still: they cannot move, because they are getting on
@@ -322,6 +325,7 @@ function ImpracticalTransport.isRiding(player) return player:isLocalPlayer() and
 
 -- Ends whatever is timed: a mount, a slip, a glide.
 local function clearTimed(player, rider)
+    rider.after = nil
     if rider.mountUntil then rider.mountUntil = nil; set(player, rider.kind .. "Transition", "") end
     if rider.slipUntil then rider.slipUntil = nil; set(player, rider.kind .. "Stall", false) end
     if rider.coastUntil then rider.coastUntil = nil; set(player, rider.kind .. "Coast", false) end
@@ -478,9 +482,13 @@ local function isThreatened(player, rider)
 end
 local function blockFighting(player, rider, isHeld)
     local blocked = isHeld and (player:getVehicle() ~= nil or not isThreatened(player, rider))
+    local noAim = blocked and not player:isSitOnGround()      -- sitting beside it they turn by aiming, to look around
+    if noAim ~= rider.noAim then
+        rider.noAim = noAim
+        player:setIgnoreAimingInput(noAim)
+    end
     if blocked ~= rider.aimBlocked then
         rider.aimBlocked = blocked
-        player:setIgnoreAimingInput(blocked)
         player:setAuthorizeMeleeAction(not blocked)
         player:setAuthorizeShoveStomp(not blocked)
     end
@@ -490,6 +498,14 @@ local function blockFighting(player, rider, isHeld)
     log("let go: %s", isHit and "hit" or "fights")
     ISTimedActionQueue.clear(player)
     player:dropHandItems()      -- the engine's own: at once, and the server hears of it
+end
+
+-- Free to take up or lay down a ride: on their feet, and with nothing else going on.
+function ImpracticalTransport.canPickUp(player)
+    local rider = riderOf(player)
+    return player:isLocalPlayer() and not player:isDead() and not player:getVehicle() and not player:hasTimedActions() and not player:isAiming() and not rider.mountUntil
+        and not rider.pushing and not rider.pushed and not isDown(player) and not climbing(player) and not onOtherRide(player)
+        and player:getActionStateName():lower():find("^siton") == nil and player:getActionStateName() ~= "onbed"
 end
 
 -- Now and then the game fails to load a clip (docs/research/engine-notes.md, area 6). Its node then plays nothing: the rider is stuck in it until the game is
@@ -530,7 +546,7 @@ local function updateFall(player, rider, ridden)
     local state = player:getActionStateName()
     -- after a drop the game's own get-up would leave a rider on stilts floating; clambering up starts on the belly
     if down and (state == "bumped" or state == "knockeddown" and ridden and ridden.tall and player:getVariableBoolean("fallOnFront")) then getUp = fall end
-    if ridden and not ridden.worn and state:find("sitonground", 1, true) == 1 then getUp = ridden.name .. "Rest" end      -- before they stand up, or the game's own clip begins
+    if ridden and not ridden.tall and state:find("sitonground", 1, true) == 1 then getUp = ridden.name .. "Rest" end      -- before they stand up, or the game's own clip begins
     set(player, "RideFall", fall)
     set(player, "RideGetUp", getUp)
 end
@@ -574,6 +590,7 @@ local function updateItem(player, rider, profile)
     end
     if not profile and last and rider.mountUntil and not rider.riding then
         rider.mountUntil = getTimestampMs() + (last.getupSeconds or 0) * 1000
+        rider.after = nil
         if last.getupSeconds then set(player, last.name .. "Transition", "getup") end
     end
 end
@@ -645,7 +662,7 @@ end
 -- The clip that gets the rider on does not carry them, but a movement key would put the engine in another state, where the clip starts over.
 local function holdStill(player, rider)
     if isDown(player) then rider.still = nil; return end      -- the engine holds a fallen player itself, and lets go of them
-    local still = rider.riding and rider.mountUntil ~= nil and not isSeated(player)      -- a key gets them up from a seat
+    local still = rider.mountUntil ~= nil and (rider.riding and not isSeated(player) or currentAction(player).Type == "ImpracticalTransportLayDownAction")      -- a key gets them up from a seat
     local map = ISWorldMap_instance and ISWorldMap_instance:isVisible()      -- it has the same block of its own, and ends it when it closes
     if still or rider.still and not map then player:setBlockMovement(still) end      -- every tick, since closing the map in the middle ends ours too
     rider.still = still
@@ -662,21 +679,30 @@ local function updateRiding(player, rider, profile)
     local thrown = isHeld and (isDown(player) and not rider.staysOn or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
     -- Somebody on the ground gets up first: ending the ride in the middle of that would throw them back onto the belly.
     local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player) and not (rider.putOn and (isUpright(player, profile) or GUN[currentAction(player).Type]))) and not rider.lost[profile.name]
+    local action = currentAction(player)
+    if action.ipPicksUp then rider.pickedUp = true elseif action.Type ~= nil or riding and rider.riding then rider.pickedUp = nil end
     if riding ~= rider.riding then
         clearTimed(player, rider)
         setRiding(player, rider, riding)
         rider.sightAt = riding and isHeld and rider.besideIt and getTimestampMs() + ARMS_BACK_SECONDS * 1000 or nil      -- not after a swap cancelled on the way off: that never hid it
-        local stepsOff = not riding and profile and currentAction(player).ipDismount
+        local stepsOff = not riding and profile and action.ipDismount
         if riding and (isHeld or rider.putOn) or stepsOff then      -- any other action has arms of its own and hides a held ride: no clip for that
             rider.putOn = nil
-            rider.mountUntil = getTimestampMs() + (stepsOff and DISMOUNT_LIMIT_SECONDS or profile.mountSeconds) * 1000
-            set(player, rider.kind .. "Transition", riding and "mount" or "dismount")
+            local first, seconds = riding and "mount" or "dismount", stepsOff and DISMOUNT_LIMIT_SECONDS or profile.mountSeconds
+            if riding and rider.pickedUp and profile.stoopSeconds then
+                first, seconds, rider.after = "pickup", profile.stoopSeconds, { "mount", profile.mountSeconds }
+            elseif stepsOff and action.Type == "ImpracticalTransportLayDownAction" and profile.stoopSeconds then
+                seconds, rider.after = profile.mountSeconds, { "laydown", DISMOUNT_LIMIT_SECONDS }
+            end
+            rider.mountUntil = getTimestampMs() + seconds * 1000
+            set(player, rider.kind .. "Transition", first)
         end
     end
     if riding then climbAfterSitting(player, rider, profile) end
     if rider.mountUntil and getTimestampMs() > rider.mountUntil then
-        rider.mountUntil = nil
-        set(player, rider.kind .. "Transition", "")
+        local after = rider.after
+        rider.after, rider.mountUntil = nil, after and getTimestampMs() + after[2] * 1000
+        set(player, rider.kind .. "Transition", after and after[1] or "")
     end
     holdStill(player, rider)
     updateSight(player, rider, isHeld)
