@@ -7,7 +7,7 @@ What is merged and not on the Workshop yet: `git fetch --tags origin && git log 
 ## Before
 1. Re-read the Indie Stone [Terms](https://projectzomboid.com/blog/support/terms-conditions/) and [Modding Policy](https://projectzomboid.com/blog/modding-policy/) (NOTICE.md records the dates last checked: Terms 2022-10-06, Policy 2022-04-10). If either date changed, re-check NOTICE.md and `workshop.txt`'s credit line.
 2. `python scripts/smoke_test.py static` and, since `Contents/` is what ships, the full `python scripts/smoke_test.py play` (see CONTRIBUTING.md). Before the page goes public the owner also closes the `needs-human-test` issues of the release; an ordinary upload does not wait for them.
-3. If the art changed: `python tools/make_preview.py` (writes `preview.png` and `42/poster.png`).
+3. If the art changed: `blender -b -P tools/blender/poster.py` (writes `preview.png` and `42/poster.png`).
 
 ## Build the folder
 `python scripts/package.py` builds `dist/ImpracticalTransport` (git-ignored) from tracked files only and lists what it contains: `workshop.txt`, `preview.png` (256x256), `Contents/mods/ImpracticalTransport/{42,common}`. It refuses to build if `scripts/check_assets.py` finds a game-asset-shaped file that is not in `scripts/asset_allowlist.txt`.

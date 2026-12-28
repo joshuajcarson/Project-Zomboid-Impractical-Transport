@@ -122,7 +122,7 @@ For all: noon, dry, no panels on screen, a clean outfit (the tester's own clothe
 
 Steam shows `[img]` with GIFs it hosts itself, also inside `[table]`. The addresses come from the item's page "Add/edit images & videos"; a picture deleted there disappears from the text too.
 
-**Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still of the same scene (256 x 256), because the game's uploader and `package.py` want a PNG. It should replace today's drawing, which shows a two-wheeled bicycle, a ride we do not have. That drawing comes from `tools/make_preview.py`, which `release.md` says to run when the art changes: the script has to make the new still, or it will overwrite it.
+**Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still (256 x 256), because the game's uploader and `package.py` want a PNG. Since 2026-12-28 it and the game's mod list (`42/poster.png`) show our five models, drawn by `tools/blender/poster.py`: a still of the page's scene would be game footage, which stays out of the repo.
 
 ### Still to build
 1. Done for these seven by `handoffs/workshop-gifs/cut_ride.py` (268 px, 60 colours chosen per GIF, all under 1 MB). Move it into `scripts/shoot.py` if more GIFs are cut.

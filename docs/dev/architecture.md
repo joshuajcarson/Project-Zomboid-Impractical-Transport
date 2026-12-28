@@ -37,6 +37,7 @@ Run any of them with `"C:\Program Files\Blender Foundation\Blender 4.1\blender.e
 - `pogo_hop.py`, `tricycle_ride.py`, `unicycle_ride.py`, `skates_glide.py`, `stilts_gait.py`, `falls.py`, `turns.py`: the clips.
 - `clipio.py`: writes clips and skinned (worn) models. `zomboid_x.py`: reads the game's text `.X` files. The armature rest is the **skin bind pose** (T-pose), not the frames' first pose; keep that, it is what makes vanilla clips look right.
 - `pose_preview.py`: renders the shipped models alone and on a mannequin posed by the shipped clips, with the real attachment values. Needs no game install; also runs with `bpy` from PyPI. Use it after any model, clip or attachment change.
+- `poster.py`: the picture in the game's mod list (`42/poster.png`) and `preview.png`, a render of the five shipped models. Run it after a model changes.
 
 A pose offset given to `Bip01` is in the frame of its parent `Dummy01`, which is turned 90 degrees about x: "back" there is "up" in the world. `Rig.standing` handles it.
 

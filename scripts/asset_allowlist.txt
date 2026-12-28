@@ -14,7 +14,7 @@ Contents/mods/ImpracticalTransport/42/media/textures/Item_Unicycle.png
 # our hand-written PZ scripts
 Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_items.txt
 Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_models.txt
-# tools/make_preview.py
+# tools/blender/poster.py
 preview.png
 Contents/mods/ImpracticalTransport/42/poster.png
 # tools/make_sounds.py, cut from open recordings: who made them is in CREDITS.txt
