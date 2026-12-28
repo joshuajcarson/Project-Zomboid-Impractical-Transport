@@ -36,7 +36,8 @@ end
 local function pickUp(player, object)
     local item = object:getItem()
     if ImpracticalTransport.refuseSecond(player, { item = item }) then return end
-    player:faceThisObject(object)
+    local x, y = object:getWorldPosX(), object:getWorldPosY()
+    if IsoUtils.DistanceTo(player:getX(), player:getY(), x, y) > 0.2 then player:faceLocationF(x, y) end      -- not faceThisObject: that looks at the middle of the tile. On the rider's own spot there is no direction to turn to
     if isClient() then
         local floor = ISInventoryPage.GetFloorContainer(player:getPlayerNum())      -- the loot window fills it, but not while it is hidden
         if not floor:contains(item) then floor:clear(); floor:AddItem(item) end      -- cleared: what was taken from the ground stays listed, and blocks its own return
