@@ -2,7 +2,7 @@
 
 **Nothing is uploaded by itself.** Since the mod is public, every upload is an update for all players, and too many annoy them. Merged changes wait on `main` until the owner asks for an update (their decision, 2026-12-27); a new page text, picture or visibility waits for their yes too. A serious bug in the live version (crashes, lost saves) is worth telling the owner at once, but it is still their call.
 
-What is merged and not on the Workshop yet: `git log --first-parent --oneline $(git tag -l 'workshop-*' | tail -1)..main -- Contents`
+What is merged and not on the Workshop yet: `git fetch --tags origin && git log --first-parent --oneline $(git tag -l 'workshop-*' | tail -1)..origin/main -- Contents`
 
 ## Before
 1. Re-read the Indie Stone [Terms](https://projectzomboid.com/blog/support/terms-conditions/) and [Modding Policy](https://projectzomboid.com/blog/modding-policy/) (NOTICE.md records the dates last checked: Terms 2022-10-06, Policy 2022-04-10). If either date changed, re-check NOTICE.md and `workshop.txt`'s credit line.
