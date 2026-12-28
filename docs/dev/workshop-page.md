@@ -1,6 +1,6 @@
-# Workshop page: draft for the public release (#27)
+# Workshop page (#27)
 
-Written 2026-12-23. **Nothing here is on Steam yet, and `workshop.txt` and `preview.png` are unchanged.** The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). On 2026-12-26 the owner approved the whole text again, with the new lines (stilts zombie, colours, letting go in a fight, existing saves, the thanks for the sounds), and asked for riding GIFs instead of falls. Publishing it still needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
+Written 2026-12-23. **Live and public since 2026-12-27** with the owner's yes: this title and text, GIFs 1 to 7 in the gallery, GIF 1 as the preview image. `workshop.txt` holds the same text with the pictures' addresses. The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). On 2026-12-26 the owner approved the whole text again, with the new lines (stilts zombie, colours, letting go in a fight, existing saves, the thanks for the sounds), and asked for riding GIFs instead of falls. Every later change of the page needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
 
 ## Title
 **`[B42/MP] Impractical Transport`**: the name stays, and players look for the build and "MP" in the title. At most 128 bytes. It was on the draft the owner approved.
@@ -120,7 +120,7 @@ For all: noon, dry, no panels on screen, a clean outfit (the tester's own clothe
 
 **Filmed on 2026-12-27: 1 to 7.** The rider wears a business suit, which suits the tone, and has no name overhead. `page.py` dresses the tester, `ride.py <Item:look:left|right[:fall]>` films, `cut_ride.py` makes the GIFs and `page-preview.html`, the page as Steam will show it. They and the GIFs are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB. The first six, all falls and facing the camera, are in `old/` there.
 
-Not tried: whether Steam shows `[img]` inside `[table]`. If it does not, the five rides follow each other with the ride's name above each.
+Steam shows `[img]` with GIFs it hosts itself, also inside `[table]`. The addresses come from the item's page "Add/edit images & videos"; a picture deleted there disappears from the text too.
 
 **Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still of the same scene (256 x 256), because the game's uploader and `package.py` want a PNG. It should replace today's drawing, which shows a two-wheeled bicycle, a ride we do not have. That drawing comes from `tools/make_preview.py`, which `release.md` says to run when the art changes: the script has to make the new still, or it will overwrite it.
 

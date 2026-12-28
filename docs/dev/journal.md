@@ -2,6 +2,10 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. New sections go on top; what stands below "Where the backlog lives now" is history.
 
+## Public on the Workshop (2026-12-27)
+
+The owner said "Publish and go Public". Checked from outside, without an account: title, text and visibility are live. The page does not mention the interact key yet, and the unicycle GIF shows its older, slower pace. Left for the gallery: the horn, a book into a fall, the fence, a push from a friend.
+
 ## Pick up and go (2026-12-27, branch `claude/pick-up-and-go`)
 
 From the owner's play session before the release. Their answers are in `docs/human-testing-queue.md`.
