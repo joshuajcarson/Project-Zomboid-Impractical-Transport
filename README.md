@@ -2,7 +2,7 @@
 
 A Project Zomboid **Build 42** mod of ridiculous ways to get around, all of them worse than walking (skates on good pavement come close). They look silly, move slowly, tire you out, trip you, and punish you on rough ground.
 
-> Work in progress. Not public on the Steam Workshop yet.
+> Work in progress. Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3861038810).
 
 ## Transports
 
