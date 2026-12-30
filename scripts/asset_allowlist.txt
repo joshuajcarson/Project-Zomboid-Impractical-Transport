@@ -14,6 +14,8 @@ Contents/mods/ImpracticalTransport/42/media/textures/Item_Unicycle.png
 # our hand-written PZ scripts
 Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_items.txt
 Contents/mods/ImpracticalTransport/42/media/scripts/ImpracticalTransport_models.txt
+# hand-written; every mod's sandbox options are in a file of this name
+Contents/mods/ImpracticalTransport/42/media/sandbox-options.txt
 # tools/blender/poster.py
 preview.png
 Contents/mods/ImpracticalTransport/42/poster.png

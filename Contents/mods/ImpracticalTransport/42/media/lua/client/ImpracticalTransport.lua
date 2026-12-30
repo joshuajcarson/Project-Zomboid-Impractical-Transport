@@ -118,10 +118,10 @@ local function log(format, ...)
     if ImpracticalTransport.debug then print("ImpracticalTransport " .. string.format(format, ...)) end
 end
 
--- How fast the ride's clips play, 1 = as they were made.
-local function playbackSpeed(player, profile)
+-- How fast the ride's clips play, 1 = as they were made. Skates are fast on pavement already: there the setting asks for less.
+local function playbackSpeed(player, profile, paved)
     local wanted = SPEEDS[SandboxVars.ImpracticalTransport and SandboxVars.ImpracticalTransport.Speed or 1] or 1
-    local factor = wanted >= WALKING and wanted / profile.speed[""] or wanted
+    local factor = wanted >= WALKING and wanted / (profile.speed[""] * (paved and profile.paved or 1)) or wanted
     return factor * (1 - (player:isRunning() and LOAD_SLOWS_RUN or LOAD_SLOWS) * player:getMoodles():getMoodleLevel(MoodleType.HEAVY_LOAD))
 end
 
@@ -739,7 +739,7 @@ local function updateCoast(player, rider, profile)
         if not ImpracticalTransport.calm and accident(fallChance) then
             ImpracticalTransport.stumble(player, profile)
         else
-            rider.coastUntil, rider.coastFrom = now + profile.coast[gait] * 1000 / playbackSpeed(player, profile), { x = player:getX(), y = player:getY() }
+            rider.coastUntil, rider.coastFrom = now + profile.coast[gait] * 1000 / playbackSpeed(player, profile, groundUnder(player, profile).paved), { x = player:getX(), y = player:getY() }
             set(player, profile.name .. "CoastGait", gait == "run" and "Run" or "walk")
             set(player, profile.name .. "Coast", true)
             log("coast %s", gait)
@@ -910,7 +910,7 @@ local function readRide(player, rider, profile)
     ride.terrain = ride.vanilla * ride.ground.speed                             -- whatever slows walking slows the ride too
     ride.pace = ride.tired * ride.terrain * (ride.ground.paved and profile.paved or 1)
     ride.tier = tierFor(profile, ride.pace, ride.ground, rider.lost)
-    ride.playback = playbackSpeed(player, profile)
+    ride.playback = playbackSpeed(player, profile, ride.ground.paved)
     return ride
 end
 
