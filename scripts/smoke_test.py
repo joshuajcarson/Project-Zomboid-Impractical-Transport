@@ -50,6 +50,13 @@ def write_world():
         found == 1 or fail(f"the harness's sandbox settings have {found} lines for {name}")
     (folder / f"{WORLD}_SandboxVars.lua").write_text(sandbox, encoding="utf-8")
 
+server_log = None
+def server_errors():
+    """The mod's errors in the log of the server that this run started."""
+    lines = server_log.read_bytes().replace(b"\x00", b"").decode("utf-8", "replace").splitlines() if server_log else []
+    ours = re.compile("|".join([MOD_ID, "Impractical Transport", *ITEMS]), re.I)
+    return [l for l in lines if ours.search(l) and (ERR.search(l) or "loot list not found" in l)]
+
 def stage_server():
     rc = subprocess.run([sys.executable, str(RL / "scripts" / "track_game_version.py")], cwd=RL).returncode
     rc and print("WARN game classes the RL harness depends on changed (see its docs/version-notes.md); results may be unreliable")
@@ -72,8 +79,8 @@ def stage_server():
         if "*** SERVER STARTED" in text: break
         time.sleep(5)
     else: fail(f"server did not start, see {log}")
-    bad = [l for l in text.splitlines() if MOD_ID.lower() in l.lower() and ERR.search(l)] or \
-          [l for l in text.splitlines() if re.search("|".join(ITEMS), l) and ERR.search(l)]
+    global server_log; server_log = log
+    bad = server_errors()
     re.search(r"required mod .* not found", text) and fail(f"server could not find a mod in its list, see {log}")
     re.search(rf"loading {MOD_ID}", text) or fail(f"server never loaded {MOD_ID}, see {log}")
     bad and fail("mod errors in server log:\n" + "\n".join(bad[:10]))
@@ -340,6 +347,21 @@ def check_speed_setting(walking):
         for _ in range(2): game.chat(f'/additem "{game.USER}" Base.Sledgehammer'); time.sleep(2)
         time.sleep(4); loaded = max(game.cruise(12), game.cruise(-12)); game.chat("/removeitem Base.Sledgehammer 0"); game.bot("smokeground", "off")
         print(f"PogoStick: {free:.2f} tiles/s, {loaded:.2f} with a heavy load"); loaded < 0.97 * free or fail("a heavy load does not slow a ride")
+
+def check_extras():
+    """What hangs on parts of the game that are likely to move: the horn, getting into a car, the fall rate, and what a rider may not do."""
+    with game.riding("Tricycle"): game.bot("smokehonk")
+    game.give("Stilts"); (tried := game.bot("smokebreak", "Stilts")) == "queued 0" or fail(f"broken stilts can be put on: {tried}"); game.take("Stilts")
+    game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(3)
+    with game.riding("Stilts"):
+        (tried := game.bot("smokesquats")) == "queued 0" and "Node: idle_stilts" in game.bot("smokewhere") or fail(f"a rider does squats on stilts: {tried}")
+        at = game.pos(); made = game.server("lua", f"return tostring(addVehicleDebug('Base.CarNormal', IsoDirections.N, nil, getSquare({int(at['x']) + 2}, {int(at['y'])}, 0)))")["msg"]; time.sleep(4)
+        for rate, falls in ((1, True), (0, False)):
+            game.bot("smokeoption", "fallRate", rate); start = len(game.log()); game.bot("smokecar"); time.sleep(6); fell = "ImpracticalTransport stumble" in game.log()[start:]
+            fell or game.bot("smokecar", 1); time.sleep(6)
+            fell == falls or fail(f"getting into a car on stilts at fall rate {rate}: {'a' if fell else 'no'} fall ({made})")
+        game.bot("smokeoption", "fallRate", 1)
+    game.bot("smokecars", 40, "remove"); time.sleep(3); game.teleport("dirt_field")
 
 def check_hazards():
     """Stairs, a shove, a swing and rain on skates. The chances are set to 1: what is tested is that the mod notices."""
@@ -651,11 +673,12 @@ def stage_play():
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     walking > 1.6 or fail("the tester walks far too slowly to measure rides against (about 2.1 is right): are the feet hurt, or is there broken glass on the test field?")
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_speed_setting(walking); check_one_ride(); check_stilts(walking); check_push(); check_pick_up(); check_snow(); check_window(); check_looks(); check_placed()
+    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_speed_setting(walking); check_extras(); check_one_ride(); check_stilts(walking); check_push(); check_pick_up(); check_snow(); check_window(); check_looks(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     check_zombie()
-    errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
+    errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:|lost the animation of", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")
+    (bad := server_errors()) and fail(f"{len(bad)} mod errors in the server log, first: {bad[0][:200]}")
     game.bot("smokecalm", 0)
 
 if __name__ == "__main__":

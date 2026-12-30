@@ -40,7 +40,7 @@ def bot(*command):
         answer = re.search(rf"RLBOT {re.escape(str(command[0]))} -> (\w+) (\w+) (.*?)\.?$", log()[start:], re.M)
         if answer: return answer[3] if answer[2] == "true" else sys.exit(f"bot {command}: {answer[3]}")
         time.sleep(0.1)
-    return "no answer"
+    sys.exit(f"bot {command}: no answer in the client log")
 
 
 def chat(command): return bot("smokechat", command)

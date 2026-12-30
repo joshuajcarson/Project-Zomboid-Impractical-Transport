@@ -66,8 +66,9 @@ local function layDown(player, item, profile)
     if not isClear(square, here) or not isClear(beyond, square) then
         square, x, y = here, player:getX(), player:getY()
     end
+    local fromX, fromY = math.max(0.01, x - square:getX()), math.max(0.01, y - square:getY())      -- the game replaces an offset of 0 with a random one
     local turn = (math.deg(math.atan2(dy, dx)) + lies.turn) % 360
-    ISTimedActionQueue.add(ImpracticalTransportLayDownAction:new(player, item, square, x - square:getX(), y - square:getY(), square == here and math.max(0, player:getZ() - here:getZ()) or 0, turn, profile.mountSeconds + (profile.stoopSeconds or 0)))
+    ISTimedActionQueue.add(ImpracticalTransportLayDownAction:new(player, item, square, fromX, fromY, square == here and math.max(0, player:getZ() - here:getZ()) or 0, turn, profile.mountSeconds + (profile.stoopSeconds or 0)))
 end
 
 local lastCall = 0

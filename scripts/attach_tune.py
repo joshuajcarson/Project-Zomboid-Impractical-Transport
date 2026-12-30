@@ -4,14 +4,14 @@ nothing is written to disk: copy the numbers of the winner into all four looks o
   python scripts/attach_tune.py <item> <model> "ox,oy,oz,rx,ry,rz" ["..." ...]
   e.g.  python scripts/attach_tune.py Unicycle Unicycle_3d "-0.1734,-0.105,-0.5744,-90,0,-163.2" "-0.1734,-0.105,-0.5744,-90,0,-175"
 One row per variant; columns = the four facings on screen (straight at the camera, right, left, away). The sheet is previews/tune.png."""
-import sys, time
+import atexit, sys, time
 import game, shoot
 
 if len(sys.argv) < 4: sys.exit(__doc__)
 item, model, *variants = sys.argv[1:]
 FACINGS = ((1.5, 1.5), (1.5, -1.5), (-1.5, 1.5), (-1.5, -1.5))      # southeast, northeast, southwest, northwest
 pictures = []
-game.bot("smokecalm", 1); game.bot("smokeview", 3)
+game.bot("smokecalm", 1); atexit.register(game.bot, "smokecalm", 0); game.bot("smokeview", 3)
 with game.riding(item):
     for v, variant in enumerate(variants):
         print(game.bot("smokeattach", model, variant))

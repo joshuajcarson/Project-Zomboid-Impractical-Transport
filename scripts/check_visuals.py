@@ -27,10 +27,12 @@ def off():
     side = -side; game.walk(14 * side); time.sleep(2)      # there and back, to stay on the field
 
 
+unknown = set(scenes) - {"icon", "mount", "ride", "slip", "coast", "turn", "read", "eat", "fence", "fall", "dismount"}
+if unknown: sys.exit(f"no such scene: {', '.join(sorted(unknown))}")
 weather = contextlib.ExitStack(); atexit.register(weather.close)      # the snow ends with the script
 if snowy: weather.enter_context(game.snow())
 if place: game.teleport(place)
-game.server("settime", 12); game.bot("smokecalm", 1); game.give(item)      # noon: the evening is too dark to film
+game.server("settime", 12); game.bot("smokecalm", 1); atexit.register(game.bot, "smokecalm", 0); game.give(item)      # noon: the evening is too dark to film
 if "icon" in scenes: game.bot("smokeui"); time.sleep(1); shoot.shot(OUT / f"{item}_icon.png")
 game.bot("smokeview", 4 if item == "Stilts" else 6)
 if "mount" in scenes: film("mount", *GETTING_ON, lambda: game.bot("smokewear" if item in game.WORN else "smokeequipaction", item)); time.sleep(2)
@@ -43,7 +45,8 @@ def look(*ways):
 if "turn" in scenes: game.bot("smokeface", 5, 0); time.sleep(2); film("turn", 24, 6, lambda: threading.Thread(target=look, args=((0, 5), (5, 0), (-5, 0))).start())
 for scene, thing in (("read", "Base.Book"), ("eat", "Base.Apple")):
     if scene in scenes:
-        film(scene, 6, 2, lambda: game.bot("smokeuse", scene, thing)); off(); film(f"{scene}_riding", 6, 6); game.stop()
+        game.chat(f'/additem "{game.USER}" {thing}'); time.sleep(2)
+        film(scene, 6, 2, lambda: game.bot("smokeuse", scene, thing)); off(); film(f"{scene}_riding", 6, 6); game.stop(); game.chat(f"/removeitem {thing} 0")
 if "fence" in scenes:
     def climb():
         with game.keys(game.W, game.A): time.sleep(2)      # west, at the fence; stilts need no more

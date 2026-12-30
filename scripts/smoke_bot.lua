@@ -699,13 +699,31 @@ commands.smokeuse = function(p, a)
     return true, a.a
 end
 
+-- smokesquats: a minute of them, as from the fitness window; answers how many actions are queued
+commands.smokesquats = function(p, a)
+    ISTimedActionQueue.add(ISFitnessAction:new(p, "squats", 1, FitnessExercises.exercisesType.squats, "squats"))
+    return true, "queued " .. #ISTimedActionQueue.getTimedActionQueue(p).queue
+end
+
+-- smokebreak|item: wear out that item in the pack and try to put it on; answers how many actions are queued
+commands.smokebreak = function(p, a)
+    local item = p:getInventory():getFirstTypeRecurse(a.a)
+    if not item then return false, "no " .. a.a end
+    item:setCondition(0); ISTimedActionQueue.add(ISWearClothing:new(p, item))
+    return true, "queued " .. #ISTimedActionQueue.getTimedActionQueue(p).queue
+end
+
 -- smokehonk: the tricycle's horn
 commands.smokehonk = function(p, a) return ImpracticalTransport.honk(p), "honk" end
 
 -- smokecar|1: get into the nearest car (1: out of it again)
 commands.smokecar = function(p, a)
     if a and a.a == "1" then ISTimedActionQueue.add(ISExitVehicle:new(p)); return true, "getting out" end
-    local vehicle = p:getNearVehicle()
+    local vehicle, all = p:getNearVehicle(), getCell():getVehicles():iterator()      -- the game's own answer wants them at a door
+    while not vehicle and all:hasNext() do
+        local other = all:next()
+        if other:DistTo(p) < 5 then vehicle = other end
+    end
     if not vehicle then return false, "no car near" end
     ISTimedActionQueue.add(ISEnterVehicle:new(p, vehicle, 0))
     return true, "getting in"
