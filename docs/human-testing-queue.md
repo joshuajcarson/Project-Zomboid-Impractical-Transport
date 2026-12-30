@@ -25,6 +25,8 @@ Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTrans
 | 10 | Two PCs, one joining late: watch each other ride, read, fall and fight on stilts | Each sees and hears the other's ride, never sunk into the ground | |
 | 11 | Push the tricycle, at a walk and at a run, for ten minutes | Hands stay on the rider's shoulders, it starts and stops when you expect it, the falls stay funny | |
 | 12 | Die infected on stilts and meet the zombie with a new character: at a doorway, and with a bat, from the front and from behind | It walks tall, falls flat at the doorway, topples from its full height under the bat with a thud when it lands, clambers up, and still is funny the third time | |
+| 13 | Five minutes on each ride: watch the ground go by. Then sandbox setting "Speed of the rides" at each value | The speed follows the legs without looking like lag: the pogo stick flies, then stands. Fast looks silly, not broken | |
+| 14 | Ride until tired, then look at the health panel; stomp on a lying zombie on skates and on stilts | Sore legs after a long run, not after a walk: like exercise or a fight, but milder. The kick shows | |
 
 ## Loot run: toy stores to walk into (2026-12-24)
 For a playthrough where you find the rides like any player. As admin, paste the command into the chat: it puts you outside a door. Expect zombies, most of all in the malls. A shelf is filled once, when somebody first comes near, so pick a place your save has never been to: one you visited before the mod was on has none on its shelves.
