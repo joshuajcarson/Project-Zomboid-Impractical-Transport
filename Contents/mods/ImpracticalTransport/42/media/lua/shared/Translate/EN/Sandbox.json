@@ -1,0 +1,9 @@
+{
+    "Sandbox_ImpracticalTransport": "Impractical Transport",
+    "Sandbox_ImpracticalTransport_Speed": "Speed of the rides",
+    "Sandbox_ImpracticalTransport_Speed_tooltip": "How fast all five rides go. Falls, noise and tiredness stay as they are.",
+    "Sandbox_ImpracticalTransport_Speed_option1": "Default",
+    "Sandbox_ImpracticalTransport_Speed_option2": "Slow",
+    "Sandbox_ImpracticalTransport_Speed_option3": "Walking speed",
+    "Sandbox_ImpracticalTransport_Speed_option4": "Fast"
+}

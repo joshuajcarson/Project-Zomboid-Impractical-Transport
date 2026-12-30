@@ -26,6 +26,23 @@ PROP = {"Bip01_R_Hand": "Bip01_Prop1", "Bip01_L_Hand": "Bip01_Prop2"}      # hel
 
 
 def travel(tiles_per_second, frames): return tiles_per_second * (frames / FPS) / TILES_PER_TRAVEL_SECOND
+def surge(distance, frames, speed):
+    """Travel keys for write_clip that cover `distance` like an even pace would, but faster and slower on the way: speed(phase), 0 .. 1 through the clip, in any unit."""
+    steps = [speed((f + 0.5) / frames) for f in range(frames)]
+    return [(f, distance * sum(steps[:f]) / sum(steps)) for f in range(frames + 1)]
+# A stomp for the legs of a rider, in time with the game's Bob_AttackFloorStamp, which moves the rest: up, down on frame 13 (when it hits), leaning on it, and back.
+# (frame, right foot forward, its height 0 .. 1, hips forward, down and towards the left foot), distances in game units
+STOMP_FRAMES = 38
+STOMP = [(0, 0, 0, 0, 0, 0), (2, 0, 0, 0, 0, 0.02), (9, 0.13, 1, 0.01, 0, 0.045), (10, 0.15, 1, 0.02, 0, 0.045), (13, 0.23, 0, 0.09, 0.03, 0.035), (17, 0.23, 0, 0.11, 0.05, 0.02),
+         (27, 0.23, 0, 0.10, 0.04, 0.025), (31, 0.10, 0.12, 0.03, 0.01, 0.03), (35, 0, 0, 0, 0, 0), (38, 0, 0, 0, 0, 0)]
+
+
+def stomp_at(f):
+    """The row of STOMP at a frame, without the frame."""
+    a, b = next((a, b) for a, b in zip(STOMP, STOMP[1:]) if f <= b[0]); w = smooth((f - a[0]) / (b[0] - a[0]))
+    return tuple(p + (q - p) * w for p, q in zip(a[1:], b[1:]))
+
+
 def smooth(w): return w * w * (3 - 2 * w)
 def lean(axis, degrees): return Matrix.Rotation(math.radians(degrees), 3, axis)
 

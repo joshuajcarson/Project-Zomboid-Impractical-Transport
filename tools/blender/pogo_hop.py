@@ -6,7 +6,7 @@ from mathutils import Matrix
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import pogo_stick
 from clipio import write_clip
-from rig import HUNCH, METRE, TIERS, Rig, lean
+from rig import HUNCH, METRE, TIERS, Rig, lean, smooth, surge
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
 FRAMES = 24                     # one hop = 0.8 s (the Lua's noise.period)
@@ -21,8 +21,21 @@ arm_length = length("Bip01_L_UpperArm", "Bip01_L_Forearm") + length("Bip01_L_For
 shoulder_above_hip = (rig.to_world @ rig.rest["Bip01_L_UpperArm"].translation).z - rig.hip_z
 RIDING_LIFT = (GRIP_Z + 0.8 * arm_length - shoulder_above_hip) - rig.hip_z     # grips 0.8 of an arm below the shoulders: nearly straight arms, knees moderately bent
 
-# (frame, stick lift, body sink relative to the stick): crouch, push off, airborne, descend, land
-KEYS = [(0, 0.0, 0.01), (4, 0.0, 0.045), (8, 0.012, -0.012), (12, 0.075, 0.0), (18, 0.02, 0.01), (21, 0.0, 0.03), (24, 0.0, 0.01)]
+# (frame, body sink relative to the stick): crouch, push off, airborne, land; eased from one to the next
+SINK = [(0, 0.01), (3, 0.045), (7, -0.012), (13, 0.0), (19, 0.008), (22, 0.03), (24, 0.01)]
+OFF, LANDS, HEIGHT = 6, 20, 0.075      # the tip leaves the ground, comes down (the nodes' step event, 0.83) and how high it gets: a thrown thing, so a parabola
+
+
+def hop_at(f):
+    """(stick lift, body sink) at a frame of the hop."""
+    air = (f - OFF) / (LANDS - OFF)
+    (f0, s0), (f1, s1) = next((a, b) for a, b in zip(SINK, SINK[1:]) if f <= b[0])
+    return HEIGHT * max(0.0, 4 * air * (1 - air)), s0 + (s1 - s0) * smooth((f - f0) / (f1 - f0))
+
+
+def hop_speed(phase):
+    """Forward: through the air, and hardly at all while the tip stands on the ground."""
+    f = phase * FRAMES; return 0.15 + 0.85 * smooth(max(0.0, min(1.0, (f - OFF + 1) / 2, (LANDS + 1 - f) / 2)))
 
 
 def pose(stick_lift=0.0, sink=0.0, forward=12.0, sway=0.0, back=0.0, on=(1.0, 1.0), step=(0.0, 0.0), hunch=0.0):
@@ -47,8 +60,8 @@ def pose(stick_lift=0.0, sink=0.0, forward=12.0, sway=0.0, back=0.0, on=(1.0, 1.
 
 
 for gait, gait_factor in GAITS.items():
-    hop = {frame: pose(lift, sink, hunch=HUNCH if gait == "Sneak" else 0) for frame, lift, sink in KEYS}
-    for tier, tier_factor in TIERS.items(): write_clip(f"Bob_PogoHop{gait}{tier}", hop, FRAMES, DISTANCE * gait_factor * tier_factor)
+    hop = {f: pose(*hop_at(f), hunch=HUNCH if gait == "Sneak" else 0) for f in range(FRAMES + 1)}
+    for tier, tier_factor in TIERS.items(): write_clip(f"Bob_PogoHop{gait}{tier}", hop, FRAMES, surge(DISTANCE * gait_factor * tier_factor, FRAMES, hop_speed))
 
 # standing still: both feet on the pads, teetering
 IDLE_FRAMES = 60
