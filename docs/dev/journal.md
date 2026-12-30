@@ -12,6 +12,7 @@ From players on Reddit and the owner. Merged only: not on the Workshop until the
 - **Experience:** checked on the server, riding already gave Fitness, Sprinting and Strength like running on foot does. Walking gives no Fitness in the base game either.
 - **Heavy load (#51):** on foot each level costs about 6 % walking and 9 % running, and the engine itself stops the sprint from the first level, on rides too. The rides now lose the same.
 - **Stomping (#173)** always hurt the zombie, but the layer that keeps the legs on the skates or stilts hid the kick. It has a stomp clip of its own now (nodes `maskingleft/stomp_*`), in time with the game's. A bite in mid-stomp leaves the engine's `StompAnim` on; `updateAim` clears it.
+- **Small fixes in the same round:** exercising or dragging a body on stilts is refused with a word (#164; chosen over taking the stilts off, which costs seconds nobody asked for); broken skates and stilts say so (#98); a ride laid down on a whole coordinate stays put (#168); the option names have no "%" that the game tries to format (#64); the game test covers the horn, the car, fall rate 0 and errors in the server log, and a test command without an answer fails (#52, #53, #54). Not covered: #168 has no test, and nobody has dragged a body to see the refusal.
 - **Trap:** the test world has no zombies and spawns none; the stomp was filmed in a second world with a low zombie count, with `setUseless(true)` on the zombie. The game test does not cover it.
 - **Trap:** `smoke_test.py static | tail` hides a failure: look at the exit code.
 
