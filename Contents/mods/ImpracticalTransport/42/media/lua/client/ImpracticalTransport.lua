@@ -403,6 +403,7 @@ function ImpracticalTransport.refuseAction(action)
     local why = GROUNDED[action.Type] and profile and profile.tall and "NotOnStilts"
         or action.Type == "ISWearClothing" and action.item and PROFILES[action.item:getFullType()] and action.item:isBroken() and "Broken"
     if why then say(player, why) end
+    if why and action.Type == "ISGrabCorpseAction" then ISTimedActionQueue.clear(player) end      -- the game has already queued the walk there and emptying the hands
     return why and true or false
 end
 
@@ -928,8 +929,8 @@ local function readRide(player, rider, profile)
 end
 
 Events.OnPlayerUpdate.Add(function(player)
-    if player:isPerformingStompAnimation() and player:getActionStateName():lower() ~= "stomp" then player:setPerformingStompAnimation(false) end      -- a bite in mid-stomp leaves it on, and our legs in the kick (the stomp_ nodes)
     if not player:isLocalPlayer() then return end
+    if player:isPerformingStompAnimation() and player:getActionStateName():lower() ~= "stomp" then player:setPerformingStompAnimation(false) end      -- a bite in mid-stomp leaves it on, and our legs in the kick (the stomp_ nodes)
     local rider, profile = riderOf(player), ImpracticalTransport.getProfile(player)
     blockFighting(player, rider, profile ~= nil and not profile.worn)
     profile = ImpracticalTransport.getProfile(player)      -- they may just have let go

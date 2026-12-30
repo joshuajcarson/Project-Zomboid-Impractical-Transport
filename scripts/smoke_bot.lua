@@ -705,6 +705,13 @@ commands.smokesquats = function(p, a)
     return true, "queued " .. #ISTimedActionQueue.getTimedActionQueue(p).queue
 end
 
+-- smokedrag: orders to put away what is in the hands and take hold of a body, as the game queues them (there is no body: the order must be refused)
+commands.smokedrag = function(p, a)
+    ISTimedActionQueue.add(ISUnequipAction:new(p, p:getPrimaryHandItem(), 50))
+    ISTimedActionQueue.add({ Type = "ISGrabCorpseAction", character = p })
+    return true, "queued " .. #ISTimedActionQueue.getTimedActionQueue(p).queue
+end
+
 -- smokebreak|item: wear out that item in the pack and try to put it on; answers how many actions are queued
 commands.smokebreak = function(p, a)
     local item = p:getInventory():getFirstTypeRecurse(a.a)

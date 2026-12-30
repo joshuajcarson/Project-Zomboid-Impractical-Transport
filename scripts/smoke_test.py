@@ -355,6 +355,9 @@ def check_extras():
     game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(3)
     with game.riding("Stilts"):
         (tried := game.bot("smokesquats")) == "queued 0" and "Node: idle_stilts" in game.bot("smokewhere") or fail(f"a rider does squats on stilts: {tried}")
+        game.chat(f'/additem "{game.USER}" Base.BaseballBat'); time.sleep(3); game.bot("smokeequipaction", "BaseballBat"); time.sleep(4)
+        tried = game.bot("smokedrag"); time.sleep(3); hands = game.server("lua", "return tostring(getOnlinePlayers():get(0):getPrimaryHandItem())")["msg"]; game.chat("/removeitem Base.BaseballBat 0"); time.sleep(2)
+        tried == "queued 0" and "BaseballBat" in hands or fail(f"a rider on stilts who may not drag a body is left with empty hands: {tried}, {hands}")
         at = game.pos(); made = game.server("lua", f"return tostring(addVehicleDebug('Base.CarNormal', IsoDirections.N, nil, getSquare({int(at['x']) + 2}, {int(at['y'])}, 0)))")["msg"]; time.sleep(4)
         for rate, falls in ((1, True), (0, False)):
             game.bot("smokeoption", "fallRate", rate); start = len(game.log()); game.bot("smokecar"); time.sleep(6); fell = "ImpracticalTransport stumble" in game.log()[start:]
