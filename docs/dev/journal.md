@@ -2,6 +2,19 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. New sections go on top; what stands below "Where the backlog lives now" is history.
 
+## Uneven speed, a speed setting, sore muscles, a stomp (2026-12-30, branch `claude/natural-speed`)
+
+From players on Reddit and the owner. Merged only: not on the Workshop until the owner asks.
+
+- **Uneven travel (#172):** the distance of every clip is as before, but it is covered in step with the legs. The pogo stick stands while the spring is down and flies on a parabola; pedals and pushes surge. The game's own walk is even, but nothing in the engine asks for that.
+- **Speed setting (#175):** one dropdown for all rides, not one each: default, slow (0.6 of it), walking speed (2.05 tiles a second, measured on foot), fast (1.3 of walking). It changes how fast the clips play. On pavement the skates' own bonus is counted in; without that, "walking speed" was 5.9 there.
+- **Muscle strain (#171):** about 0.16 a second at the default sandbox factor, against 0.4 for a ladder; it fades by 0.1 a second, so a walk is hardly felt and long runs are. Less with more Fitness.
+- **Experience:** checked on the server, riding already gave Fitness, Sprinting and Strength like running on foot does. Walking gives no Fitness in the base game either.
+- **Heavy load (#51):** on foot each level costs about 6 % walking and 9 % running, and the engine itself stops the sprint from the first level, on rides too. The rides now lose the same.
+- **Stomping (#173)** always hurt the zombie, but the layer that keeps the legs on the skates or stilts hid the kick. It has a stomp clip of its own now (nodes `maskingleft/stomp_*`), in time with the game's. A bite in mid-stomp leaves the engine's `StompAnim` on; `updateAim` clears it.
+- **Trap:** the test world has no zombies and spawns none; the stomp was filmed in a second world with a low zombie count, with `setUseless(true)` on the zombie. The game test does not cover it.
+- **Trap:** `smoke_test.py static | tail` hides a failure: look at the exit code.
+
 ## Public on the Workshop (2026-12-27)
 
 The owner said "Publish and go Public". Checked from outside, without an account: title, text and visibility are live. The page does not mention the interact key yet, and the unicycle GIF shows its older, slower pace. Left for the gallery: the horn, a book into a fall, the fence, a push from a friend. Same day: no more uploads after each merge, only when the owner asks (`release.md`): "Constant updates annoy other players".

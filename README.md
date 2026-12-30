@@ -15,6 +15,8 @@ A Project Zomboid **Build 42** mod of ridiculous ways to get around, all of them
 | Stilts | wear them in the shoes slot | under 20% of walking speed, sinks into soft ground, falls |
 | Inflatable ball with handles | planned for a later update | |
 
+The sandbox setting "Speed of the rides" makes them slower still, as fast as walking, or faster. Riding makes the muscles sore, and a heavy load slows a ride as it slows a walker.
+
 Running and sprinting work for all of them (faster, but you trip more), tiredness slows you further, and whatever slows normal walking (brush, injuries) applies on top.
 
 Find them in toy stores, sports stores, kids' bedrooms and wardrobes, and now and then in garages and storage. A few toy stores and daycares always have one lying on the floor.

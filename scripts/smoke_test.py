@@ -313,6 +313,24 @@ def check_skates(walking):
         paved > dirt * 1.5 or fail("skates are not clearly faster on pavement than on dirt")
         game.teleport("dirt_field")
 
+def check_speed_setting(walking):
+    """The sandbox setting, on a slow ride and on skates on pavement, which are fast already; and the legs get sore."""
+    stiff = lambda: float(game.server("lua", "return getOnlinePlayers():get(0):getBodyDamage():getBodyPart(BodyPartType.LowerLeg_L):getStiffness()")["msg"])
+    for item, ground in (("PogoStick", "neutral"), ("RollerSkates", "road_")):
+        with game.riding(item):
+            game.bot("smokeground", ground); before, seen = stiff(), {}
+            try:
+                for setting in (1, 2, 3, 4):
+                    game.bot("smokespeed", setting); game.server("heal", game.USER); time.sleep(2)
+                    seen[setting] = max(game.cruise(17), game.cruise(-17)); want = game.expected()[0]      # long enough for the fast one
+                    abs(seen[setting] - want) <= 0.3 * want or fail(f"{item} at speed setting {setting}: {seen[setting]:.2f} tiles/s, the mod expects {want:.2f}")
+            finally:
+                game.bot("smokespeed", 1); game.bot("smokeground", "off")
+            sore = stiff() - before
+        print(f"{item} by speed setting:", " ".join(f"{v:.2f}" for v in seen.values()), f"walking {walking:.2f}, legs {sore:+.2f}")
+        seen[2] < seen[1] and 0.8 * walking < seen[3] < 1.25 * walking and seen[3] < seen[4] < 1.7 * walking or fail(f"{item}: the speed settings do not mean what they say")
+        sore > 0 or fail(f"{item} does not make the legs sore")
+
 def check_hazards():
     """Stairs, a shove, a swing and rain on skates. The chances are set to 1: what is tested is that the mod notices."""
     import shoot
@@ -623,7 +641,7 @@ def stage_play():
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     walking > 1.6 or fail("the tester walks far too slowly to measure rides against (about 2.1 is right): are the feet hurt, or is there broken glass on the test field?")
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_pick_up(); check_snow(); check_window(); check_looks(); check_placed()
+    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_speed_setting(walking); check_one_ride(); check_stilts(walking); check_push(); check_pick_up(); check_snow(); check_window(); check_looks(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     check_zombie()
     errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]

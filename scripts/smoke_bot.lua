@@ -296,6 +296,9 @@ commands.smokeset = function(p, a)
     return true, a.a .. "=" .. p:getVariableString(a.a)
 end
 
+-- smokespeed|1-4: the sandbox setting for the speed of the rides (default, slow, walking speed, fast), on this client only
+commands.smokespeed = function(p, a) SandboxVars.ImpracticalTransport.Speed = tonumber(a.a); return true, "speed setting " .. a.a end
+
 -- smokescan|radius: count the ground types (as the mod classifies them) and bushes or trees around the player and log the first square of each as "SCAN <type> n=<count> first=<x>,<y>"
 commands.smokescan = function(p, a)
     local r = tonumber(a and a.a) or 40
