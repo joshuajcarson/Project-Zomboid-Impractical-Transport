@@ -330,6 +330,16 @@ def check_speed_setting(walking):
         print(f"{item} by speed setting:", " ".join(f"{v:.2f}" for v in seen.values()), f"walking {walking:.2f}, legs {sore:+.2f}")
         seen[2] < seen[1] and 0.8 * walking < seen[3] < 1.25 * walking and seen[3] < seen[4] < 1.7 * walking or fail(f"{item}: the speed settings do not mean what they say")
         sore > 0 or fail(f"{item} does not make the legs sore")
+    with game.riding("RollerSkates"):      # worn out, pavement gives no bonus: the setting must not count one
+        game.bot("smokeground", "road_"); game.bot("smokespeed", 3); game.bot("smokehold", 0.02); time.sleep(2)
+        game.cruise(8); spent, pace = game.expected(); game.bot("smokehold"); game.bot("smokespeed", 1); game.bot("smokeground", "off")
+        print(f"worn out on pavement at walking speed: expects {spent:.2f}, tier {pace['tier']}")
+        pace["tier"] != "3" and spent > 0.8 * walking or fail(f"a worn-out skater on pavement goes at {spent:.2f} tiles/s at the setting for walking speed (tier {pace['tier']})")
+    with game.riding("PogoStick"):
+        game.server("heal", game.USER); game.bot("smokeground", "neutral"); free = max(game.cruise(12), game.cruise(-12))
+        for _ in range(2): game.chat(f'/additem "{game.USER}" Base.Sledgehammer'); time.sleep(2)
+        time.sleep(4); loaded = max(game.cruise(12), game.cruise(-12)); game.chat("/removeitem Base.Sledgehammer 0"); game.bot("smokeground", "off")
+        print(f"PogoStick: {free:.2f} tiles/s, {loaded:.2f} with a heavy load"); loaded < 0.97 * free or fail("a heavy load does not slow a ride")
 
 def check_hazards():
     """Stairs, a shove, a swing and rain on skates. The chances are set to 1: what is tested is that the mod notices."""

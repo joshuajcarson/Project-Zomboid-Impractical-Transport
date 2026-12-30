@@ -17,6 +17,8 @@ Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTrans
 | 8 | Ride at normal speed for five minutes, then run; in the rain, and on sand or snow | Tiring, but slowly; clearly more falls on a wet road; a ridiculous struggle on sand and snow | 2026-12-27: endurance good, the hit from a big fall too |
 | 9 | Options, Mods: volume, frequency, falls at 0 and at 300 | Labels readable, each takes effect | 2026-12-27: "fine and readable" |
 | 13 | Press E on the pogo stick, tricycle and unicycle, and again next to them; also with a door, a window or a car near | You get off and lay it down, pick it up and go. Doors, windows and cars come first | |
+| 14 | Five minutes on each ride: watch the ground go by. Then sandbox setting "Speed of the rides" at each value | The speed follows the legs without looking like lag: the pogo stick flies, then stands. Fast looks silly, not broken | |
+| 15 | Ride until tired, then look at the health panel; stomp on a lying zombie on skates and on stilts | Sore legs after a long run, not after a walk: like exercise or a fight, but milder. The kick shows | |
 
 ## When there is a second person
 
@@ -25,8 +27,6 @@ Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTrans
 | 10 | Two PCs, one joining late: watch each other ride, read, fall and fight on stilts | Each sees and hears the other's ride, never sunk into the ground | |
 | 11 | Push the tricycle, at a walk and at a run, for ten minutes | Hands stay on the rider's shoulders, it starts and stops when you expect it, the falls stay funny | |
 | 12 | Die infected on stilts and meet the zombie with a new character: at a doorway, and with a bat, from the front and from behind | It walks tall, falls flat at the doorway, topples from its full height under the bat with a thud when it lands, clambers up, and still is funny the third time | |
-| 13 | Five minutes on each ride: watch the ground go by. Then sandbox setting "Speed of the rides" at each value | The speed follows the legs without looking like lag: the pogo stick flies, then stands. Fast looks silly, not broken | |
-| 14 | Ride until tired, then look at the health panel; stomp on a lying zombie on skates and on stilts | Sore legs after a long run, not after a walk: like exercise or a fight, but milder. The kick shows | |
 
 ## Loot run: toy stores to walk into (2026-12-24)
 For a playthrough where you find the rides like any player. As admin, paste the command into the chat: it puts you outside a door. Expect zombies, most of all in the malls. A shelf is filled once, when somebody first comes near, so pick a place your save has never been to: one you visited before the mod was on has none on its shelves.

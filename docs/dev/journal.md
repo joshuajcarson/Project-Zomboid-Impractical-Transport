@@ -7,7 +7,7 @@ Working notes moved out of the README (milestone history, resume notes, human te
 From players on Reddit and the owner. Merged only: not on the Workshop until the owner asks.
 
 - **Uneven travel (#172):** the distance of every clip is as before, but it is covered in step with the legs. The pogo stick stands while the spring is down and flies on a parabola; pedals and pushes surge. The game's own walk is even, but nothing in the engine asks for that.
-- **Speed setting (#175):** one dropdown for all rides, not one each: default, slow (0.6 of it), walking speed (2.05 tiles a second, measured on foot), fast (1.3 of walking). It changes how fast the clips play. On pavement the skates' own bonus is counted in; without that, "walking speed" was 5.9 there.
+- **Speed setting (#175):** one dropdown for all rides, not one each: default, slow (0.6 of it), walking speed (2.05 tiles a second, measured on foot), fast (1.3 of walking). It changes how fast the clips play. The skates' fast clips on pavement count as what they are; without that, "walking speed" was 5.9 there.
 - **Muscle strain (#171):** about 0.16 a second at the default sandbox factor, against 0.4 for a ladder; it fades by 0.1 a second, so a walk is hardly felt and long runs are. Less with more Fitness.
 - **Experience:** checked on the server, riding already gave Fitness, Sprinting and Strength like running on foot does. Walking gives no Fitness in the base game either.
 - **Heavy load (#51):** on foot each level costs about 6 % walking and 9 % running, and the engine itself stops the sprint from the first level, on rides too. The rides now lose the same.

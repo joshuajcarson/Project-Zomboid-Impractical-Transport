@@ -1,7 +1,7 @@
 {
     "Sandbox_ImpracticalTransport": "Impractical Transport",
     "Sandbox_ImpracticalTransport_Speed": "Speed of the rides",
-    "Sandbox_ImpracticalTransport_Speed_tooltip": "How fast all five rides go. Falls, noise and tiredness stay as they are.",
+    "Sandbox_ImpracticalTransport_Speed_tooltip": "How fast all five rides go. Falls and tiredness stay as they are; a faster pogo stick lands, and is heard, more often.",
     "Sandbox_ImpracticalTransport_Speed_option1": "Default",
     "Sandbox_ImpracticalTransport_Speed_option2": "Slow",
     "Sandbox_ImpracticalTransport_Speed_option3": "Walking speed",

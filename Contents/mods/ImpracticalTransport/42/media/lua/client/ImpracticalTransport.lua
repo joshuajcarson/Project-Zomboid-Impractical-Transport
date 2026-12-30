@@ -118,10 +118,10 @@ local function log(format, ...)
     if ImpracticalTransport.debug then print("ImpracticalTransport " .. string.format(format, ...)) end
 end
 
--- How fast the ride's clips play, 1 = as they were made. Skates are fast on pavement already: there the setting asks for less.
-local function playbackSpeed(player, profile, paved)
+-- How fast the ride's clips play, 1 = as they were made. The skates' fast clips (tier 3) go at a walker's speed already: for them the setting asks for less.
+local function playbackSpeed(player, profile, tier)
     local wanted = SPEEDS[SandboxVars.ImpracticalTransport and SandboxVars.ImpracticalTransport.Speed or 1] or 1
-    local factor = wanted >= WALKING and wanted / (profile.speed[""] * (paved and profile.paved or 1)) or wanted
+    local factor = wanted >= WALKING and wanted / (profile.speed[""] * math.max(1, TIER_SPEED[tier] or 1)) or wanted
     return factor * (1 - (player:isRunning() and LOAD_SLOWS_RUN or LOAD_SLOWS) * player:getMoodles():getMoodleLevel(MoodleType.HEAVY_LOAD))
 end
 
@@ -321,6 +321,7 @@ end
 local function resend(player, rider)
     if not isClient() or getTimestampMs() < rider.resendAt then return end
     rider.resendAt = getTimestampMs() + RESEND_SECONDS * 1000
+    if rider.sent.RideSpeed then player:setVariable("RideSpeed", rider.sent.RideSpeed) end      -- before the variables that start a node
     for variable, value in pairs(rider.sent) do player:setVariable(variable, value) end
 end
 
@@ -454,7 +455,6 @@ local AIM_ENDS_SECONDS, STILL_SECONDS = 0.4, 0.45
 local function updateAim(player, rider, legs)
     local now, mask, onStilts = getTimestampMs(), player:getVariableString(HAND_MASK), legs == "stilts"
     local ours = legs or rider.sent[HAND_MASK]
-    if player:isPerformingStompAnimation() and player:getActionStateName():lower() ~= "stomp" then player:setPerformingStompAnimation(false) end      -- a bite in mid-stomp leaves it on, and our legs in the kick (the stomp_ nodes)
     if player:getSecondaryHandItem() ~= rider.handItem then      -- put away or swapped meanwhile: the engine does not tell, with ours in the variable
         rider.handItem, rider.handMask = player:getSecondaryHandItem(), ""
         if ours and mask == ours then      -- and what to do with a bucket it only works out while the variable is empty
@@ -739,7 +739,7 @@ local function updateCoast(player, rider, profile)
         if not ImpracticalTransport.calm and accident(fallChance) then
             ImpracticalTransport.stumble(player, profile)
         else
-            rider.coastUntil, rider.coastFrom = now + profile.coast[gait] * 1000 / playbackSpeed(player, profile, groundUnder(player, profile).paved), { x = player:getX(), y = player:getY() }
+            rider.coastUntil, rider.coastFrom = now + profile.coast[gait] * 1000 / playbackSpeed(player, profile, player:getVariableString(profile.name .. "Tier")), { x = player:getX(), y = player:getY() }
             set(player, profile.name .. "CoastGait", gait == "run" and "Run" or "walk")
             set(player, profile.name .. "Coast", true)
             log("coast %s", gait)
@@ -910,11 +910,12 @@ local function readRide(player, rider, profile)
     ride.terrain = ride.vanilla * ride.ground.speed                             -- whatever slows walking slows the ride too
     ride.pace = ride.tired * ride.terrain * (ride.ground.paved and profile.paved or 1)
     ride.tier = tierFor(profile, ride.pace, ride.ground, rider.lost)
-    ride.playback = playbackSpeed(player, profile, ride.ground.paved)
+    ride.playback = playbackSpeed(player, profile, ride.tier)
     return ride
 end
 
 Events.OnPlayerUpdate.Add(function(player)
+    if player:isPerformingStompAnimation() and player:getActionStateName():lower() ~= "stomp" then player:setPerformingStompAnimation(false) end      -- a bite in mid-stomp leaves it on, and our legs in the kick (the stomp_ nodes)
     if not player:isLocalPlayer() then return end
     local rider, profile = riderOf(player), ImpracticalTransport.getProfile(player)
     blockFighting(player, rider, profile ~= nil and not profile.worn)
@@ -943,8 +944,8 @@ Events.OnPlayerUpdate.Add(function(player)
 
     local ride = readRide(player, rider, profile)
     -- a glide keeps the clip it began with, except where the ground stops it: another one would start over at its full speed
+    set(player, "RideSpeed", string.format("%.2f", ride.playback))      -- before the tier: a node reads it only when it starts, on the other players' screens too
     if not rider.coastUntil or ride.tier == "4" then set(player, profile.name .. "Tier", ride.tier) end
-    set(player, "RideSpeed", string.format("%.2f", ride.playback))
     if not player:isPlayerMoving() and not rider.pushed then rider.noiseAt = nil; return end
     rider.streak = (rider.streak or 0) + ride.seconds
     if profile.strides and not rider.mountUntil then strideOver(player) end
