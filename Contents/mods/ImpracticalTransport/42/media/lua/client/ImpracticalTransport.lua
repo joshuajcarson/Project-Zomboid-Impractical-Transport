@@ -392,6 +392,19 @@ function ImpracticalTransport.refuseSecond(player, action)
     return true
 end
 
+-- Before an action is queued; true: refused. The game's exercises and dragging a body would play at ordinary height, with the stilts in the floor; and the
+-- game drops the order to put on broken shoes without a word.
+local GROUNDED = { ISFitnessAction = true, ISGrabCorpseAction = true }
+function ImpracticalTransport.refuseAction(action)
+    local player = action.character
+    if not instanceof(player, "IsoPlayer") or not player:isLocalPlayer() then return false end
+    local profile = ImpracticalTransport.getRide(player)
+    local why = GROUNDED[action.Type] and profile and profile.tall and "NotOnStilts"
+        or action.Type == "ISWearClothing" and action.item and PROFILES[action.item:getFullType()] and action.item:isBroken() and "Broken"
+    if why then say(player, why) end
+    return why and true or false
+end
+
 -- The rider climbs over or through something: off a held transport and on again after it, which updateRiding does; on skates it can end in a fall.
 local function updateClimb(player, rider, profile)
     local state, last = climbing(player), rider.climb

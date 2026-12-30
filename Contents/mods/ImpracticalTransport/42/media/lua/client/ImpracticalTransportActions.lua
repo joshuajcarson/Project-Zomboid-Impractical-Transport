@@ -3,6 +3,7 @@
 -- A replaced `new` must keep vanilla's parameter names: a client sends the server the fields of the action that are called like them.
 require "ImpracticalTransport"
 require "TimedActions/ISBaseTimedAction"
+require "TimedActions/ISTimedActionQueue"
 require "TimedActions/ISInventoryTransferAction"
 require "TimedActions/ISUnequipAction"
 require "TimedActions/ISWearClothing"
@@ -53,6 +54,13 @@ local vanillaWearStart = ISWearClothing.start
 function ISWearClothing:start()
     if ImpracticalTransport.refuseSecond(self.character, self) then return self:forceStop() end
     vanillaWearStart(self)
+end
+
+-- The game refuses here too, while a body is dragged.
+local vanillaAdd = ISTimedActionQueue.add
+ISTimedActionQueue.add = function(action)
+    if ImpracticalTransport.refuseAction(action) then return end
+    return vanillaAdd(action)
 end
 
 -- Whatever is ordered on the way up on the stilts waits until the rider stands, and is no reason to step off before (ipWaits). Here, because nearly
