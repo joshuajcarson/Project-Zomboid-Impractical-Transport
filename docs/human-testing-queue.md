@@ -19,7 +19,7 @@ Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTrans
 | 13 | Press E on the pogo stick, tricycle and unicycle, and again next to them; also with a door, a window or a car near | You get off and lay it down, pick it up and go. Doors, windows and cars come first | |
 | 14 | Five minutes on each ride: watch the ground go by. Then sandbox setting "Speed of the rides" at each value, with sound | The speed follows the legs without looking like lag: the pogo stick flies, then stands. Fast looks silly, not broken, and the sounds still belong to the landings and pedals | |
 | 15 | Ride until tired, then look at the health panel; stomp on a lying zombie on skates and on stilts | Sore legs after a long run, not after a walk: like exercise or a fight, but milder. The kick shows | |
-| 16 | On the pogo stick, tricycle and unicycle: wave, thumbs up, clap, salute and surrender from the Q menu; then sit on a chair and get up | The ride stays under you, one hand on it, and the one-handed clap is funny rather than broken. No ride on the chair, and you get on again | |
+| 16 | On the pogo stick, tricycle and unicycle: wave, thumbs up, clap, salute and surrender from the Q menu; then sit on a chair and get up | The ride stays under you, one hand on it. The clap (sound on) and the hanging hand of salute, move out and follow behind are funny rather than broken. No ride on the chair, and you get on again; the same on the edge of a bed | |
 
 ## When there is a second person
 

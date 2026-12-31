@@ -285,7 +285,7 @@ end
 --   after: the transition that follows the one going on, and its length; pickedUp: the ride comes from the ground: up with it first
 --   sat: on stilts they sit or lie down, or are getting up from that
 --   seated: they sit or lie down, or are getting up from that
---   onSeat: the same on a chair or a bed only: a held ride has no place there and is out of sight
+--   onSeat: the same on a chair or a bed only, from the side-step to it on: a held ride has no place there and is out of sight
 --   still: they cannot move, because they are getting on
 --   owed, strain: the endurance the ride has cost, and the seconds of walking pace the muscles have worked, since the server was last told
 --   streak: seconds of riding since the last fall
@@ -713,7 +713,8 @@ local function updateRiding(player, rider, profile)
     end
     local isHeld = profile ~= nil and not profile.worn
     local sat = rider.onSeat
-    if player:getActionStateName() ~= "getup" then rider.onSeat = ImpracticalTransport.isOnSeat(player) end
+    local state, goal = player:getActionStateName():lower(), currentAction(player).goal
+    if state ~= "getup" then rider.onSeat = ImpracticalTransport.isOnSeat(player) or goal ~= nil and goal[1] == "SitOnFurniture" and (sat or state == "strafe") end      -- the last step to a near seat is a side-step, on foot
     local thrown = isHeld and (isDown(player) and not rider.staysOn or rider.onSeat or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
     -- Somebody on the ground gets up first: ending the ride in the middle of that would throw them back onto the belly.
     local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player) and not (rider.putOn and (isUpright(player, profile) or GUN[currentAction(player).Type]))) and not rider.lost[profile.name]

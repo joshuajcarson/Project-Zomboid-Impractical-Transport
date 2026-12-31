@@ -367,6 +367,9 @@ def check_extras():
         arms and all(shown.startswith("show nil ") for shown in arms) and "state=sitonfurniture" in game.bot("smokewhere") or fail(f"reading on a chair brings the pogo stick back into the hand: {arms}")
         game.bot("smokenode", 600); start = len(game.log()); game.walk(1); time.sleep(6); game.stop(); game.chat("/removeitem Base.Book 0"); up = game.log()[start:]
         "mount_pogo/" in up and re.findall(r"SIGHT \d+ (\w+)", up)[-1:] == ["false"] or fail("after the chair the rider does not get back on the pogo stick")
+        game.bot("smokenode", 600); start = len(game.log()); game.bot("smokemove", "seat"); time.sleep(6); down = game.log()[start:]      # from beside it the last step is a side-step
+        "strafe" in down or fail("the test did not make the rider side-step to the chair")
+        re.search(r"SIGHT \d+ true strafe", down) or fail("on the side-step to a chair the pogo stick hangs in the hand")
     game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(3)
     with game.riding("Stilts"):
         (tried := game.bot("smokesquats")) == "queued 0" and "Node: idle_stilts" in game.bot("smokewhere") or fail(f"a rider does squats on stilts: {tried}")
