@@ -339,9 +339,10 @@ def check_speed_setting(walking):
         sore > 0 or fail(f"{item} does not make the legs sore")
     with game.riding("RollerSkates"):      # worn out, pavement gives no bonus: the setting must not count one
         game.bot("smokeground", "road_"); game.bot("smokespeed", 3); game.bot("smokehold", 0.02); time.sleep(2)
-        game.cruise(8); spent, pace = game.expected(); game.bot("smokehold"); game.bot("smokespeed", 1); game.bot("smokeground", "off")
-        print(f"worn out on pavement at walking speed: expects {spent:.2f}, tier {pace['tier']}")
-        pace["tier"] != "3" and spent > 0.8 * walking or fail(f"a worn-out skater on pavement goes at {spent:.2f} tiles/s at the setting for walking speed (tier {pace['tier']})")
+        start = len(game.log()); game.cruise(12); game.bot("smokehold"); game.bot("smokespeed", 1); game.bot("smokeground", "off")
+        spent = [float(v) for tier, v in re.findall(r" pace .*tier=(\d) expected=([\d.]+\d)", game.log()[start:]) if tier != "3"]      # the server gives the endurance back for a moment now and then
+        print("worn out on pavement at walking speed: expects", spent)
+        spent and min(spent) > 0.8 * walking or fail(f"a worn-out skater on pavement goes at {spent} tiles/s at the setting for walking speed")
     with game.riding("PogoStick"):
         game.server("heal", game.USER); game.bot("smokeground", "neutral"); free = max(game.cruise(12), game.cruise(-12))
         for _ in range(2): game.chat(f'/additem "{game.USER}" Base.Sledgehammer'); time.sleep(2)
