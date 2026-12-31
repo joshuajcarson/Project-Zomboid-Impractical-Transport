@@ -136,7 +136,7 @@ for name, clip, moving, other in (("aim_stilts", "Bob_StiltsIdle", False, "straf
 
 # The game's stomp moves only what is above the hips on that layer: the kick is ours, at the pace of its node.
 for ride, clip in (("Stilts", "Bob_StiltsStomp"), ("Skates", "Bob_SkateStomp")):
-    write("maskingleft", f"stomp_{ride.lower()}", clip, {f"{ride}Active": True, "LeftHandMask": ride.lower(), "StompAnim": True, "isMoving": False}, SPECIAL, 0.05, once=True, speed=1.28, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
+    write("maskingleft", f"stomp_{ride.lower()}", clip, {f"{ride}Active": True, "LeftHandMask": ride.lower(), "StompAnim": True, "isMoving": False}, SPECIAL, 0.01, once=True, speed=1.28, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
 
 # The game's own looting nodes take the whole body and the height, over that layer: these are the same clips without that. Low places are left to the game.
 for name, clip, position, priority in (("loot_stilts", "Bob_IdleLooting_Mid", ("STRNEQ", "Low"), RIDE), ("loothigh_stilts", "Bob_IdleLooting_High", "High", SPECIAL)):

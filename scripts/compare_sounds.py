@@ -101,8 +101,8 @@ def a_minute(node, event):
     base = MEDIA if MEDIA in node.parents else GAME / "media"
     data = (base / "anims_X/Bob" / f"{clip}.X").read_text(encoding="latin1")
     seconds = max(map(int, re.findall(r"^\s*(\d+);\s*[34];", data, re.M))) / int(re.search(r"AnimTicksPerSecond\s*\{\s*(\d+)", data)[1])
-    speed = re.search(r"<m_SpeedScale>(.*?)<", text)      # float() stops at the name of a variable, which some of the game's nodes have here
-    return 60 * text.count(event) / seconds * (float(speed[1]) if speed else 1)
+    speed = re.search(r"<m_SpeedScale>(.*?)<", text)      # float() stops at the name of a variable, which some of the game's nodes have here; ours is 1 at the default setting
+    return 60 * text.count(event) / seconds * (float(speed[1]) if speed and speed[1] != "RideSpeed" else 1)
 
 
 def weighted(samples):
