@@ -580,10 +580,13 @@ local function updateFall(player, rider, ridden)
     set(player, "RideGetUp", getUp)
 end
 
--- On a chair, a bed or the ground.
+-- On a chair or a bed; isSeated: or on the ground.
+function ImpracticalTransport.isOnSeat(player)
+    local state = player:getActionStateName():lower()
+    return state == "sitonfurniture" or state == "onbed"
+end
 local function isSeated(player)
-    local state = player:getActionStateName()
-    return state:find("siton", 1, true) == 1 or state == "onbed"
+    return ImpracticalTransport.isOnSeat(player) or player:getActionStateName():find("siton", 1, true) == 1
 end
 
 -- Tells a fallen rider how long they had kept going, and whether that is their best on this ride (kept with the character).
@@ -709,8 +712,8 @@ local function updateRiding(player, rider, profile)
         rider.kind, rider.streak = profile.name, nil
     end
     local isHeld = profile ~= nil and not profile.worn
-    local state, sat = player:getActionStateName():lower(), rider.onSeat
-    if state ~= "getup" then rider.onSeat = state == "sitonfurniture" or state == "onbed" end
+    local sat = rider.onSeat
+    if player:getActionStateName() ~= "getup" then rider.onSeat = ImpracticalTransport.isOnSeat(player) end
     local thrown = isHeld and (isDown(player) and not rider.staysOn or rider.onSeat or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
     -- Somebody on the ground gets up first: ending the ride in the middle of that would throw them back onto the belly.
     local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player) and not (rider.putOn and (isUpright(player, profile) or GUN[currentAction(player).Type]))) and not rider.lost[profile.name]

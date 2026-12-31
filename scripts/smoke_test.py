@@ -360,10 +360,12 @@ def check_extras():
     game.give("Stilts"); (tried := game.bot("smokebreak", "Stilts")) == "queued 0" or fail(f"broken stilts can be put on: {tried}"); game.take("Stilts")
     game.teleport("carpet"); game.bot("tp", 7919.5, 11458.5); time.sleep(3)      # chairs round a table
     with game.riding("PogoStick"):
-        game.bot("smokesight"); start = len(game.log()); game.bot("smokemove", "seat"); time.sleep(12); sat = game.bot("smokewhere")
+        game.chat(f'/additem "{game.USER}" Base.Book'); game.bot("smokesight"); game.bot("smokearms"); start = len(game.log()); game.bot("smokemove", "seat"); time.sleep(12); sat = game.bot("smokewhere")
         "state=sitonfurniture" in sat or fail(f"the test could not make the rider sit on a chair: {sat}")
         re.findall(r"SIGHT \d+ (\w+)", game.log()[start:])[-1:] == ["true"] or fail("on a chair the pogo stick hangs in the hand")
-        game.bot("smokenode", 600); start = len(game.log()); game.walk(1); time.sleep(6); game.stop(); up = game.log()[start:]
+        start = len(game.log()); game.bot("smokeuse", "read", "Base.Book"); time.sleep(4); arms = re.findall(r"ARMS ISReadABook (.*)", game.log()[start:])
+        arms and all(shown.startswith("show nil ") for shown in arms) and "state=sitonfurniture" in game.bot("smokewhere") or fail(f"reading on a chair brings the pogo stick back into the hand: {arms}")
+        game.bot("smokenode", 600); start = len(game.log()); game.walk(1); time.sleep(6); game.stop(); game.chat("/removeitem Base.Book 0"); up = game.log()[start:]
         "mount_pogo/" in up and re.findall(r"SIGHT \d+ (\w+)", up)[-1:] == ["false"] or fail("after the chair the rider does not get back on the pogo stick")
     game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(3)
     with game.riding("Stilts"):

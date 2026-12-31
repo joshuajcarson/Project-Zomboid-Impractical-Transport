@@ -25,7 +25,7 @@ Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTrans
 
 | # | What to do | Good looks like | Result |
 |---|------------|-----------------|--------|
-| 10 | Two PCs, one joining late: watch each other ride, read, fall and fight on stilts | Each sees and hears the other's ride, never sunk into the ground | |
+| 10 | Two PCs, one joining late: watch each other ride, read, fall, sit on a chair with a held ride and fight on stilts | Each sees and hears the other's ride, never sunk into the ground; on the chair none hangs in the hand | |
 | 11 | Push the tricycle, at a walk and at a run, for ten minutes | Hands stay on the rider's shoulders, it starts and stops when you expect it, the falls stay funny | |
 | 12 | Die infected on stilts and meet the zombie with a new character: at a doorway, and with a bat, from the front and from behind | It walks tall, falls flat at the doorway, topples from its full height under the bat with a thud when it lands, clambers up, and still is funny the third time | |
 

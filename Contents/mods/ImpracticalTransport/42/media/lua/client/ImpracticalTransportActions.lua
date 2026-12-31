@@ -146,7 +146,7 @@ function ISEquipWeaponAction:start()
 end
 
 -- Reading, eating and drinking go on while riding (ImpracticalTransport.isDistracted raises the fall rate). On a held transport the right hand and the
--- transport stay where they are, so the book or the food is always drawn in the left hand, whichever hand vanilla chose.
+-- transport stay where they are, so the book or the food is always drawn in the left hand, whichever hand vanilla chose. On a chair or a bed the transport is out of sight.
 for _, action in ipairs({ ISReadABook, ISEatFoodAction, ISDrinkFluidAction }) do
     local vanillaCreate, vanillaStart = action.create, action.start
     action.create = function(self)
@@ -156,7 +156,7 @@ for _, action in ipairs({ ISReadABook, ISEatFoodAction, ISDrinkFluidAction }) do
     action.start = function(self)
         vanillaStart(self)
         local profile = ImpracticalTransport.getRide(self.character)
-        if profile and not profile.worn then self:setOverrideHandModels(self.character:getPrimaryHandItem(), self.item) end
+        if profile and not profile.worn and not ImpracticalTransport.isOnSeat(self.character) then self:setOverrideHandModels(self.character:getPrimaryHandItem(), self.item) end
     end
 end
 
