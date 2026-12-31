@@ -137,7 +137,11 @@ def write_get_up(name, lies_on, vehicle, take=32, stands=54, last=62, clip=None,
         if last - 8 < f <= stands:      # the arm already goes over into the pose of getting on, and the hand stays on the grip
             rig.take(poses[f]); hand = rig.bones["Bip01_R_Hand"].matrix.copy(); palm = hand @ rig.prop_offset["Bip01_R_Hand"].translation
             elbow = rig.to_world @ rig.bones["Bip01_R_Forearm"].matrix.translation - rig.shoulder("R")
-            rig.arm("R", rig.to_world @ (hand.translation + prop @ vehicle.grip - palm), elbow, hand.to_3x3() @ rig.idle_hand["Bip01_R_Hand"].inverted()); poses[f] = rig.local_pose()
+            fore = rig.bones["Bip01_R_Forearm"]; rolled, was = fore.matrix.to_3x3(), hand.translation - fore.matrix.translation
+            rig.arm("R", rig.to_world @ (hand.translation + prop @ vehicle.grip - palm), elbow, hand.to_3x3() @ rig.idle_hand["Bip01_R_Hand"].inverted())
+            placed = rig.bones["Bip01_R_Hand"].matrix.copy(); now = placed.translation - fore.matrix.translation      # the forearm keeps its roll (rig.hold), or it jumps where the two poses meet
+            fore.matrix = Matrix.Translation(fore.matrix.translation) @ (was.rotation_difference(now).to_matrix() @ rolled).to_4x4(); bpy.context.view_layer.update()
+            rig.bones["Bip01_R_Hand"].matrix = placed; bpy.context.view_layer.update(); poses[f] = rig.local_pose()
         poses[f] = rig.with_model_at(poses[f], prop)
     write_clip(clip or f"Bob_{name}GetUp", poses, last, 0.0)
     return poses
