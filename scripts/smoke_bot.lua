@@ -779,11 +779,14 @@ local function risen(p)
     end
     return best
 end
--- smokezombie: what it wears of ours, its state and the clips it plays; smokezombie|x|y: it walks there; smokezombie|shove: it is pushed over backwards
+-- smokezombie: what it wears of ours, its state and the clips it plays; smokezombie|x|y: it walks there; smokezombie|shove: it is pushed over backwards;
+-- smokezombie|put|x|y: it stands there, facing north
 commands.smokezombie = function(p, a)
     local z = risen(p)
     if not z then return true, "none" end
-    if a.a == "shove" then z:setHitFromBehind(false); z:knockDown(false) elseif a.a then z:pathToLocation(tonumber(a.a), tonumber(a.b), 0) end
+    if a.a == "shove" then z:setHitFromBehind(false); z:knockDown(false)
+    elseif a.a == "put" then z:setX(tonumber(a.b)); z:setY(tonumber(a.c)); z:setDir(IsoDirections.N)
+    elseif a.a then z:pathToLocation(tonumber(a.a), tonumber(a.b), 0) end
     local ours, nodes, worn = 0, {}, z:getWornItems()
     for i = 0, worn:size() - 1 do if worn:get(i):getItem():getFullType():find("^ImpracticalTransport") then ours = ours + 1 end end
     for node in tostring(z:getAnimationDebug()):gmatch("Node: (%S+)") do nodes[#nodes + 1] = node end

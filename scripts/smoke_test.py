@@ -629,12 +629,13 @@ def check_zombie():
             seen.append(game.bot("smokezombie")); left = left[left[0] in seen[-1]:]; time.sleep(0.2)
     watch(30, "ours=1 state=idle nodes=stilts_stand")
     game.bot("smokezombie", door[0], door[1] - 4); watch(30, "state=pathfind nodes=stilts_walk", "stilts_fall_front", "state=onground", "stilts_up", "ours=1 state=idle nodes=stilts_stand")
-    game.bot("smokezombie", "shove"); watch(30, "stilts_fall_back", "state=getup-fromonback", "nodes=stilts_stand")      # the door is right behind it
-    any("stilts_fall_front" in s for s in seen) and fail("a zombie on stilts pushed back through a doorway falls a second time, onto its face")
-    print("zombie pushed back through the door:", seen[0], "->", seen[-1])
     game.bot("smokezombie", door[0] - 3, door[1] - 2); watch(20, "stilts_walk", "state=idle nodes=stilts_stand"); any("falldown" in s for s in seen) and fail("a zombie on stilts fell in the open")
     game.bot("smokezombie", "shove"); watch(30, "stilts_fall_back", "state=getup-fromonback nodes=stilts_up", "nodes=stilts_stand")
     print("zombie on stilts:", seen[-1])
+    game.bot("smokezombie", "put", x, door[1] - 0.5); time.sleep(1); game.bot("smokezombie", "shove"); watch(30, "stilts_fall_back", "state=getup-fromonback nodes=stilts_up", "nodes=stilts_stand")      # its back to the door
+    ways = [float(s.split()[-1]) for s in seen]; print(f"zombie pushed back through the door at {door[1]}: from {ways[0]} to {ways[-1]}")
+    ways[0] < door[1] < ways[-1] or fail("the push did not take the zombie on stilts through the doorway: nothing is tested")
+    any("stilts_fall_front" in s for s in seen) and fail("a zombie on stilts pushed back through a doorway falls a second time, onto its face")
     for page in (1, 2, 3, 4): game.bot("smokelife", page); time.sleep(3)
     time.sleep(8); game.bot("god", 1); game.server("admin", game.USER); game.teleport("dirt_field")
 
