@@ -5,7 +5,7 @@ The rider is a mannequin of capsules strung on the clip's own skeleton (no game 
 Bip01_Prop1 * T(offset) * Rx Ry Rz, the engine's formula (docs/research/engine-notes.md, area 1). Per model it writes <Model>_pose.png: side, front and the
 game's isometric camera; and <Model>_model.png: the model alone, two close views and one at about the size the game draws it."""
 import bpy, math, pathlib, re, sys
-from mathutils import Euler, Matrix, Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import zomboid_x as zx
 

@@ -14,7 +14,7 @@ DISTANCE = 0.44                 # travel per hop: 0.86 tiles/s in the game
 GAITS = {"": 1.0, "Run": 1.7, "Sprint": 2.2, "Sneak": 1.0}      # clip name suffix -> travel factor
 HIPS_BACK = 0.17                # metres, riding: keeps the handlebar out of the stomach
 FACING = Matrix.Identity(4)     # the stick looks the same from the front and from behind
-GRIP_Z, PAD_Z = pogo_stick.GRIP[2] * METRE, 0.3 * METRE
+GRIP_Z, PAD_Z = pogo_stick.GRIP[2] * METRE, pogo_stick.PAD_TOP * METRE
 
 length = lambda a, b: (rig.rest[a].translation - rig.rest[b].translation).length
 arm_length = length("Bip01_L_UpperArm", "Bip01_L_Forearm") + length("Bip01_L_Forearm", "Bip01_L_Hand")
@@ -49,7 +49,7 @@ def pose(stick_lift=0.0, sink=0.0, forward=12.0, sway=0.0, back=0.0, on=(1.0, 1.
     rig.loosen(rotation, nod=160 * sink * (sum(on) == 2), hunch=hunch)      # the back gives as the spring does
     for lr, sgn, up_there, swing in (("L", 1, on[0], step[0]), ("R", -1, on[1], step[1])):
         ground = side * sgn * 0.12 * METRE + up * rig.ankle - fwd * back * METRE
-        pad = tilt(side * sgn * 0.17 * METRE + up * (PAD_Z + rig.ankle + stick_lift) - fwd * 0.05 * METRE)      # the ball of the foot on the pad, not the ankle
+        pad = tilt(side * sgn * pogo_stick.PAD_X * METRE + up * (PAD_Z + rig.ankle + stick_lift) - fwd * 0.05 * METRE)      # the ball of the foot on the pad, not the ankle
         grip = tilt(side * sgn * pogo_stick.GRIP[0] * METRE + up * (GRIP_Z + stick_lift))
         hand = rig.turn(rotation @ lean(rig.pitch_axis, -45 * (1 - sum(on) / 2)))      # from the ground the grips are high: the hands turn round them, up to the forearms
         rig.leg(lr, ground.lerp(pad, up_there) + up * swing * METRE, rotation @ (fwd + side * sgn * 0.15), turn if up_there == 1 else rig.turn(Matrix.Identity(3)))

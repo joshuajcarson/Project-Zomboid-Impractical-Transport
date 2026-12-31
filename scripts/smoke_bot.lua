@@ -177,13 +177,6 @@ commands.smokegait = function(p, a)
     return true, "gait " .. gait
 end
 
--- smokestate: log the gait the engine is in and what it cancels a sprint for (IsoPlayer.updateInternal2: walk speed under 1/3, walk injury over 0.5, trees)
-commands.smokestate = function(p, a)
-    print(string.format("STATE running=%s sprinting=%s moving=%s canSprint=%s walkSpeed=%.2f walkInjury=%.2f inTrees=%s endurance=%.2f", tostring(p:isRunning()), tostring(p:isSprinting()),
-        tostring(p:isPlayerMoving()), tostring(p:canSprint()), p:getVariableFloat("WalkSpeed", -1), p:getVariableFloat("WalkInjury", -1), tostring(p:isInTrees()), p:getStats():get(CharacterStat.ENDURANCE)))
-    return true, "logged"
-end
-
 -- smokesneak|1/0: crouch, or stand up again
 commands.smokesneak = function(p, a)
     p:setSneaking(tostring(a and a.a) == "1")
@@ -259,20 +252,6 @@ commands.smokecheck = function(p, a)
     if #problems > 0 then report = report .. " PROBLEMS " .. table.concat(problems, ", ") end
     print("SMOKECHECK " .. report)
     return #problems == 0, report
-end
-
--- smokeweather|free: log whether it is raining (free = drop the client-side overrides first, so the server's weather shows)
-commands.smokeweather = function(p, a)
-    local clim = getClimateManager()
-    if a and a.a == "free" then for _, f in ipairs({3, 5}) do clim:getClimateFloat(f):setEnableOverride(false) end end
-    local function read(fn) local ok, v = pcall(fn); if not ok or v == nil then return "?" end return type(v) == "number" and string.format("%.2f", v) or tostring(v) end
-    local msg = string.format("WEATHER raining=%s snowing=%s storm=%s precip=%s fog=%s wind=%s temp=%s running=%s",
-        read(function() return clim:isRaining() end), read(function() return clim:isSnowing() end),
-        read(function() return clim:getThunderStorm():isRunning() end), read(function() return clim:getClimateFloat(3):getInternalValue() end),
-        read(function() return clim:getClimateFloat(5):getInternalValue() end), read(function() return clim:getClimateFloat(6):getInternalValue() end),
-        read(function() return clim:getAirTemperatureForCharacter(p) end), read(function() return clim:getWeatherPeriod():isRunning() end))
-    print(msg)
-    return true, msg
 end
 
 -- smokesnow|on or off: draw snow on the ground although it is not winter; the server has to be told too, see snow() in game.py. Shows after the area is loaded again.
@@ -456,40 +435,6 @@ commands.smokeloot = function(p, a)
     local msg = "LOOT " .. list .. " rolls=" .. rolls .. " " .. table.concat(out, " ")
     print(msg)
     return true, msg
-end
-
--- smokecontainers|x|y|radius: count the containers in the loaded squares around x,y (all floors) by room, and list our items found inside them.
--- Logs one "CONTAINERS room containers=.. withOurs=.." line per room and a "CONTAINERHIT room container x,y,z Item" line per item. Use after smokechat /teleportto.
-commands.smokecontainers = function(p, a)
-    local cx, cy, r = tonumber(a and a.a) or p:getX(), tonumber(a and a.b) or p:getY(), tonumber(a and a.c) or 40
-    local cell, rooms, total, squares = getCell(), {}, 0, 0
-    local objs, inroom
-    for z = 0, 3 do for x = cx - r, cx + r do for y = cy - r, cy + r do
-        local sq = cell:getGridSquare(x, y, z)
-        if sq then
-            squares = squares + 1
-            if z == 0 then objs = (objs or 0) + sq:getObjects():size(); if sq:getRoom() then inroom = (inroom or 0) + 1 end end
-            local room = sq:getRoom() and sq:getRoom():getName() or "outside"
-            for i = 0, sq:getObjects():size() - 1 do
-                local c = sq:getObjects():get(i):getContainer()
-                if c then
-                    local rec = rooms[room] or {n = 0, ours = 0}; rooms[room] = rec
-                    rec.n, total = rec.n + 1, total + 1
-                    local hit = false
-                    for k = 0, c:getItems():size() - 1 do
-                        local t = c:getItems():get(k):getFullType()
-                        if t:find("ImpracticalTransport", 1, true) then
-                            hit = true; print(string.format("CONTAINERHIT %s %s %d,%d,%d %s", room, c:getType(), x, y, z, t))
-                        end
-                    end
-                    if hit then rec.ours = rec.ours + 1 end
-                end
-            end
-        end
-    end end end
-    for room, rec in pairs(rooms) do print(string.format("CONTAINERS %s containers=%d withOurs=%d", room, rec.n, rec.ours)) end
-    local msg = "CONTAINERS total containers=" .. total .. " squares=" .. squares .. " z0objs=" .. tostring(objs) .. " inRoom=" .. tostring(inroom) .. " at=" .. cx .. "," .. cy .. " player=" .. math.floor(p:getX()) .. "," .. math.floor(p:getY()) .. "," .. p:getZ()
-    print(msg); return true, msg
 end
 
 -- smokesound|Name: play a sound script on the player and log the emitter handle (0 or error = the sound is not registered / its clip is missing)

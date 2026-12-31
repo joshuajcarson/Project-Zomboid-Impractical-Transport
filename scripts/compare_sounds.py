@@ -9,9 +9,9 @@ The .wav files are all turned down by the same 12 dB, or the loudest would be cu
 import ctypes as C, math, os, pathlib, re, sys, wave
 import numpy as np
 from PIL import Image, ImageDraw
+from check_assets import GAME
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-GAME = pathlib.Path(os.environ.get("PZ_GAME", r"C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid"))
 MEDIA = ROOT / "Contents/mods/ImpracticalTransport/42/media"
 OUT = ROOT / "previews/sounds"
 RATE, BLOCK, HITS, SHEET = 48000, 512, 8, 6      # samples a second, samples an update, repeats that are measured, seconds in the picture

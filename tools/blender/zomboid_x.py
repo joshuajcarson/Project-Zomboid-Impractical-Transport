@@ -107,7 +107,7 @@ def collect_frames(root):
     return frames, meshes
 
 
-def import_body(path, collection=None):
+def import_body(path):
     """Import a skinned .X body: returns (armature object, mesh object(s), {bone: rest_local}, {bone: rest_world}); rest = the bind pose."""
     import bpy
     from mathutils import Matrix, Vector

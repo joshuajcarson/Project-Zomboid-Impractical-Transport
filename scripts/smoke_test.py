@@ -287,6 +287,9 @@ def check_swap():
         arms == right and sight[-1:] == ["false"] or fail(f"a fall in the middle of an action {prop}: the hands should go {right} and the ride be in sight at the end: {arms} {sight}")
     start = len(game.log()); game.bot("smokefiddle", 2, "Base.Spoon"); time.sleep(6); log = game.log()[start:]
     re.findall(r"OVER (\w+)", log) == ["true"] and re.findall(r"SIGHT \d+ (\w+)", log)[-1:] == ["false"] or fail("after an action with an item of its own the ride is in the hand for one picture, or stays out of sight")
+    start = len(game.log()); game.bot("smokefiddle", 2, "Base.Spoon"); game.bot("smokefloor", "Spoon"); time.sleep(6)      # another action right behind it
+    re.findall(r"OVER (\w+)", game.log()[start:]) == ["true"] or fail("between two actions the ride is in the hand for one picture")
+    game.bot("smokefloor"); time.sleep(3)
     sight = lambda start: re.findall(r"SIGHT \d+ (\w+)", game.log()[start:])
     start = len(game.log()); game.bot("smokeequipaction", "Spoon"); time.sleep(0.5); game.bot("smokecancel"); time.sleep(4)
     "true" not in sight(start) or fail(f"a swap cancelled on the way off the ride makes it blink: {sight(start)}")
