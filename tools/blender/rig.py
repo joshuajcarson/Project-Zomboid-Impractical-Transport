@@ -3,7 +3,7 @@
   rig.start(pelvis, turn)                 every bone back to rest, then the pelvis at a world position, turned
   rig.leg("L", target, knee, turn)        ankle to a world position; the knee bends towards `knee` (a world direction); without `turn` the foot follows the shin
   rig.arm("L", target, elbow, turn)       the same for a hand, which keeps the orientation it has in Bob_Idle, or without `turn` follows the forearm
-  rig.hold("L", point, elbow, turn)       a hand round a handlebar, in line with its forearm
+  rig.hold("L", point, elbow, turn)       a hand on a handlebar, palm down, in line with its forearm
   rig.within("L", target)                 for a hand in the air: the target, drawn in where the arm would have to be straight for it
   rig.hold_props(...)                     the bones that held models hang off
   rig.place_model(model, where)           the held model exactly there (a world matrix), whatever the hands do
@@ -23,7 +23,8 @@ TIERS = {"": 1.0, "T1": 0.6, "T2": 0.3}      # clip name suffix -> share of the 
 TILES_PER_TRAVEL_SECOND = 1.45               # measured with the pogo: tiles/s in the game per (Translation_Data travel / clip seconds)
 HUNCH = 32                                   # degrees, a sneaking rider: rig.loosen
 ANKLE, WRIST = (15, 130), 105                # degrees the joints go: toes against the shin (0 = pointed), hand against forearm (scripts/check_poses.py has the game's own limits)
-EASY = 25                                      # degrees a hand on a grip bends against the forearm, about as in the game's own clips with something in both hands
+EASY, CURL = 20, 70                            # degrees a hand on a grip bends up against the forearm, and the fingers round the grip
+PALM = 0.062, 0.030                            # from the wrist to the middle of the grip: along the hand, and out of the palm
 PROP = {"Bip01_R_Hand": "Bip01_Prop1", "Bip01_L_Hand": "Bip01_Prop2"}      # held models are attached to these bones, not to the hands
 
 
@@ -113,15 +114,26 @@ class Rig:
         return self.to_world.to_3x3() @ (turn @ self.idle_hand[hand]) @ self.prop_offset[hand].translation
 
     def hold(self, lr, point, elbow, turn):
-        """A hand round a bar that runs across the rider, at the world position `point`, rolled about the bar until it follows the forearm. turn: a world rotation, the bar's."""
-        bar, roll = (turn @ self.pitch_axis).normalized(), 0.0
-        for _ in range(6):      # the wrist moves with the roll, and the forearm a little with the wrist
-            hand = self.turn(turn @ lean(self.pitch_axis, roll)); self.arm(lr, point - self.grip(lr, hand), elbow, hand)
-            at = lambda bone: self.to_world @ self.bones[f"Bip01_{lr}_{bone}"].matrix.translation
-            limb, points = (v - v.dot(bar) * bar for v in (at("Hand") - at("Forearm"), at("Finger1") - at("Hand")))
-            off = math.degrees(math.atan2(points.cross(limb).dot(bar), points.dot(limb)))
-            if abs(off) < EASY + 1: break
-            roll += off - math.copysign(EASY, off)
+        """A hand on a bar that runs across the rider, its axis at the world position `point`: the palm on top, the fingers round it. turn: a world rotation, the bar's.
+        The hand follows the forearm, and the forearm takes half of the turn from thumb up to palm down, or the wrist is wrung."""
+        fore, hand, finger, thumb = (f"Bip01_{lr}_{bone}" for bone in ("Forearm", "Hand", "Finger1", "Finger0"))
+        square = lambda v, to: (v - v.dot(to) * to).normalized()
+        axes = lambda along, inward: Matrix((along, inward, along.cross(inward))).transposed()
+        rest = lambda bone: self.to_world @ self.rest[bone].translation
+        inward = turn @ (self.side * (-1 if lr == "L" else 1)); down = 1 if lr == "R" else -1      # along x inward is the palm's side on the right, its back on the left
+        flat = (rest(finger) - rest(hand)).normalized(); flat = axes(flat, square(rest(thumb) - rest(hand), flat))
+        along = turn @ self.fwd
+        for _ in range(5):      # the forearm moves with the hand
+            palm = along.cross(inward) * down
+            rotation = self.turn(axes(along, inward) @ flat.transposed()) @ self.rest[hand].to_3x3()
+            self._limb(f"Bip01_{lr}_UpperArm", fore, hand, point - along * PALM[0] - palm * PALM[1], elbow, rotation)
+            limb = self.to_world.to_3x3() @ (self.bones[hand].matrix.translation - self.bones[fore].matrix.translation)
+            along = lean(palm.cross(along), EASY) @ square(limb, inward)      # knuckles up
+        placed = self.bones[hand].matrix.copy(); limb.normalize()
+        bent = placed.to_3x3() @ (self.bones[fore].matrix.to_3x3() @ self.rest[fore].to_3x3().inverted() @ self.rest[hand].to_3x3()).inverted()      # against a hand that just hangs on the forearm
+        q = (self.to_world.to_3x3() @ bent @ self.to_armature.to_3x3()).to_quaternion(); twist = 2 * math.atan2(Vector(q[1:]).dot(limb), q.w); twist = (twist + math.pi) % (2 * math.pi) - math.pi
+        self.bend(fore, Matrix.Rotation(twist / 2, 3, limb)); self.bones[hand].matrix = placed; bpy.context.view_layer.update()
+        self.bend(finger, lean(along.cross(palm), CURL)); self.bend(thumb, lean(along.cross(palm), CURL / 2))
 
     def within(self, lr, target):
         """Never quite straight, and slowing down towards it: an elbow that reaches full stretch locks, and snaps when it leaves it."""

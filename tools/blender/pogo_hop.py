@@ -52,7 +52,7 @@ def pose(stick_lift=0.0, sink=0.0, forward=12.0, sway=0.0, back=0.0, on=(1.0, 1.
         pad = tilt(side * sgn * pogo_stick.PAD_X * METRE + up * (PAD_Z + rig.ankle + stick_lift) - fwd * 0.05 * METRE)      # the ball of the foot on the pad, not the ankle
         grip = tilt(side * sgn * pogo_stick.GRIP[0] * METRE + up * (GRIP_Z + stick_lift))
         rig.leg(lr, ground.lerp(pad, up_there) + up * swing * METRE, rotation @ (fwd + side * sgn * 0.15), turn if up_there == 1 else rig.turn(Matrix.Identity(3)))
-        rig.hold(lr, grip, rotation @ (-fwd * 0.5 + side * sgn * 0.3 - up * 0.8), rotation)
+        rig.hold(lr, grip, rotation @ (-fwd * 0.4 + side * sgn * 0.9 - up * 0.3), rotation)
     rig.hold_props(turn)
     rig.place_model("PogoStick", Matrix.Translation(tip) @ rotation.to_4x4() @ FACING)
     return rig.local_pose()

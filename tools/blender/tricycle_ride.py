@@ -44,8 +44,8 @@ def pose(phase, tip=0.0, torso=0.0, feet_out=None, bounce=0.0, work=0.0, breath=
         if rest:
             hip, knee = (rig.to_world @ rig.bones[f"Bip01_{lr}_{bone}"].matrix.translation for bone in ("Thigh", "Calf"))
             rig.arm(lr, hip.lerp(knee, 0.6) + up * 0.055, -fwd * 0.6 + side * sgn * 0.5 - up * 0.4); continue
-        rig.hold(lr, grip, body @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), body)
-    rig.hold_props(rig.turn(tipped))
+        rig.hold(lr, grip, body @ (-fwd * 0.3 + side * sgn * 0.9 - up * 0.4), body)
+    rig.hold_props(rig.turn(tipped), right_at=T(at((tricycle.GRIP[0], tricycle.GRIP[1], tricycle.GRIP[2]))))
     return rig.local_pose()
 
 
