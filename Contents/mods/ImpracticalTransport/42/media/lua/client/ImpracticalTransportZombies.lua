@@ -20,6 +20,8 @@ local function updateZombie(zombie)
     local square, last = zombie:getCurrentSquare(), squares[zombie]
     squares[zombie] = tall and square or nil
     if not tall or not last or square == last or zombie:isRemoteZombie() or zombie:isOnFloor() or zombie:isDead() then return end
+    local state = zombie:getActionStateName():lower()
+    if state:find("falldown", 1, true) or state:find("knockeddown", 1, true) then return end      -- toppling through the door already: isOnFloor() only comes when it lies
     if ImpracticalTransport.throughDoor(last, square) then
         zombie:knockDown(true)
         zombie:setHitFromBehind(true)      -- on its face, like a player
