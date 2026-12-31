@@ -563,7 +563,7 @@ def check_reading():
         shoot.raise_window(); game.server("heal", game.USER); game.chat(f'/additem "{game.USER}" Base.Book'); time.sleep(3)
         game.bot("smokestow", "Base.Book"); time.sleep(4); game.bot("smokeuse", "read", "Base.Book"); time.sleep(5)      # out of the bag, as players do
         with game.keys(game.W):
-            time.sleep(12); left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1])      # still riding: a rest of 3 s makes up for it
+            time.sleep(12); left = float(game.server("lua", "return getOnlinePlayers():get(0):getStats():get(CharacterStat.ENDURANCE)")["msg"])      # still riding: a rest of 3 s makes up for it
         print("endurance after 12 s of riding:", left); now = game.bot("smokewhere")
         "read_pogo" in now or fail(f"riding on ended the reading: {now}")
         left < 1 or fail("the endurance the ride cost came back")
