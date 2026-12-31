@@ -667,9 +667,9 @@ end
 Events.OnTick.Add(function()
     for i = 0, getNumActivePlayers() - 1 do
         local player = getSpecificPlayer(i)
-        local rider = player and riderOf(player)
-        -- an action with an item of its own is over: the ride in the hand stays hidden until the next update
-        if rider and rider.besideIt and not currentAction(player).ipHandsSet then
+        local rider, action = player and riderOf(player), player and currentAction(player)
+        -- an action with an item of its own is over, and nothing or one without comes next: the ride in the hand stays hidden until the next update
+        if rider and rider.besideIt and (action.ipHidden or not action.ipHandsSet) then
             local profile = ImpracticalTransport.getProfile(player)
             if profile and not profile.worn then rider.hidden = true end
         end
