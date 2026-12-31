@@ -87,8 +87,8 @@ def give(item): chat(f'/additem "{USER}" ImpracticalTransport.{item}'); time.sle
 def take(item): chat(f"/removeitem ImpracticalTransport.{item} 0"); time.sleep(2)
 def nothing_left(): return bot("smokeleft")      # stops the script if any of our items is still on or around the tester
 def dress():
-    """Real clothes, warm enough for any month and given by the server: what a client puts on by itself is gone again a moment later."""
-    for item in ("Tshirt_Rock", "Trousers_Denim", "Jacket_Padded"):
+    """Real clothes, warm enough for any month, and an empty bag, given by the server: what a client puts on by itself is gone again a moment later."""
+    for item in ("Tshirt_Rock", "Trousers_Denim", "Jacket_Padded", "Bag_Schoolbag"):
         chat(f"/removeitem Base.{item} 0"); time.sleep(1); chat(f'/additem "{USER}" Base.{item}'); time.sleep(2); bot("smokewear", item); time.sleep(3)
 def ride(item): bot("smokewear" if item in WORN else "smokeequipaction", item); time.sleep(7 if item in WORN else 5)      # getting up on the stilts takes a while
 def put_away(item): bot(*(("smokeunwear", item) if item in WORN else ("smokeunequipaction",))); time.sleep(7 if item in WORN else 5)
