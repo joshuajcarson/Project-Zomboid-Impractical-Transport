@@ -644,9 +644,16 @@ commands.smokeuse = function(p, a)
     return true, a.a
 end
 
--- smokesquats: a minute of them, as from the fitness window; answers how many actions are queued
+-- smokesquats: order a minute of them; smokesquats|window: with the Ok of the exercise window, which takes off the pack and empties the hands first; answers how many actions are queued
 commands.smokesquats = function(p, a)
-    ISTimedActionQueue.add(ISFitnessAction:new(p, "squats", 1, FitnessExercises.exercisesType.squats, "squats"))
+    if a and a.a == "window" then
+        local window = ISFitnessUI:new(0, 0, 600, 350, p)
+        window:initialise(); window:addToUIManager()
+        window.selectedExe, window.exeData = "squats", FitnessExercises.exercisesType.squats
+        window:onClick(window.ok); window:onClick(window.close)
+    else
+        ISTimedActionQueue.add(ISFitnessAction:new(p, "squats", 1, FitnessExercises.exercisesType.squats, "squats"))
+    end
     return true, "queued " .. #ISTimedActionQueue.getTimedActionQueue(p).queue
 end
 

@@ -16,6 +16,7 @@ From players on Reddit and the owner. Merged only: not on the Workshop until the
 - **Trap:** the test world has no zombies and spawns none; the stomp was filmed in a second world with a low zombie count, with `setUseless(true)` on the zombie. The game test does not cover it.
 - **From the looks review:** the stomp on stilts dipped into the ground for one picture. A node on the `maskingleft` layer has to be there at once (blend 0.01): while it blends in, the game's pose below already stands on the ground. `compare_sounds.py` reads a node's speed and now knows `RideSpeed`.
 - **Added on 2026-12-31:** the ride stays hidden between two actions in a row (#100, with a check in `check_swap`); a zombie on stilts pushed back through a doorway falls once, not twice (#154, with a check in `check_zombie`); unused names and three unused test commands are gone (#162).
+- **From the exploration:** the exercise window takes off the pack and empties the hands before it orders the exercise, so a refusal in the queue came too late. It is refused at the button now (`ISFitnessUI.onClick`), and in the queue for other mods. The speed setting and a new load work from the next start of a ride, not in mid-ride.
 - **Trap:** `gate.py game` closes the open game and runs the whole test, an hour gone; what stands on a pull request is told by `gate.py show`.
 - **Trap:** `smoke_test.py static | tail` hides a failure: look at the exit code.
 

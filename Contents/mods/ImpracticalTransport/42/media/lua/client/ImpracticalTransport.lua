@@ -404,6 +404,7 @@ function ImpracticalTransport.refuseAction(action)
         or action.Type == "ISWearClothing" and action.item and PROFILES[action.item:getFullType()] and action.item:isBroken() and "Broken"
     if why then say(player, why) end
     if why and action.Type == "ISGrabCorpseAction" then ISTimedActionQueue.clear(player) end      -- the game has already queued the walk there and emptying the hands
+    if why and action.fitness then action.fitness:setCurrentExercise(nil) end      -- making the action has set it, and the window waits for its end to put back what it took off
     return why and true or false
 end
 

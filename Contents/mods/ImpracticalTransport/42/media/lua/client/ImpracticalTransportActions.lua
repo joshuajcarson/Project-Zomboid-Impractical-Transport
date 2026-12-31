@@ -62,6 +62,12 @@ ISTimedActionQueue.add = function(action)
     if ImpracticalTransport.refuseAction(action) then return end
     return vanillaAdd(action)
 end
+-- The exercise window takes the pack off and empties the hands before it orders the exercise: refused here, all of that stays.
+local vanillaClick = ISFitnessUI.onClick
+function ISFitnessUI:onClick(button)
+    if button.internal == "OK" and ImpracticalTransport.refuseAction({ Type = "ISFitnessAction", character = self.player }) then return end
+    vanillaClick(self, button)
+end
 
 -- Whatever is ordered on the way up on the stilts waits until the rider stands, and is no reason to step off before (ipWaits). Here, because nearly
 -- every action has a waitToStart of its own. Walking waits too: another state of the engine would start the climb over. Only waiting to be up from a seat does not.
