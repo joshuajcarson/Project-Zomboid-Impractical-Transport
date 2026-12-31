@@ -112,7 +112,7 @@ def join():
     for thing in ("Book", "BaseballBat"): game.chat(f"/removeitem Base.{thing} 0"); time.sleep(1)      # from an earlier run that stopped halfway
     game.nothing_left(); game.dress()
     game.server("settime", 12); game.server("corpses", game.PLACES["dirt_field"]["x"], game.PLACES["dirt_field"]["y"], 25, 1); game.chat("/stopweather"); time.sleep(3)
-    game.bot("smokereset"); time.sleep(3)
+    game.server("heal", game.USER); game.bot("smokereset"); time.sleep(3)      # sore from an earlier run that stopped halfway
     print("conditions:", game.bot("smokecheck"))
     game.bot("smokecalm", 1)      # random slips and falls would spoil the speed readings
 
@@ -137,6 +137,8 @@ def check_held(item, name, walking):
     start = len(game.log()); game.ride(item)
     expect_log(start, mount, f"the {item} mount clip never played")
     ride_speed(item, walking, 0.97); sneaks(low)
+    game.bot("smokeemote", "wavehi"); time.sleep(0.7); waves = game.bot("smokewhere"); time.sleep(3)
+    "Node: ride_wavehi" in waves or fail(f"waving on the {item} swings it away with the right hand: {waves}")
     if name != "Pogo":
         start = len(game.log()); game.walk(-12); time.sleep(2); game.bot("smokeslip"); time.sleep(3)
         expect_log(start, f"slip_{low}/Bob_{name}Slip", f"the {item} slip clip never played")
@@ -356,6 +358,18 @@ def check_extras():
     """What hangs on parts of the game that are likely to move: the horn, getting into a car, the fall rate, and what a rider may not do."""
     with game.riding("Tricycle"): game.bot("smokehonk")
     game.give("Stilts"); (tried := game.bot("smokebreak", "Stilts")) == "queued 0" or fail(f"broken stilts can be put on: {tried}"); game.take("Stilts")
+    game.teleport("carpet"); game.bot("tp", 7919.5, 11458.5); time.sleep(3)      # chairs round a table
+    with game.riding("PogoStick"):
+        game.chat(f'/additem "{game.USER}" Base.Book'); game.bot("smokesight"); game.bot("smokearms"); start = len(game.log()); game.bot("smokemove", "seat"); time.sleep(12); sat = game.bot("smokewhere")
+        "state=sitonfurniture" in sat or fail(f"the test could not make the rider sit on a chair: {sat}")
+        re.findall(r"SIGHT \d+ (\w+)", game.log()[start:])[-1:] == ["true"] or fail("on a chair the pogo stick hangs in the hand")
+        start = len(game.log()); game.bot("smokeuse", "read", "Base.Book"); time.sleep(4); arms = re.findall(r"ARMS ISReadABook (.*)", game.log()[start:])
+        arms and all(shown.startswith("show nil ") for shown in arms) and "state=sitonfurniture" in game.bot("smokewhere") or fail(f"reading on a chair brings the pogo stick back into the hand: {arms}")
+        game.bot("smokenode", 600); start = len(game.log()); game.walk(1); time.sleep(6); game.stop(); game.chat("/removeitem Base.Book 0"); up = game.log()[start:]
+        "mount_pogo/" in up and re.findall(r"SIGHT \d+ (\w+)", up)[-1:] == ["false"] or fail("after the chair the rider does not get back on the pogo stick")
+        game.bot("smokenode", 600); start = len(game.log()); game.bot("smokemove", "seat"); time.sleep(6); down = game.log()[start:]      # from beside it the last step is a side-step
+        "strafe" in down or fail("the test did not make the rider side-step to the chair")
+        re.search(r"SIGHT \d+ true strafe", down) or fail("on the side-step to a chair the pogo stick hangs in the hand")
     game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(3)
     with game.riding("Stilts"):
         (tried := game.bot("smokesquats")) == "queued 0" and "Node: idle_stilts" in game.bot("smokewhere") or fail(f"a rider does squats on stilts: {tried}")

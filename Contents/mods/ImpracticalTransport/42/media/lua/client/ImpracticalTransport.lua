@@ -285,6 +285,7 @@ end
 --   after: the transition that follows the one going on, and its length; pickedUp: the ride comes from the ground: up with it first
 --   sat: on stilts they sit or lie down, or are getting up from that
 --   seated: they sit or lie down, or are getting up from that
+--   onSeat: the same on a chair or a bed only, from the side-step to it on: a held ride has no place there and is out of sight
 --   still: they cannot move, because they are getting on
 --   owed, strain: the endurance the ride has cost, and the seconds of walking pace the muscles have worked, since the server was last told
 --   streak: seconds of riding since the last fall
@@ -579,10 +580,13 @@ local function updateFall(player, rider, ridden)
     set(player, "RideGetUp", getUp)
 end
 
--- On a chair, a bed or the ground.
+-- On a chair or a bed; isSeated: or on the ground.
+function ImpracticalTransport.isOnSeat(player)
+    local state = player:getActionStateName():lower()
+    return state == "sitonfurniture" or state == "onbed"
+end
 local function isSeated(player)
-    local state = player:getActionStateName()
-    return state:find("siton", 1, true) == 1 or state == "onbed"
+    return ImpracticalTransport.isOnSeat(player) or player:getActionStateName():find("siton", 1, true) == 1
 end
 
 -- Tells a fallen rider how long they had kept going, and whether that is their best on this ride (kept with the character).
@@ -659,6 +663,7 @@ local function updateSight(player, rider, isHeld)
     local taken = action.Type == "ISEquipWeaponAction" and action.item and PROFILES[action.item:getFullType()] ~= nil      -- a ride on its way into the hand
     rider.besideIt = isBusy(player) and not down and not rider.riding and not rider.mountUntil
     local hidden = rider.besideIt and (action.ipHidden or taken or isHeld and not action.ipHandsSet) or not down and (isHeld and rider.sightAt ~= nil and getTimestampMs() < rider.sightAt)
+        or isHeld and rider.onSeat and (action.ipHidden or not action.ipHandsSet)
     if hidden ~= (rider.hidden or false) and not ownsSwitch(player) then
         rider.hidden = hidden
         player:setHideWeaponModel(hidden)
@@ -707,7 +712,10 @@ local function updateRiding(player, rider, profile)
         rider.kind, rider.streak = profile.name, nil
     end
     local isHeld = profile ~= nil and not profile.worn
-    local thrown = isHeld and (isDown(player) and not rider.staysOn or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
+    local sat = rider.onSeat
+    local state, goal = player:getActionStateName():lower(), currentAction(player).goal
+    if state ~= "getup" then rider.onSeat = ImpracticalTransport.isOnSeat(player) or goal ~= nil and goal[1] == "SitOnFurniture" and (sat or state == "strafe") end      -- the last step to a near seat is a side-step, on foot
+    local thrown = isHeld and (isDown(player) and not rider.staysOn or rider.onSeat or climbing(player) ~= nil or player:getVehicle() ~= nil)      -- the rider mounts anew once that is over
     -- Somebody on the ground gets up first: ending the ride in the middle of that would throw them back onto the belly.
     local riding = ImpracticalTransport.getRide(player) ~= nil and not thrown and (isDown(player) or not isBusy(player) and not (rider.putOn and (isUpright(player, profile) or GUN[currentAction(player).Type]))) and not rider.lost[profile.name]
     local action = currentAction(player)
@@ -715,7 +723,7 @@ local function updateRiding(player, rider, profile)
     if riding ~= rider.riding then
         clearTimed(player, rider)
         setRiding(player, rider, riding)
-        rider.sightAt = riding and isHeld and rider.besideIt and getTimestampMs() + ARMS_BACK_SECONDS * 1000 or nil      -- not after a swap cancelled on the way off: that never hid it
+        rider.sightAt = riding and isHeld and (rider.besideIt or sat) and getTimestampMs() + ARMS_BACK_SECONDS * 1000 or nil      -- not after a swap cancelled on the way off: that never hid it
         local stepsOff = not riding and profile and action.ipDismount
         if riding and (isHeld or rider.putOn) or stepsOff then      -- any other action has arms of its own and hides a held ride: no clip for that
             rider.putOn = nil

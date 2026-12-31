@@ -18,6 +18,7 @@ LIMITS = {
     "foot": (10, 140),      # toes against the shin, 0 = pointed in line with it, 90 = square to it, below 0 = bent back past that
     "foot sideways": 50,    # toes out of the plane the knee bends in
     "wrist": 110,           # hand against forearm, 0 = in line
+    "bent wrist": 60,       # the least it gets in a clip: a wrist that never straightens looks broken. Ours, not the game's: its clips with something in both hands stay below 50
     "knee": 165, "elbow": 157,      # 0 = straight
     "hinge": 90,            # the axis a knee or elbow bends about, against the one axis the game's bones have there: more than this is backwards
     "locked elbow": 0.6,    # share of the clip
@@ -113,6 +114,7 @@ def measure(frames):
         angles = [joints(pose, side) for pose in frames]
         for f, a in enumerate(angles):
             for name, value in a.items(): note(name, value, f, side)
+        note("bent wrist", min(a["wrist"] for a in angles), 0, side)
         elbow = [a["elbow"] for a in angles]; note("locked elbow", sum(e < STRAIGHT for e in elbow) / len(elbow), 0, side)
         turns = lambda bone, a, b: turn_between(frames[a][f"Bip01_{side}_{bone}"][1], frames[b][f"Bip01_{side}_{bone}"][1])
         for bone in LIMITS["snap"]:
@@ -138,6 +140,7 @@ def faults(frames):
         bad = [v for v in values if outside(name, v[0])]
         if not bad: continue
         worst = max(bad, key=lambda v: abs(v[0] - 75) if name == "foot" else abs(v[0]))      # 75: the middle of the foot's range
+        if name == "bent wrist": out[name] = " and ".join(f"{side} never below {value:.0f} degrees" for value, _, side in bad); continue
         if name == "locked elbow": out[name] = " and ".join(f"{side} {value:.0%} of the clip" for value, _, side in bad); continue
         where = "; ".join(f"{side} frames {spans(sorted(f for _, f, s in bad if s == side))}" for side in "LR" if any(s == side for *_, s in bad))
         out[name] = f"{worst[0]:.0f} degrees at frame {worst[1]} {worst[2]} ({where})"
@@ -185,7 +188,7 @@ def selftest():
     assert faults(good) == {}, f"the self-test needs Bob_SkateIdle.X without faults: {faults(good)}"
     assert "foot" in with_turn("Bip01_L_Foot", hinge, 70) and "foot" in with_turn("Bip01_L_Foot", hinge, -70)      # one past each end
     assert "foot sideways" in with_turn("Bip01_R_Foot", (1, 0, 0), 90)
-    assert "wrist" in with_turn("Bip01_R_Hand", hinge, 130)
+    assert "wrist" in with_turn("Bip01_R_Hand", hinge, 130) and "bent wrist" in with_turn("Bip01_R_Hand", hinge, 90)
     assert "knee" in with_turn("Bip01_L_Calf", hinge, 172, instead=True) and "elbow" in with_turn("Bip01_L_Forearm", hinge, 172, instead=True)
     assert with_turn("Bip01_L_Calf", hinge, -60, instead=True) >= {"knee hinge"} and with_turn("Bip01_R_Forearm", hinge, -60, instead=True) >= {"elbow hinge"}
     assert with_turn("Bip01_L_Forearm", hinge, 5, instead=True) == {"locked elbow"}

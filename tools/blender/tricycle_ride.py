@@ -27,7 +27,6 @@ def pose(phase, tip=0.0, torso=0.0, feet_out=None, bounce=0.0, work=0.0, breath=
     work: how hard the back works at the pedals (1 = at a walk); breath: -1 .. 1; hunch: degrees, for sneaking; rest: 1 = the feet flat on the ground, the hands on the thighs."""
     tipped = lean(rig.pitch_axis, -tip); push, both = work * math.cos(2 * math.pi * phase), work * math.cos(4 * math.pi * phase)      # push: the right leg at 1, the left one at -1
     body = tipped @ lean(rig.pitch_axis, LEAN - torso + 2 * both)
-    turn, hand = rig.turn(body), rig.turn(body @ lean(rig.pitch_axis, -45))      # the hands lie over the grips instead of hanging from them, which also leaves the arms some slack
     T = lambda v: REAR_AXLE + tipped @ (v - REAR_AXLE)                          # a point of the tricycle or rider after the tip
     hop = bounce * abs(math.sin(2 * math.pi * feet_out)) if bounce else 0
     rig.start(T(rig.pelvis + up * (SEAT_LIFT + hop * METRE) + fwd * (-0.02 * METRE)) + fwd.cross(up) * (0.025 * METRE * push), rig.turn(lean(fwd, -4 * push) @ lean(up, 4 * push) @ body))
@@ -45,8 +44,8 @@ def pose(phase, tip=0.0, torso=0.0, feet_out=None, bounce=0.0, work=0.0, breath=
         if rest:
             hip, knee = (rig.to_world @ rig.bones[f"Bip01_{lr}_{bone}"].matrix.translation for bone in ("Thigh", "Calf"))
             rig.arm(lr, hip.lerp(knee, 0.6) + up * 0.055, -fwd * 0.6 + side * sgn * 0.5 - up * 0.4); continue
-        rig.arm(lr, grip - rig.grip(lr, hand), body @ (-fwd * 0.3 + side * sgn * 0.6 - up * 0.6), hand)
-    rig.hold_props(rig.turn(tipped))
+        rig.hold(lr, grip, body @ (-fwd * 0.3 + side * sgn * 0.9 - up * 0.4), body)
+    rig.hold_props(rig.turn(tipped), right_at=T(at((tricycle.GRIP[0], tricycle.GRIP[1], tricycle.GRIP[2]))))
     return rig.local_pose()
 
 
