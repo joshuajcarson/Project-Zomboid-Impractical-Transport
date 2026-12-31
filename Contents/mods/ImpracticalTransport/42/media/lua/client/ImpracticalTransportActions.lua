@@ -12,6 +12,7 @@ require "TimedActions/ISReadABook"
 require "TimedActions/ISEatFoodAction"
 require "TimedActions/ISDrinkFluidAction"
 require "Vehicles/TimedActions/ISEnterVehicle"
+require "ISUI/ISFitnessUI"
 
 -- Putting a transport away: vanilla plays its pick-up-and-toss animation with the whole item in hand. For profiles with mount clips the unequip action
 -- sets no action animation at all (an unknown action node falls back to the engine's surrender emote); the transport's own dismount node plays instead:

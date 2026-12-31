@@ -2,6 +2,12 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. New sections go on top; what stands below "Where the backlog lives now" is history.
 
+## Signs and chairs on a held ride (2026-12-31, branch `claude/emotes-and-seats`)
+
+- **Signs from the Q menu (#163):** most of the game's emotes use the left arm, so on the pogo stick, tricycle and unicycle they now play on that arm and the head only (nodes `emote/ride_*`), and the ride stays under the rider. The few that need the right arm (salutes, clapping, surrendering) are half a sign there: the other hand is busy. New emotes of the game keep swinging the ride until they are added to `EMOTES`.
+- **On a chair or a bed (#143)** a held ride is out of sight, and the rider gets on again after standing up. Standing it beside the seat would need a thing on the ground that is also in the hand. Other players may still see it in the hand: hiding what is in the hands is not sent (not looked at with two clients).
+- **Left alone (#177):** the feet drop for one or two pictures after a shove on stilts, because the game's shove clip fades out on top of ours.
+
 ## Uneven speed, a speed setting, sore muscles, a stomp (2026-12-30, branch `claude/natural-speed`)
 
 From players on Reddit and the owner. Merged only: not on the Workshop until the owner asks.

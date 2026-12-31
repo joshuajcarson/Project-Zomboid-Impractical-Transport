@@ -418,6 +418,12 @@ commands.smokenode = function(p, a)
     return true, "sampling " .. left
 end
 
+-- smokeemote|name: a sign from the Q menu
+commands.smokeemote = function(p, a)
+    p:playEmote(a.a)
+    return true, a.a
+end
+
 -- smokeloot|ListName|ref: the chance per container of each of our items and of a vanilla reference item in the merged procedural list, by the game's own formula
 -- (the admin LootZed spawn-rate tool: per roll weight * ItemPickerJava.getLootModifier / 100, over the list's rolls). Logs "LOOT list rolls=.. Item=pct% ..".
 commands.smokeloot = function(p, a)

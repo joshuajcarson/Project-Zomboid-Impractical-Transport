@@ -1,7 +1,7 @@
 """Writes every anim node of the transports into media/AnimSets/player (all but the hand-made bumped/fall_stilts.xml), and those of a zombie on stilts into media/AnimSets/zombie. The clips come from tools/blender/.
   python tools/make_gait_nodes.py [another AnimSets folder]      check_repo.py compares what it writes there with the committed nodes
 A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it, or after sitting); sitonground, sitonground-sitting and sitext (sitting down on the ground, resting there, the game's fidgets meanwhile); actions (laid
-over the others while the rider reads, eats or loots); maskingleft (the layer for the left hand, on stilts and aiming skates for the legs). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
+over the others while the rider reads, eats or loots); emote (the game's signs on a held ride); maskingleft (the layer for the left hand, on stilts and aiming skates for the legs). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
 "1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup", "pickup", "laydown", on stilts also "climb"), RideSpeed (how fast the riding clips play, read when a node starts), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall, or on stilts after a drop that ends face down; <Name>Rest after sitting on the ground with a held ride), LeftHandMask ("stilts", "skates"), TrikePushed and TrikePushing ("walk" or "Run"; the friend also "heave"), TrikeLetGo (the friend has let go); the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
@@ -22,12 +22,18 @@ TRANSPORTS = {
 FALLS = {"Pogo": ("Back", 0.64), "Trike": ("Back", 0.60), "Uni": ("Front", 0.71), "Skates": ("Front", 0.28)}
 # What a rider can do meanwhile: the game's own clips (named, not copied), but only the left arm and the head, the right hand stays on the transport.
 MEANWHILE = {"read": "Bob_IdleReadBook", "eat": "Bob_IdleEating1Hand", "drink": "Bob_DrinkFromBottle"}
+# The game's signs from the Q menu, which mostly use the left arm: on a held ride only that one and the head, or the ride swings away with the right hand. Speed as in the game's nodes; clapping and surrendering go on until the rider moves.
+EMOTES = {"wavehi": ("Bob_EmoteWaveHi", 0.8), "wavehi02": ("Bob_EmoteWaveHi02", 0.8), "wavebye": ("Bob_EmoteWaveBye", 0.8), "thumbsup": ("Bob_EmoteThumbsUp", 0.8), "thumbsdown": ("Bob_EmoteThumbsDown", 1), "comefront": ("Bob_Signal_1H_ComeFront", 1.04),
+          "comehere": ("Bob_EmoteComeHere", 0.8), "comehere02": ("Bob_EmoteComeHere02", 0.8), "followme": ("Bob_EmoteFollowMe", 0.8), "insult": ("Bob_EmoteInsult", 0.8), "moveout": ("Bob_Signal_1H_MoveOut", 1.04), "stop": ("Bob_EmoteStop", 0.8),
+          "stop02": ("Bob_EmoteStop02", 0.8), "surrender": ("Bob_EmoteSurrender", 0.48), "ceasefire": ("Bob_Signal_1H_CeaseFire", 0.8), "clap": ("Bob_EmoteClap", 0.8, 0.17, 0.7), "clap02": ("Bob_EmoteClap02", 0.8, 0.21, 0.66), "signalfire": ("Bob_Signal_1H_Fire", 1),
+          "followbehind": ("Bob_Signal_1H_FollowBehind", 1.36), "freeze": ("Bob_Signal_1H_Freeze", 0.8), "no": ("Bob_EmoteNo", 0.8), "saluteformal": ("Bob_EmoteSalute_Formal", 0.8), "salutecasual": ("Bob_EmoteSalute_Casual", 0.8), "shrug": ("Bob_EmoteShrug", 0.8),
+          "thankyou": ("Bob_EmoteThankYou", 0.8), "undecided": ("Bob_EmoteUndecided", 0.8), "yes": ("Bob_EmoteYes", 0.8), "signalok": ("Bob_Signal_1H_OK", 0.8), "shout": ("Bob_EmoteShout", 0.8)}
 LEFT_ARM = ("Bip01_L_Clavicle", "Bip01_Head", "Bip01_Prop2")
 NOTHING = ("Bip01_DressBack",)      # a node limited to this bone leaves the pose below it as it is
 
 
 def write(folder, name, clip, conditions, priority, blend, once=False, spin=False, events=(), bones=(), speed=None, twists=True, blends={}, loops=True, out=None, rank=None):
-    """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number) or ("STRNEQ", a string)}; events: (name, "Start", "End" or a share of the clip, value);
+    """conditions: {variable: True, False, a string, or ("LESS" or "GTR", number) or ("STRNEQ", a string)}, or a list of these: any of them; events: (name, "Start", "End" or a share of the clip, value);
     spin: the clip turns the rider; bones: the only bones the clip moves (with all below them, or with a ! alone); blends: {the node after: another blend time into that one}; loops=False: the clip carries the rider and then stays on its last pose (a looping one starts over before its variable is cleared); twists=False: the chest does not turn towards where the character wants to go."""
     # rank: which nodes play at all; the best ones, all of them if several are equal in rank and in the number of conditions. priority then says whose bones win.
     lines = [f"<m_Name>{name}</m_Name>", f"<m_AnimName>{clip}</m_AnimName>", f"<m_Priority>{priority}</m_Priority>", f"<m_ConditionPriority>{priority if rank is None else rank}</m_ConditionPriority>"]
@@ -39,7 +45,9 @@ def write(folder, name, clip, conditions, priority, blend, once=False, spin=Fals
     if speed: lines.append(f"<m_SpeedScale>{speed if isinstance(speed, str) else format(speed, '.2f')}</m_SpeedScale>")
     lines.append(f"<m_BlendTime>{blend:.2f}</m_BlendTime>")
     if out: lines.append(f"<m_BlendOutTime>{out:.2f}</m_BlendOutTime>")      # how long it lasts under the next one, which fades in at its own pace
-    for variable, value in conditions.items():
+    either = conditions if isinstance(conditions, list) else [conditions]
+    for variable, value in [pair for n, group in enumerate(either) for pair in ([("", ("OR", ""))] if n else []) + list(group.items())]:
+        if not variable: lines += ["<m_Conditions>", "\t<m_Type>OR</m_Type>", "</m_Conditions>"]; continue
         kind, tag, text = ("BOOL", "m_Value", str(value).lower()) if isinstance(value, bool) else (value[0], "m_Value", value[1]) if isinstance(value, tuple) else ("STRING", "m_StringValue", value)
         lines += ["<m_Conditions>", f"\t<m_Name>{variable}</m_Name>", f"\t<m_Type>{kind}</m_Type>", f"\t<{tag}>{text}</{tag}>", "</m_Conditions>"]
     for event, at, value in events:
@@ -83,6 +91,11 @@ for name, t in TRANSPORTS.items():
                 stem = f"coast_{low}{'_run' if gait else ''}"
                 write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20, speed="RideSpeed",
                       events=[("SetVariable", at, "RideStep=true") for at in ((0.3, 0.65) if gait else (0.4,))], loops=False)      # the wheels still roll; not near the start, where the last push still sounds
+
+for emote, (clip, speed, *claps) in EMOTES.items():
+    lasts = bool(claps) or emote == "surrender"
+    write("emote", f"ride_{emote}", clip, [{"emote": emote, f"{name}Active": True} for name in ("Pogo", "Trike", "Uni")], RIDE, 0.50, once=not lasts, speed=speed, bones=("Bip01_L_Clavicle", "Bip01_Head"),
+          events=[("EmoteLooped" if lasts else "EmoteFinishing", "End", "")] + [("PlaySoundNoBlend", at, "EmoteClapping") for at in claps])
 
 # A friend pushes a tricycle. The rider needs no key: a clip carries whoever plays it, also in the idle state.
 for state in ("idle", *STATES):
