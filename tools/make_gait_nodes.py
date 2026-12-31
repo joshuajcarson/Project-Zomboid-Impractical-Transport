@@ -94,7 +94,7 @@ for name, t in TRANSPORTS.items():
 
 for emote, (clip, speed, *claps) in EMOTES.items():
     lasts = bool(claps) or emote == "surrender"
-    write("emote", f"ride_{emote}", clip, [{"emote": emote, f"{name}Active": True} for name, t in TRANSPORTS.items() if t.get("held")], RIDE, 0.50, once=not lasts, speed=speed, bones=("Bip01_L_Clavicle", "Bip01_Head"),
+    write("emote", f"ride_{emote}", clip, [{"emote": emote} | rides for name, t in TRANSPORTS.items() if t.get("held") for rides in ({f"{name}Active": True}, {f"{name}Transition": "dismount"}, {f"{name}Transition": "laydown"})], RIDE, 0.50, once=not lasts, speed=speed, bones=("Bip01_L_Clavicle", "Bip01_Head"),
           events=[("EmoteLooped" if lasts else "EmoteFinishing", "End", "")] + [("PlaySoundNoBlend", at, "EmoteClapping") for at in claps])
 
 # A friend pushes a tricycle. The rider needs no key: a clip carries whoever plays it, also in the idle state.

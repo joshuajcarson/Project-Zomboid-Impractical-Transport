@@ -479,7 +479,8 @@ local function updateAim(player, rider, legs)
         end
     end
     if not legs then rider.aimUntil = nil end      -- an action that bends down says so a moment late: nothing of it may be left when it ends
-    if player:isAiming() or onStilts and not rider.mountUntil and isUpright(player, ImpracticalTransport.getProfile(player)) then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
+    if player:isAiming() or onStilts and player:getActionStateName():lower() == "strafe"      -- the last step to a near seat
+        or onStilts and not rider.mountUntil and isUpright(player, ImpracticalTransport.getProfile(player)) then rider.aimUntil = now + AIM_ENDS_SECONDS * 1000 end
     -- Standing still they are on it already: the engine lowers the rider before we hear of the aim. Not before the idle clip has blended in, or the legs jump;
     -- not while turning on the spot, whose clip the engine does not play with this layer on; not with a bag in the hand.
     if not onStilts or player:isPlayerMoving() or player:isTurning() or rider.mountUntil or player:getActionStateName():lower() ~= "idle" then rider.stirredAt = now end
