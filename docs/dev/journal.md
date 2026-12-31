@@ -2,6 +2,24 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. New sections go on top; what stands below "Where the backlog lives now" is history.
 
+## Uneven speed, a speed setting, sore muscles, a stomp (2026-12-30, branch `claude/natural-speed`)
+
+From players on Reddit and the owner. Merged only: not on the Workshop until the owner asks.
+
+- **Uneven travel (#172):** the distance of every clip is as before, but it is covered in step with the legs. The pogo stick stands while the spring is down and flies on a parabola; pedals and pushes surge. The game's own walk is even, but nothing in the engine asks for that.
+- **Speed setting (#175):** one dropdown for all rides, not one each: default, slow (0.6 of it), walking speed (2.05 tiles a second, measured on foot), fast (1.3 of walking). It changes how fast the clips play. The skates' fast clips on pavement count as what they are; without that, "walking speed" was 5.9 there.
+- **Muscle strain (#171):** about 0.16 a second at the default sandbox factor, against 0.4 for a ladder; it fades by 0.1 a second, so a walk is hardly felt and long runs are. Less with more Fitness.
+- **Experience:** checked on the server, riding already gave Fitness, Sprinting and Strength like running on foot does. Walking gives no Fitness in the base game either.
+- **Heavy load (#51):** on foot each level costs about 6 % walking and 9 % running, and the engine itself stops the sprint from the first level, on rides too. The rides now lose the same.
+- **Stomping (#173)** always hurt the zombie, but the layer that keeps the legs on the skates or stilts hid the kick. It has a stomp clip of its own now (nodes `maskingleft/stomp_*`), in time with the game's. A bite in mid-stomp leaves the engine's `StompAnim` on; the rider's update clears it (on their own screen: others may see still legs until the next stomp).
+- **Small fixes in the same round:** exercising or dragging a body on stilts is refused with a word (#164; chosen over taking the stilts off, which costs seconds nobody asked for); broken skates and stilts say so (#98, still open: whether 10 is a fair condition, and mending); a ride laid down on a whole coordinate stays put (#168); the option names have no "%" that the game tries to format (#64); the game test covers the horn, the car, fall rate 0 and errors in the server log, and a test command without an answer fails (#52, #53, #54). Refusing the body also cancels the game's orders before it, or the rider ends up beside it with empty hands. #168 has no test: it takes a rider who stands on a whole coordinate to the last digit, which walking never gives.
+- **Trap:** the test world has no zombies and spawns none; the stomp was filmed in a second world with a low zombie count, with `setUseless(true)` on the zombie. The game test does not cover it.
+- **From the looks review:** the stomp on stilts dipped into the ground for one picture. A node on the `maskingleft` layer has to be there at once (blend 0.01): while it blends in, the game's pose below already stands on the ground. `compare_sounds.py` reads a node's speed and now knows `RideSpeed`.
+- **Added on 2026-12-31:** the ride stays hidden between two actions in a row (#100, with a check in `check_swap`); a zombie on stilts pushed back through a doorway falls once, not twice (#154, with a check in `check_zombie`); unused names and three unused test commands are gone (#162).
+- **From the exploration:** the exercise window takes off the pack and empties the hands before it orders the exercise, so a refusal in the queue came too late. It is refused at the button now (`ISFitnessUI.onClick`), and in the queue for other mods. The speed setting and a new load work from the next start of a ride, not in mid-ride.
+- **Trap:** `gate.py game` closes the open game and runs the whole test, an hour gone; what stands on a pull request is told by `gate.py show`.
+- **Trap:** `smoke_test.py static | tail` hides a failure: look at the exit code.
+
 ## Public on the Workshop (2026-12-27)
 
 The owner said "Publish and go Public". Checked from outside, without an account: title, text and visibility are live. The page does not mention the interact key yet, and the unicycle GIF shows its older, slower pace. Left for the gallery: the horn, a book into a fall, the fence, a push from a friend. Same day: no more uploads after each merge, only when the owner asks (`release.md`): "Constant updates annoy other players".

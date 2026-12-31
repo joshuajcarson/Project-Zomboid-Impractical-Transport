@@ -3,7 +3,7 @@
 A folder is a state of the engine: idle, movement (walking), run, sprint; turning, turningIdle180 and turningMovement180 (turning round); climbfence; bumped (a fall); getup (up again after it, or after sitting); sitonground, sitonground-sitting and sitext (sitting down on the ground, resting there, the game's fidgets meanwhile); actions (laid
 over the others while the rider reads, eats or loots); maskingleft (the layer for the left hand, on stilts and aiming skates for the legs). A node plays when its conditions hold and beats nodes of a lower priority; ours stay just under the Bicycle mod's
 (100 and up), so whoever rides a bicycle looks like it. The conditions are variables that ImpracticalTransport.lua sets: <Name>Active, <Name>Tier ("0" full pace,
-"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup", "pickup", "laydown", on stilts also "climb"), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall, or on stilts after a drop that ends face down; <Name>Rest after sitting on the ground with a held ride), LeftHandMask ("stilts", "skates"), TrikePushed and TrikePushing ("walk" or "Run"; the friend also "heave"), TrikeLetGo (the friend has let go); the rest are the engine's own.
+"1" and "2" slower, "3" fast, "4" stuck in loose ground), <Name>Stall (a slip), <Name>Transition ("mount", "dismount", "getup", "pickup", "laydown", on stilts also "climb"), RideSpeed (how fast the riding clips play, read when a node starts), SkatesCoast and SkatesCoastGait, RideFall (the Name of the ride a fall would be from), RideGetUp (the same, only after such a fall, or on stilts after a drop that ends face down; <Name>Rest after sitting on the ground with a held ride), LeftHandMask ("stilts", "skates"), TrikePushed and TrikePushing ("walk" or "Run"; the friend also "heave"), TrikeLetGo (the friend has let go); the rest are the engine's own.
 A clip answers with RideStep=true each time a foot, wheel or spring comes round: ImpracticalTransportSounds.lua plays the sound."""
 import pathlib, sys
 PLAYER = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[1] / "Contents/mods/ImpracticalTransport/42/media/AnimSets") / "player"
@@ -36,7 +36,7 @@ def write(folder, name, clip, conditions, priority, blend, once=False, spin=Fals
     if once or not loops: lines.append("<m_Looped>false</m_Looped>")
     if spin or not once: lines.append("<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>")
     if not twists: lines.append("<m_maxTorsoTwist>0.00</m_maxTorsoTwist>")
-    if speed: lines.append(f"<m_SpeedScale>{speed:.2f}</m_SpeedScale>")
+    if speed: lines.append(f"<m_SpeedScale>{speed if isinstance(speed, str) else format(speed, '.2f')}</m_SpeedScale>")
     lines.append(f"<m_BlendTime>{blend:.2f}</m_BlendTime>")
     if out: lines.append(f"<m_BlendOutTime>{out:.2f}</m_BlendOutTime>")      # how long it lasts under the next one, which fades in at its own pace
     for variable, value in conditions.items():
@@ -60,12 +60,12 @@ for name, t in TRANSPORTS.items():
     write("idle", f"idle_{low}_sneak", f"{t['idle']}Sneak", active | {"isMoving": False, "sneaking": True}, SNEAK, 0.40)
     for level, tier in tiers:
         if tier != "S":
-            write("movement", numbered(f"walk_{low}_sneak", level), f"{t['ride']}Sneak{tier}", active | {"isMoving": True, "sneaking": True, f"{name}Tier": str(level)}, SNEAK, 0.40,
+            write("movement", numbered(f"walk_{low}_sneak", level), f"{t['ride']}Sneak{tier}", active | {"isMoving": True, "sneaking": True, f"{name}Tier": str(level)}, SNEAK, 0.40, speed="RideSpeed",
                   events=[("SetVariable", at, "RideStep=true") for at in t["steps"]])
     for state, gait in t.get("states", STATES).items():
         for level, tier in tiers:
             stem = f"{'walk' if state == 'movement' else state}_{low}"
-            write(state, numbered(stem, level), f"{t['ride']}{gait}{tier}", active | {"isMoving": True, f"{name}Tier": str(level)}, RIDE, 0.40, events=[("SetVariable", at, "RideStep=true") for at in t["steps"]])
+            write(state, numbered(stem, level), f"{t['ride']}{gait}{tier}", active | {"isMoving": True, f"{name}Tier": str(level)}, RIDE, 0.40, speed="RideSpeed", events=[("SetVariable", at, "RideStep=true") for at in t["steps"]])
         if t.get("slip"): write(state, f"slip_{low}", f"Bob_{name}Slip", active | {f"{name}Stall": True}, SPECIAL, 0.20)
     for side, twist in (("L", ("LESS", 0)), ("R", ("GTR", 0))):
         write("turning", f"turn_{low}_{side}", f"{t['turn']}90{side}", active | {"isMoving": False, "targetTwist": twist}, SPECIAL, 0.10, once=True, spin=True)
@@ -81,7 +81,7 @@ for name, t in TRANSPORTS.items():
         for gait in ("", "Run"):
             for level, tier in tiers:
                 stem = f"coast_{low}{'_run' if gait else ''}"
-                write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20,
+                write("idle", numbered(stem, level), f"{t['coast']}{gait}{tier}", active | {f"{name}Coast": True, f"{name}CoastGait": gait or "walk", f"{name}Tier": str(level)}, SPECIAL, 0.20, speed="RideSpeed",
                       events=[("SetVariable", at, "RideStep=true") for at in ((0.3, 0.65) if gait else (0.4,))], loops=False)      # the wheels still roll; not near the start, where the last push still sounds
 
 # A friend pushes a tricycle. The rider needs no key: a clip carries whoever plays it, also in the idle state.
@@ -133,6 +133,10 @@ for name, clip, moving, other in (("aim_stilts", "Bob_StiltsIdle", False, "straf
                                   ("aim_skates", "Bob_SkateIdle", False, "strafe_skates"), ("strafe_skates", "Bob_SkateShuffle", True, "aim_skates")):
     legs = name.split("_")[1]
     write("maskingleft", name, clip, {f"{legs.title()}Active": True, "LeftHandMask": legs, "isMoving": moving}, RIDE, 0.01, blends={other: 0.25}, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
+
+# The game's stomp moves only what is above the hips on that layer: the kick is ours, at the pace of its node.
+for ride, clip in (("Stilts", "Bob_StiltsStomp"), ("Skates", "Bob_SkateStomp")):
+    write("maskingleft", f"stomp_{ride.lower()}", clip, {f"{ride}Active": True, "LeftHandMask": ride.lower(), "StompAnim": True, "isMoving": False}, SPECIAL, 0.01, once=True, speed=1.28, bones=("Bip01!", "Bip01_Pelvis!", "Bip01_L_Thigh", "Bip01_R_Thigh"))
 
 # The game's own looting nodes take the whole body and the height, over that layer: these are the same clips without that. Low places are left to the game.
 for name, clip, position, priority in (("loot_stilts", "Bob_IdleLooting_Mid", ("STRNEQ", "Low"), RIDE), ("loothigh_stilts", "Bob_IdleLooting_High", "High", SPECIAL)):

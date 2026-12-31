@@ -50,6 +50,13 @@ def write_world():
         found == 1 or fail(f"the harness's sandbox settings have {found} lines for {name}")
     (folder / f"{WORLD}_SandboxVars.lua").write_text(sandbox, encoding="utf-8")
 
+server_log = None
+def server_errors():
+    """The mod's errors in the log of the server that this run started."""
+    lines = server_log.read_bytes().replace(b"\x00", b"").decode("utf-8", "replace").splitlines() if server_log else []
+    ours = re.compile("|".join([MOD_ID, "Impractical Transport", *ITEMS]), re.I)
+    return [l for l in lines if ours.search(l) and (ERR.search(l) or "loot list not found" in l)]
+
 def stage_server():
     rc = subprocess.run([sys.executable, str(RL / "scripts" / "track_game_version.py")], cwd=RL).returncode
     rc and print("WARN game classes the RL harness depends on changed (see its docs/version-notes.md); results may be unreliable")
@@ -72,8 +79,8 @@ def stage_server():
         if "*** SERVER STARTED" in text: break
         time.sleep(5)
     else: fail(f"server did not start, see {log}")
-    bad = [l for l in text.splitlines() if MOD_ID.lower() in l.lower() and ERR.search(l)] or \
-          [l for l in text.splitlines() if re.search("|".join(ITEMS), l) and ERR.search(l)]
+    global server_log; server_log = log
+    bad = server_errors()
     re.search(r"required mod .* not found", text) and fail(f"server could not find a mod in its list, see {log}")
     re.search(rf"loading {MOD_ID}", text) or fail(f"server never loaded {MOD_ID}, see {log}")
     bad and fail("mod errors in server log:\n" + "\n".join(bad[:10]))
@@ -280,6 +287,9 @@ def check_swap():
         arms == right and sight[-1:] == ["false"] or fail(f"a fall in the middle of an action {prop}: the hands should go {right} and the ride be in sight at the end: {arms} {sight}")
     start = len(game.log()); game.bot("smokefiddle", 2, "Base.Spoon"); time.sleep(6); log = game.log()[start:]
     re.findall(r"OVER (\w+)", log) == ["true"] and re.findall(r"SIGHT \d+ (\w+)", log)[-1:] == ["false"] or fail("after an action with an item of its own the ride is in the hand for one picture, or stays out of sight")
+    start = len(game.log()); game.bot("smokefiddle", 2, "Base.Spoon"); game.bot("smokefloor", "Spoon"); time.sleep(6)      # another action right behind it
+    re.findall(r"OVER (\w+)", game.log()[start:]) == ["true"] or fail("between two actions the ride is in the hand for one picture")
+    game.bot("smokefloor"); time.sleep(3)
     sight = lambda start: re.findall(r"SIGHT \d+ (\w+)", game.log()[start:])
     start = len(game.log()); game.bot("smokeequipaction", "Spoon"); time.sleep(0.5); game.bot("smokecancel"); time.sleep(4)
     "true" not in sight(start) or fail(f"a swap cancelled on the way off the ride makes it blink: {sight(start)}")
@@ -312,6 +322,54 @@ def check_skates(walking):
         print(f"RollerSkates on pavement: {paved:.2f} tiles/s")
         paved > dirt * 1.5 or fail("skates are not clearly faster on pavement than on dirt")
         game.teleport("dirt_field")
+
+def check_speed_setting(walking):
+    """The sandbox setting, on a slow ride and on skates on pavement, which are fast already; and the legs get sore."""
+    stiff = lambda: float(game.server("lua", "return getOnlinePlayers():get(0):getBodyDamage():getBodyPart(BodyPartType.LowerLeg_L):getStiffness()")["msg"])
+    for item, ground in (("PogoStick", "neutral"), ("RollerSkates", "road_")):
+        with game.riding(item):
+            game.bot("smokeground", ground); before, seen = stiff(), {}
+            try:
+                for setting in (1, 2, 3, 4):
+                    game.bot("smokespeed", setting); game.server("heal", game.USER); time.sleep(2)
+                    seen[setting] = max(game.cruise(17), game.cruise(-17)); want = game.expected()[0]      # long enough for the fast one
+                    abs(seen[setting] - want) <= 0.3 * want or fail(f"{item} at speed setting {setting}: {seen[setting]:.2f} tiles/s, the mod expects {want:.2f}")
+            finally:
+                game.bot("smokespeed", 1); game.bot("smokeground", "off")
+            sore = stiff() - before
+        print(f"{item} by speed setting:", " ".join(f"{v:.2f}" for v in seen.values()), f"walking {walking:.2f}, legs {sore:+.2f}")
+        seen[2] < seen[1] and 0.8 * walking < seen[3] < 1.25 * walking and seen[3] < seen[4] < 1.7 * walking or fail(f"{item}: the speed settings do not mean what they say")
+        sore > 0 or fail(f"{item} does not make the legs sore")
+    with game.riding("RollerSkates"):      # worn out, pavement gives no bonus: the setting must not count one
+        game.bot("smokeground", "road_"); game.bot("smokespeed", 3); game.bot("smokehold", 0.02); time.sleep(2)
+        start = len(game.log()); game.cruise(12); game.bot("smokehold"); game.bot("smokespeed", 1); game.bot("smokeground", "off")
+        spent = [float(v) for tier, v in re.findall(r" pace .*tier=(\d) expected=([\d.]+\d)", game.log()[start:]) if tier != "3"]      # the server gives the endurance back for a moment now and then
+        print("worn out on pavement at walking speed: expects", spent)
+        spent and min(spent) > 0.8 * walking or fail(f"a worn-out skater on pavement goes at {spent} tiles/s at the setting for walking speed")
+    with game.riding("PogoStick"):
+        game.server("heal", game.USER); game.bot("smokeground", "neutral"); free = max(game.cruise(12), game.cruise(-12))
+        for _ in range(2): game.chat(f'/additem "{game.USER}" Base.Sledgehammer'); time.sleep(2)
+        time.sleep(4); loaded = max(game.cruise(12), game.cruise(-12)); game.chat("/removeitem Base.Sledgehammer 0"); game.bot("smokeground", "off")
+        print(f"PogoStick: {free:.2f} tiles/s, {loaded:.2f} with a heavy load"); loaded < 0.97 * free or fail("a heavy load does not slow a ride")
+
+def check_extras():
+    """What hangs on parts of the game that are likely to move: the horn, getting into a car, the fall rate, and what a rider may not do."""
+    with game.riding("Tricycle"): game.bot("smokehonk")
+    game.give("Stilts"); (tried := game.bot("smokebreak", "Stilts")) == "queued 0" or fail(f"broken stilts can be put on: {tried}"); game.take("Stilts")
+    game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(3)
+    with game.riding("Stilts"):
+        (tried := game.bot("smokesquats")) == "queued 0" and "Node: idle_stilts" in game.bot("smokewhere") or fail(f"a rider does squats on stilts: {tried}")
+        game.chat(f'/additem "{game.USER}" Base.BaseballBat'); time.sleep(3); game.bot("smokeequipaction", "BaseballBat"); time.sleep(4)
+        (tried := game.bot("smokesquats", "window")) == "queued 0" or fail(f"the exercise window undresses a rider on stilts for squats that are refused: {tried}")
+        tried = game.bot("smokedrag"); time.sleep(3); hands = game.server("lua", "return tostring(getOnlinePlayers():get(0):getPrimaryHandItem())")["msg"]; game.chat("/removeitem Base.BaseballBat 0"); time.sleep(2)
+        tried == "queued 0" and "BaseballBat" in hands or fail(f"a rider on stilts who may not drag a body is left with empty hands: {tried}, {hands}")
+        at = game.pos(); made = game.server("lua", f"return tostring(addVehicleDebug('Base.CarNormal', IsoDirections.N, nil, getSquare({int(at['x']) + 2}, {int(at['y'])}, 0)))")["msg"]; time.sleep(4)
+        for rate, falls in ((1, True), (0, False)):
+            game.bot("smokeoption", "fallRate", rate); start = len(game.log()); game.bot("smokecar"); time.sleep(6); fell = "ImpracticalTransport stumble" in game.log()[start:]
+            fell or game.bot("smokecar", 1); time.sleep(6)
+            fell == falls or fail(f"getting into a car on stilts at fall rate {rate}: {'a' if fell else 'no'} fall ({made})")
+        game.bot("smokeoption", "fallRate", 1)
+    game.bot("smokecars", 40, "remove"); time.sleep(3); game.teleport("dirt_field")
 
 def check_hazards():
     """Stairs, a shove, a swing and rain on skates. The chances are set to 1: what is tested is that the mod notices."""
@@ -510,7 +568,7 @@ def check_reading():
         shoot.raise_window(); game.server("heal", game.USER); game.chat(f'/additem "{game.USER}" Base.Book'); time.sleep(3)
         game.bot("smokestow", "Base.Book"); time.sleep(4); game.bot("smokeuse", "read", "Base.Book"); time.sleep(5)      # out of the bag, as players do
         with game.keys(game.W):
-            time.sleep(12); left = float(re.search(r"endurance=([\d.]+)", game.bot("smokecheck"))[1])      # still riding: a rest of 3 s makes up for it
+            time.sleep(12); left = float(game.server("lua", "return getOnlinePlayers():get(0):getStats():get(CharacterStat.ENDURANCE)")["msg"])      # still riding: a rest of 3 s makes up for it
         print("endurance after 12 s of riding:", left); now = game.bot("smokewhere")
         "read_pogo" in now or fail(f"riding on ended the reading: {now}")
         left < 1 or fail("the endurance the ride cost came back")
@@ -575,6 +633,10 @@ def check_zombie():
     game.bot("smokezombie", door[0] - 3, door[1] - 2); watch(20, "stilts_walk", "state=idle nodes=stilts_stand"); any("falldown" in s for s in seen) and fail("a zombie on stilts fell in the open")
     game.bot("smokezombie", "shove"); watch(30, "stilts_fall_back", "state=getup-fromonback nodes=stilts_up", "nodes=stilts_stand")
     print("zombie on stilts:", seen[-1])
+    game.bot("smokezombie", "put", x, door[1] - 0.5); time.sleep(1); game.bot("smokezombie", "shove"); watch(30, "stilts_fall_back", "state=getup-fromonback nodes=stilts_up", "nodes=stilts_stand")      # its back to the door
+    ways = [float(s.split()[-1]) for s in seen]; print(f"zombie pushed back through the door at {door[1]}: from {ways[0]} to {ways[-1]}")
+    ways[0] < door[1] < ways[-1] or fail("the push did not take the zombie on stilts through the doorway: nothing is tested")
+    any("stilts_fall_front" in s for s in seen) and fail("a zombie on stilts pushed back through a doorway falls a second time, onto its face")
     for page in (1, 2, 3, 4): game.bot("smokelife", page); time.sleep(3)
     time.sleep(8); game.bot("god", 1); game.server("admin", game.USER); game.teleport("dirt_field")
 
@@ -623,11 +685,12 @@ def stage_play():
     walking = max(game.cruise(12), game.cruise(-12)); print(f"walking: {walking:.2f} tiles/s")      # one walk is noisy (path, loading chunks)
     walking > 1.6 or fail("the tester walks far too slowly to measure rides against (about 2.1 is right): are the feet hurt, or is there broken glass on the test field?")
     for item, name in (("PogoStick", "Pogo"), ("Tricycle", "Trike"), ("Unicycle", "Uni")): check_held(item, name, walking)
-    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_one_ride(); check_stilts(walking); check_push(); check_pick_up(); check_snow(); check_window(); check_looks(); check_placed()
+    check_dropped(); check_let_go(); check_bounces(); check_sounds(); check_streak(); check_fence_fall(); check_swap(); check_skates(walking); check_speed_setting(walking); check_extras(); check_one_ride(); check_stilts(walking); check_push(); check_pick_up(); check_snow(); check_window(); check_looks(); check_placed()
     if "--keys" in sys.argv: check_sprint_keys(); check_reading(); check_stride(); check_hazards()
     check_zombie()
-    errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:", l)]
+    errors = [l for l in game.log().splitlines() if "(MOD:Impractical Transport)" in l and "ERROR" in l or re.search(r"ImpracticalTransport \w+ disabled:|lost the animation of", l)]
     errors and fail(f"{len(errors)} mod Lua errors in the client log, first: {errors[0][:200]}")
+    (bad := server_errors()) and fail(f"{len(bad)} mod errors in the server log, first: {bad[0][:200]}")
     game.bot("smokecalm", 0)
 
 if __name__ == "__main__":

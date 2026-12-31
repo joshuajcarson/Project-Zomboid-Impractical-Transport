@@ -7,6 +7,7 @@
 	<m_deferredBoneAxis>Y</m_deferredBoneAxis>
 	<m_Looped>false</m_Looped>
 	<m_SyncTrackingEnabled>false</m_SyncTrackingEnabled>
+	<m_SpeedScale>RideSpeed</m_SpeedScale>
 	<m_BlendTime>0.20</m_BlendTime>
 	<m_Conditions>
 		<m_Name>SkatesActive</m_Name>

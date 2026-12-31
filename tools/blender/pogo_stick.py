@@ -12,7 +12,6 @@ TEXTURE = MEDIA / "textures/ImpracticalTransport/PogoStick_texture.png"
 ICON = MEDIA / "textures/Item_PogoStick.png"
 VIEW = (0, 0, 0.46), (2, -2.4, 1.0), -40, 1.15      # the icon: where to look, from where, roll, width
 XFILE = MEDIA / "models_X/ImpracticalTransport/PogoStick.X"
-PREVIEW = ROOT / "previews"
 GAME_UNITS_PER_METRE = 0.75  # the survivor is ~0.9 units tall and its arms are short, so the stick is larger than life: hands at the grips, feet on the pads
 
 # what the hop clip and the attachment depend on: feet at x = +-0.17 on pads whose top is at 0.30, hands at the grips

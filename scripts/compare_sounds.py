@@ -9,9 +9,9 @@ The .wav files are all turned down by the same 12 dB, or the loudest would be cu
 import ctypes as C, math, os, pathlib, re, sys, wave
 import numpy as np
 from PIL import Image, ImageDraw
+from check_assets import GAME
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-GAME = pathlib.Path(os.environ.get("PZ_GAME", r"C:\Program Files (x86)\Steam\steamapps\common\ProjectZomboid"))
 MEDIA = ROOT / "Contents/mods/ImpracticalTransport/42/media"
 OUT = ROOT / "previews/sounds"
 RATE, BLOCK, HITS, SHEET = 48000, 512, 8, 6      # samples a second, samples an update, repeats that are measured, seconds in the picture
@@ -101,8 +101,8 @@ def a_minute(node, event):
     base = MEDIA if MEDIA in node.parents else GAME / "media"
     data = (base / "anims_X/Bob" / f"{clip}.X").read_text(encoding="latin1")
     seconds = max(map(int, re.findall(r"^\s*(\d+);\s*[34];", data, re.M))) / int(re.search(r"AnimTicksPerSecond\s*\{\s*(\d+)", data)[1])
-    speed = re.search(r"<m_SpeedScale>(.*?)<", text)      # float() stops at the name of a variable, which some of the game's nodes have here
-    return 60 * text.count(event) / seconds * (float(speed[1]) if speed else 1)
+    speed = re.search(r"<m_SpeedScale>(.*?)<", text)      # float() stops at the name of a variable, which some of the game's nodes have here; ours is 1 at the default setting
+    return 60 * text.count(event) / seconds * (float(speed[1]) if speed and speed[1] != "RideSpeed" else 1)
 
 
 def weighted(samples):

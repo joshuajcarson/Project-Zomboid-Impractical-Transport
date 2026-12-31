@@ -61,6 +61,7 @@ for f in (MEDIA / "scripts").glob("*.txt"):
 for name, body in re.findall(r"^\s*item\s+(\w+)\s*\{(.*?)\}", (MEDIA / "scripts/ImpracticalTransport_items.txt").read_text(encoding="utf-8"), re.M | re.S):
     "DisplayCategory" in body or bad(f"item {name} has no DisplayCategory: the inventory calls a held ride a weapon")
     "WorldStaticModel" in body or bad(f"item {name} has no WorldStaticModel: it cannot be placed on the ground")
+    "BodyLocation" not in body or "CanHaveHoles = false" in body or bad(f"item {name} is worn and lacks CanHaveHoles = false: it tears, and a torn one cannot be put on")
 
 # Looks: every colour of a ride has its model or texture choice, its texture and its icon, in the same order everywhere.
 models = dict(re.findall(r"^    model (\w+)\s*\{(.*?)^    \}", (MEDIA / "scripts/ImpracticalTransport_models.txt").read_text(encoding="utf-8"), re.M | re.S))

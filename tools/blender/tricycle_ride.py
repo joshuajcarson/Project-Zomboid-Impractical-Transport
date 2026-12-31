@@ -8,7 +8,7 @@ from mathutils import Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import tricycle
 from clipio import blend, write_clip
-from rig import HUNCH, METRE, TIERS, Rig, lean, smooth, travel
+from rig import HUNCH, METRE, TIERS, Rig, lean, smooth, surge, travel
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
 LEAN = -6                                         # degrees, backwards: an adult on a child's toy, fighting to stay upright
@@ -50,9 +50,10 @@ def pose(phase, tip=0.0, torso=0.0, feet_out=None, bounce=0.0, work=0.0, breath=
     return rig.local_pose()
 
 
+def pedalled(phase): return 1 + 0.4 * math.cos(4 * math.pi * (phase - 0.08))      # each push of a leg (at 0 and 0.5) jerks it forward, a little late
 for gait, frames, work, hunch in (("", CYCLE[""], 1.0, 0), ("Run", CYCLE["Run"], 1.4, 0), ("Sneak", CYCLE[""], 0.6, HUNCH)):
     ride = {f: pose(f / frames, work=work, hunch=hunch) for f in range(frames + 1)}
-    for tier, factor in TIERS.items(): write_clip(f"Bob_TrikeRide{gait}{tier}", ride, frames, travel(SPEED.get(gait, SPEED[""]), frames) * factor)
+    for tier, factor in TIERS.items(): write_clip(f"Bob_TrikeRide{gait}{tier}", ride, frames, surge(travel(SPEED.get(gait, SPEED[""]), frames) * factor, frames, pedalled))
 
 # A friend pushes: the rider sits back with the feet in the air and lets it happen, much faster than the pedals ever go. Both clips of a gait travel alike.
 PUSH_SPEED, PUSH_CYCLE = {"": 1.9, "Run": 3.0}, {"": 24, "Run": 18}      # tiles/s; frames per stride cycle of the friend

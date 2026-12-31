@@ -1,12 +1,12 @@
-"""The roller skates' clips: Bob_SkateGlide{,Run}{,T1,T2,F,S}, Bob_SkateGlideSneak{,T1,T2,F}, Bob_SkateIdle{,Sneak}, Bob_SkateShuffle (the legs while aiming), Bob_SkateCoast{,Run}{,T1,T2,F,S}. S is the fight against sand, snow and water.
+"""The roller skates' clips: Bob_SkateGlide{,Run}{,T1,T2,F,S}, Bob_SkateGlideSneak{,T1,T2,F}, Bob_SkateIdle{,Sneak}, Bob_SkateShuffle and Bob_SkateStomp (the legs while aiming and stomping), Bob_SkateCoast{,Run}{,T1,T2,F,S}. S is the fight against sand, snow and water.
   blender -b -P tools/blender/skates_glide.py        (then look at them: tools/blender/pose_preview.py)
 Feet that push out and glide with all wheels level, bent knees, the body leaning into it like a speed skater's. The back is not a board: the weight goes over
 the gliding foot, the shoulders twist against the hips, and the arms swing across the chest a little after them."""
 import math, pathlib, sys
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from clipio import FPS, write_clip
-from rig import HUNCH, METRE, TILES_PER_TRAVEL_SECOND, Rig, lean, travel
+from rig import HUNCH, METRE, STOMP_FRAMES, TILES_PER_TRAVEL_SECOND, Rig, lean, stomp_at, surge, travel
 from rig import TIERS as SLOWER
 from skates_model import RAISE    # the wheels hang this far below the sole: the whole rider is lifted by it
 
@@ -20,13 +20,14 @@ SPEED = {"": 0.7, "Run": 1.0}                     # tiles/s aimed for
 TIERS = SLOWER | {"F": 2.6, "S": 0.4}             # F: the fast clips for pavement, tier "3" in the Lua; S: stuck in loose ground, tier "4"
 
 
-def pose(phase, forward, stride=1.0, loose=1.0, hunch=0.0):
+def pose(phase, forward, stride=1.0, loose=1.0, hunch=0.0, stomp=(0, 0, 0, 0, 0)):
     """phase: stride angle in turns; the left foot is farthest back at 0, swings forward through the air until 0.5, then glides back; the right foot is half a turn
-    behind it. stride 0 = standing still. forward: the lean, in degrees. loose: how much the hips, back, shoulders and arms move. hunch: degrees, for sneaking."""
+    behind it. stride 0 = standing still. forward: the lean, in degrees. loose: how much the hips, back, shoulders and arms move. hunch: degrees, for sneaking; stomp: from rig.stomp_at."""
     wave = lambda at, times=1: math.cos(2 * math.pi * times * (phase - at)) * loose      # peaks at phase `at`; each part peaks a little after the one that drives it
     body = lean(rig.pitch_axis, forward + 2 * wave(0.1, 2))
     hips = lean(up, -6 * wave(0)) @ lean(fwd, -3 * wave(0.7)) @ body
-    rig.start(rig.pelvis + up * (RAISE - CROUCH + 0.012 * METRE * wave(0.2, 2)) + fwd * ((0.05 - forward * 0.003) * METRE) + side * (0.05 * METRE * wave(0.7)), rig.turn(hips))      # the hips go back as the chest goes forward
+    kick, high, ahead, down, aside = stomp
+    rig.start(rig.pelvis + up * (RAISE - CROUCH + 0.012 * METRE * wave(0.2, 2) - down) + fwd * ((0.05 - forward * 0.003) * METRE + ahead) + side * (0.05 * METRE * wave(0.7) + aside), rig.turn(hips))      # the hips go back as the chest goes forward
     twist = 24 * wave(0.05)                          # the shoulders against the hips
     spine = body @ lean(up, twist / 2) @ lean(fwd, 5 * wave(0.74)) @ body.inverted()
     for bone in ("Bip01_Spine", "Bip01_Spine1"): rig.bend(bone, spine)
@@ -35,7 +36,7 @@ def pose(phase, forward, stride=1.0, loose=1.0, hunch=0.0):
     for lr, sgn in (("L", 1), ("R", -1)):
         own = phase + (0.0 if lr == "L" else 0.5)
         out = (0.5 + 0.5 * math.cos(2 * math.pi * (own - 0.92))) * stride      # widest at the end of the push
-        foot = fwd * (-math.cos(2 * math.pi * own) * STRIDE * stride) + side * sgn * (0.08 + 0.09 * out) * METRE + up * (rig.ankle + RAISE + 0.045 * METRE * max(0.0, math.sin(2 * math.pi * own)) * stride)
+        foot = fwd * (-math.cos(2 * math.pi * own) * STRIDE * stride) + side * sgn * (0.08 + 0.09 * out) * METRE + up * (rig.ankle + RAISE + 0.045 * METRE * max(0.0, math.sin(2 * math.pi * own)) * stride) + (fwd * kick + up * (0.30 * high) if lr == "R" else Vector())
         rig.leg(lr, foot, body @ (fwd * 1.0 + up * 0.7 + side * sgn * 0.25), rig.turn(lean(up, -sgn * 14 * out)))      # the feet do not lean with the body, the toes turn out for the push
         swing = sgn * wave(0.08)                     # -1 .. 1: back to forward, against the foot of the same side
         rig.bend(f"Bip01_{lr}_Clavicle", lean(up, sgn * 9 * swing))
@@ -66,16 +67,20 @@ def struggle(phase):
     return rig.local_pose()
 
 
+def push(phase): return 1 + 0.3 * math.cos(4 * math.pi * (phase - 0.97))      # fastest right after each foot has pushed out (0.92 and 0.42), then the glide runs down
+def lunge(phase): return 1 + 0.8 * math.cos(4 * math.pi * (phase - 0.83))      # stuck until the foot comes free, then forward with it
 STRUGGLE_FRAMES = {"": 60, "Run": 40}
 for gait, like, hunch in (("", "", 0), ("Run", "Run", 0), ("Sneak", "", HUNCH)):
     frames = CYCLE[like]; glide = {f: pose(f / frames, FORWARD[like], hunch=hunch) for f in range(frames + 1)}
     for tier, factor in TIERS.items():
         if tier == "S": clip, length = {f: struggle(f / STRUGGLE_FRAMES[like]) for f in range(STRUGGLE_FRAMES[like] + 1)}, STRUGGLE_FRAMES[like]
         else: clip, length = glide, frames
-        if gait != "Sneak" or tier != "S": write_clip(f"Bob_SkateGlide{gait}{tier}", clip, length, travel(SPEED[like], length) * factor)      # nobody sneaks out of sand
+        if gait != "Sneak" or tier != "S": write_clip(f"Bob_SkateGlide{gait}{tier}", clip, length, surge(travel(SPEED[like], length) * factor, length, lunge if tier == "S" else push))      # nobody sneaks out of sand
 for sneak, hunch in (("", 0), ("Sneak", HUNCH)): write_clip(f"Bob_SkateIdle{sneak}", {f: pose(f / 90, 8, stride=0.0, loose=0.25, hunch=hunch) for f in range(0, 91, 3 if hunch else 1)}, 90, 0)      # a slow sway: never quite still
 
 write_clip("Bob_SkateShuffle", {f: pose(f / 24, 8, stride=0.4, loose=0.3) for f in range(0, 25, 2)}, 24, 0)      # only the legs of it are used: the game's clip carries the rider, any way
+
+write_clip("Bob_SkateStomp", {f: pose(0, 8, stride=0.0, loose=0.0, stomp=stomp_at(f)) for f in range(STOMP_FRAMES + 1)}, STOMP_FRAMES, 0)      # the same
 
 # coast: the rider keeps gliding after the keys are released. It starts at the speed of the stride clip of that gait and tier and eases out to zero, so it is
 # never faster than skating. The Lua plays each clip for exactly its length (profile.coast).

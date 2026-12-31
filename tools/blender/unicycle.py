@@ -2,7 +2,7 @@
   blender -b -P tools/blender/unicycle.py            (then look at it: tools/blender/pose_preview.py)
 Blender metres, x sideways, y forward, z up; the origin is on the ground under the wheel. One wheel, a fork, a thin saddle with a grab handle at the front
 (the right hand holds it while mounting) and no cranks or pedals (they would not turn with the feet, which just ride beside the tyre)."""
-import bpy, math, pathlib, sys
+import bpy, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import meshkit as mk
 import pogo_stick as ps

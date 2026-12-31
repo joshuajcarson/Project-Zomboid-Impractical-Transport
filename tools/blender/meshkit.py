@@ -10,7 +10,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 TEXTURE_SIZE = 256
 # name: (sRGB colour, colour under chipped edges, how much the edges chip, how blotchy the surface is)
-STEEL, BLACK = (0.50, 0.50, 0.50), (0.20, 0.20, 0.20)
+STEEL = (0.50, 0.50, 0.50)
 PAINTS = {
     "Red": ((0.56, 0.19, 0.16), STEEL, 0.9, 0.35), "Teal": ((0.22, 0.43, 0.43), STEEL, 0.9, 0.35), "Blue": ((0.24, 0.33, 0.50), STEEL, 0.9, 0.35),
     "Cream": ((0.74, 0.70, 0.60), (0.42, 0.30, 0.20), 0.6, 0.3), "Mustard": ((0.72, 0.56, 0.24), (0.42, 0.28, 0.16), 0.35, 0.25),

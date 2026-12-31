@@ -177,13 +177,6 @@ commands.smokegait = function(p, a)
     return true, "gait " .. gait
 end
 
--- smokestate: log the gait the engine is in and what it cancels a sprint for (IsoPlayer.updateInternal2: walk speed under 1/3, walk injury over 0.5, trees)
-commands.smokestate = function(p, a)
-    print(string.format("STATE running=%s sprinting=%s moving=%s canSprint=%s walkSpeed=%.2f walkInjury=%.2f inTrees=%s endurance=%.2f", tostring(p:isRunning()), tostring(p:isSprinting()),
-        tostring(p:isPlayerMoving()), tostring(p:canSprint()), p:getVariableFloat("WalkSpeed", -1), p:getVariableFloat("WalkInjury", -1), tostring(p:isInTrees()), p:getStats():get(CharacterStat.ENDURANCE)))
-    return true, "logged"
-end
-
 -- smokesneak|1/0: crouch, or stand up again
 commands.smokesneak = function(p, a)
     p:setSneaking(tostring(a and a.a) == "1")
@@ -261,20 +254,6 @@ commands.smokecheck = function(p, a)
     return #problems == 0, report
 end
 
--- smokeweather|free: log whether it is raining (free = drop the client-side overrides first, so the server's weather shows)
-commands.smokeweather = function(p, a)
-    local clim = getClimateManager()
-    if a and a.a == "free" then for _, f in ipairs({3, 5}) do clim:getClimateFloat(f):setEnableOverride(false) end end
-    local function read(fn) local ok, v = pcall(fn); if not ok or v == nil then return "?" end return type(v) == "number" and string.format("%.2f", v) or tostring(v) end
-    local msg = string.format("WEATHER raining=%s snowing=%s storm=%s precip=%s fog=%s wind=%s temp=%s running=%s",
-        read(function() return clim:isRaining() end), read(function() return clim:isSnowing() end),
-        read(function() return clim:getThunderStorm():isRunning() end), read(function() return clim:getClimateFloat(3):getInternalValue() end),
-        read(function() return clim:getClimateFloat(5):getInternalValue() end), read(function() return clim:getClimateFloat(6):getInternalValue() end),
-        read(function() return clim:getAirTemperatureForCharacter(p) end), read(function() return clim:getWeatherPeriod():isRunning() end))
-    print(msg)
-    return true, msg
-end
-
 -- smokesnow|on or off: draw snow on the ground although it is not winter; the server has to be told too, see snow() in game.py. Shows after the area is loaded again.
 commands.smokesnow = function(p, a)
     getCore():setForceSnow(a ~= nil and a.a == "on")
@@ -295,6 +274,9 @@ commands.smokeset = function(p, a)
     p:setVariable(a.a, a.b or "")
     return true, a.a .. "=" .. p:getVariableString(a.a)
 end
+
+-- smokespeed|1-4: the sandbox setting for the speed of the rides (default, slow, walking speed, fast), on this client only
+commands.smokespeed = function(p, a) SandboxVars.ImpracticalTransport.Speed = tonumber(a.a); return true, "speed setting " .. a.a end
 
 -- smokescan|radius: count the ground types (as the mod classifies them) and bushes or trees around the player and log the first square of each as "SCAN <type> n=<count> first=<x>,<y>"
 commands.smokescan = function(p, a)
@@ -453,40 +435,6 @@ commands.smokeloot = function(p, a)
     local msg = "LOOT " .. list .. " rolls=" .. rolls .. " " .. table.concat(out, " ")
     print(msg)
     return true, msg
-end
-
--- smokecontainers|x|y|radius: count the containers in the loaded squares around x,y (all floors) by room, and list our items found inside them.
--- Logs one "CONTAINERS room containers=.. withOurs=.." line per room and a "CONTAINERHIT room container x,y,z Item" line per item. Use after smokechat /teleportto.
-commands.smokecontainers = function(p, a)
-    local cx, cy, r = tonumber(a and a.a) or p:getX(), tonumber(a and a.b) or p:getY(), tonumber(a and a.c) or 40
-    local cell, rooms, total, squares = getCell(), {}, 0, 0
-    local objs, inroom
-    for z = 0, 3 do for x = cx - r, cx + r do for y = cy - r, cy + r do
-        local sq = cell:getGridSquare(x, y, z)
-        if sq then
-            squares = squares + 1
-            if z == 0 then objs = (objs or 0) + sq:getObjects():size(); if sq:getRoom() then inroom = (inroom or 0) + 1 end end
-            local room = sq:getRoom() and sq:getRoom():getName() or "outside"
-            for i = 0, sq:getObjects():size() - 1 do
-                local c = sq:getObjects():get(i):getContainer()
-                if c then
-                    local rec = rooms[room] or {n = 0, ours = 0}; rooms[room] = rec
-                    rec.n, total = rec.n + 1, total + 1
-                    local hit = false
-                    for k = 0, c:getItems():size() - 1 do
-                        local t = c:getItems():get(k):getFullType()
-                        if t:find("ImpracticalTransport", 1, true) then
-                            hit = true; print(string.format("CONTAINERHIT %s %s %d,%d,%d %s", room, c:getType(), x, y, z, t))
-                        end
-                    end
-                    if hit then rec.ours = rec.ours + 1 end
-                end
-            end
-        end
-    end end end
-    for room, rec in pairs(rooms) do print(string.format("CONTAINERS %s containers=%d withOurs=%d", room, rec.n, rec.ours)) end
-    local msg = "CONTAINERS total containers=" .. total .. " squares=" .. squares .. " z0objs=" .. tostring(objs) .. " inRoom=" .. tostring(inroom) .. " at=" .. cx .. "," .. cy .. " player=" .. math.floor(p:getX()) .. "," .. math.floor(p:getY()) .. "," .. p:getZ()
-    print(msg); return true, msg
 end
 
 -- smokesound|Name: play a sound script on the player and log the emitter handle (0 or error = the sound is not registered / its clip is missing)
@@ -696,13 +644,45 @@ commands.smokeuse = function(p, a)
     return true, a.a
 end
 
+-- smokesquats: order a minute of them; smokesquats|window: with the Ok of the exercise window, which takes off the pack and empties the hands first; answers how many actions are queued
+commands.smokesquats = function(p, a)
+    if a and a.a == "window" then
+        local window = ISFitnessUI:new(0, 0, 600, 350, p)
+        window:initialise(); window:addToUIManager()
+        window.selectedExe, window.exeData = "squats", FitnessExercises.exercisesType.squats
+        window:onClick(window.ok); window:onClick(window.close)
+    else
+        ISTimedActionQueue.add(ISFitnessAction:new(p, "squats", 1, FitnessExercises.exercisesType.squats, "squats"))
+    end
+    return true, "queued " .. #ISTimedActionQueue.getTimedActionQueue(p).queue
+end
+
+-- smokedrag: orders to put away what is in the hands and take hold of a body, as the game queues them (there is no body: the order must be refused)
+commands.smokedrag = function(p, a)
+    ISTimedActionQueue.add(ISUnequipAction:new(p, p:getPrimaryHandItem(), 50))
+    ISTimedActionQueue.add({ Type = "ISGrabCorpseAction", character = p })
+    return true, "queued " .. #ISTimedActionQueue.getTimedActionQueue(p).queue
+end
+
+-- smokebreak|item: wear out that item in the pack and try to put it on; answers how many actions are queued
+commands.smokebreak = function(p, a)
+    local item = p:getInventory():getFirstTypeRecurse(a.a)
+    if not item then return false, "no " .. a.a end
+    item:setCondition(0); ISTimedActionQueue.add(ISWearClothing:new(p, item))
+    return true, "queued " .. #ISTimedActionQueue.getTimedActionQueue(p).queue
+end
+
 -- smokehonk: the tricycle's horn
 commands.smokehonk = function(p, a) return ImpracticalTransport.honk(p), "honk" end
 
 -- smokecar|1: get into the nearest car (1: out of it again)
 commands.smokecar = function(p, a)
     if a and a.a == "1" then ISTimedActionQueue.add(ISExitVehicle:new(p)); return true, "getting out" end
-    local vehicle = p:getNearVehicle()
+    local vehicle, all = p:getNearVehicle(), getCell():getVehicles():iterator()      -- the game's own answer wants them at a door
+    while not vehicle and all:hasNext() do
+        local other = all:next()
+        if other:DistTo(p) < 5 then vehicle = other end
+    end
     if not vehicle then return false, "no car near" end
     ISTimedActionQueue.add(ISEnterVehicle:new(p, vehicle, 0))
     return true, "getting in"
@@ -806,11 +786,14 @@ local function risen(p)
     end
     return best
 end
--- smokezombie: what it wears of ours, its state and the clips it plays; smokezombie|x|y: it walks there; smokezombie|shove: it is pushed over backwards
+-- smokezombie: what it wears of ours, its state and the clips it plays; smokezombie|x|y: it walks there; smokezombie|shove: it is pushed over backwards;
+-- smokezombie|put|x|y: it stands there, facing north
 commands.smokezombie = function(p, a)
     local z = risen(p)
     if not z then return true, "none" end
-    if a.a == "shove" then z:setHitFromBehind(false); z:knockDown(false) elseif a.a then z:pathToLocation(tonumber(a.a), tonumber(a.b), 0) end
+    if a.a == "shove" then z:setHitFromBehind(false); z:knockDown(false)
+    elseif a.a == "put" then z:setX(tonumber(a.b)); z:setY(tonumber(a.c)); z:setDir(IsoDirections.N)
+    elseif a.a then z:pathToLocation(tonumber(a.a), tonumber(a.b), 0) end
     local ours, nodes, worn = 0, {}, z:getWornItems()
     for i = 0, worn:size() - 1 do if worn:get(i):getItem():getFullType():find("^ImpracticalTransport") then ours = ours + 1 end end
     for node in tostring(z:getAnimationDebug()):gmatch("Node: (%S+)") do nodes[#nodes + 1] = node end

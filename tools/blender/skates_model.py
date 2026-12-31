@@ -4,7 +4,7 @@ layout the game's own clothing models use), its baked texture and the inventory 
   blender -b -P tools/blender/skates_model.py            (then look at it: tools/blender/pose_preview.py)
 The boot wraps the survivor's own foot (FOOT below, measured from MaleBody.x). The survivor's mesh space is x sideways, y up and TOES TOWARDS -z: the toe bone is
 at z -0.015 and the ankle at +0.051. The wheels hang RAISE below the sole and the skating clips lift the rider by the same amount (skates_glide.py)."""
-import bpy, math, pathlib, sys
+import bpy, pathlib, sys
 from mathutils import Matrix
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import meshkit as mk

@@ -1,0 +1,11 @@
+VERSION = 1,
+
+option ImpracticalTransport.Speed
+{
+    type = enum,
+    numValues = 4,
+    default = 1,
+    page = ImpracticalTransport,
+    translation = ImpracticalTransport_Speed,
+    valueTranslation = ImpracticalTransport_Speed,
+}

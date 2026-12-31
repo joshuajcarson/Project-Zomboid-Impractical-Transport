@@ -7,7 +7,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import unicycle
 from clipio import blend, write_clip
-from rig import HUNCH, METRE, TIERS, Rig, lean, smooth, travel
+from rig import HUNCH, METRE, TIERS, Rig, lean, smooth, surge, travel
 
 rig = Rig(); up, fwd, side = rig.up, rig.fwd, rig.side
 LEAN = lean(rig.pitch_axis, 3); TURN = rig.turn(LEAN)
@@ -39,9 +39,10 @@ def pose(phase, hold=0.0, drift=None, sway=SWAY, wave=WAVE, flail=False, work=0.
     return rig.local_pose()
 
 
+def pedalled(phase): return 1 + 0.3 * math.cos(4 * math.pi * (phase - 0.08))      # each push of a leg (at 0 and 0.5) rolls it forward, a little late
 for gait, frames, work, hunch in (("", CYCLE[""], 1.0, 0), ("Run", CYCLE["Run"], 1.3, 0), ("Sneak", CYCLE[""], 0.6, HUNCH)):
     ride = {f: pose(f / frames, work=work, hunch=hunch) for f in range(frames + 1)}
-    for tier, factor in TIERS.items(): write_clip(f"Bob_UniRide{gait}{tier}", ride, frames, travel(SPEED.get(gait, SPEED[""]), frames) * factor)
+    for tier, factor in TIERS.items(): write_clip(f"Bob_UniRide{gait}{tier}", ride, frames, surge(travel(SPEED.get(gait, SPEED[""]), frames) * factor, frames, pedalled))
 for sneak, hunch in (("", 0), ("Sneak", HUNCH)): write_clip(f"Bob_UniIdle{sneak}", {f: pose(0.0, drift=f / 60, hunch=hunch) for f in range(0, 61, 3)}, 60, 0)
 
 # slip: the rider rocks and both arms flail while the wheel goes on at half pace (a unicycle loses its balance, it does not stall)
