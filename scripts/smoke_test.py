@@ -112,7 +112,7 @@ def join():
     for thing in ("Book", "BaseballBat"): game.chat(f"/removeitem Base.{thing} 0"); time.sleep(1)      # from an earlier run that stopped halfway
     game.nothing_left(); game.dress()
     game.server("settime", 12); game.server("corpses", game.PLACES["dirt_field"]["x"], game.PLACES["dirt_field"]["y"], 25, 1); game.chat("/stopweather"); time.sleep(3)
-    game.bot("smokereset"); time.sleep(3)
+    game.server("heal", game.USER); game.bot("smokereset"); time.sleep(3)      # sore from an earlier run that stopped halfway
     print("conditions:", game.bot("smokecheck"))
     game.bot("smokecalm", 1)      # random slips and falls would spoil the speed readings
 
