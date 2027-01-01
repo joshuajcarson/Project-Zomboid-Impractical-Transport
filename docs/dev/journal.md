@@ -2,6 +2,9 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. New sections go on top; what stands below "Where the backlog lives now" is history.
 
+## The page shows the uneven movement (2027-01-01)
+The owner asked for the update that went up as `workshop-20270101-0147`, then for a page that fits it. Page, gallery and preview image are live with their yes; the text, and what they left out, is in `workshop-page.md`. The seven older GIFs were deleted from the gallery the same day, at the owner's word; copies are in `handoffs/workshop-gifs/`. The Indie Stone's terms and modding policy could not be read by a script before the upload (the site answers 403), so look at their dates by hand before the next one.
+
 ## Small faults and a live test with two players (2026-12-31)
 
 - **Two players (#62):** `python scripts/two_players.py [push] [icon] [aim] [zombie]` starts a second client beside the open game test and films both windows at once (`previews/two/`). `with friend():` makes every helper of `game.py` talk to the second player.

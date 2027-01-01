@@ -1,6 +1,6 @@
 # Workshop page (#27)
 
-Written 2026-12-23. **Live and public since 2026-12-27** with the owner's yes: this title and text, GIFs 1 to 7 in the gallery, GIF 1 as the preview image. `workshop.txt` holds the same text with the pictures' addresses. The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). On 2026-12-26 the owner approved the whole text again, with the new lines (stilts zombie, colours, letting go in a fight, existing saves, the thanks for the sounds), and asked for riding GIFs instead of falls. Every later change of the page needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
+Written 2026-12-23. **Live and public since 2026-12-27** with the owner's yes. Since 2027-01-01, again with their yes, it has this text, GIFs 1 to 8, filmed with the uneven movement, and GIF 1 as the preview image. `workshop.txt` holds the same text with the pictures' addresses. The owner wrote the opening line and wants the deadpan delivery kept up, and approved the whole draft, text and six GIFs, on 2026-12-23 ("Looks good as is"). On 2026-12-26 the owner approved the whole text again, with the new lines (stilts zombie, colours, letting go in a fight, existing saves, the thanks for the sounds), and asked for riding GIFs instead of falls. For 2027-01-01 the owner kept the list short: of the proposed lines about the new movement, exercise, stomping, waving and heavy packs, only "You can wave while riding." went in. Every later change of the page needs its own yes. Two earlier openings (a short one, a survivor's log) are in the git history of this file.
 
 ## Title
 **`[B42/MP] Impractical Transport`**: the name stays, and players look for the build and "MP" in the title. At most 128 bytes. It was on the draft the owner approved.
@@ -32,16 +32,21 @@ Without further ado, here are five ways to arrive later!
 [list]
 [*]Read, eat and drink while riding. You are three times as likely to fall.
 [*]The tricycle has a horn. It's like a car horn. Zombies hear it from as far away as a car's. They do not mind that it is a tricycle.
-[*]A friend can push the tricycle. It is much faster than pedaling. You fall off far more often. The friend is not harmed.
 [*]Stilts step over low fences. They do not fit into cars. You will meet every door frame personally.
 [*]If you die infected on stilts, your zombie keeps them. It has the same trouble with doors.
 [*]You can fight on skates. Now and then it ends on the floor.
 [*]You can do stairs and fences on skates. Now and then it ends on the floor more often.
+[*]You can wave while riding.
 [*]Every ride comes in four color schemes. None of them is faster.
 [*]Your record is kept. After a fall you are told how long you lasted. "47 seconds without falling!"
 [/list]
 
 (GIF 7)
+
+[h2]Bring a friend[/h2]
+A friend can push the tricycle. It is much faster than pedaling. You fall off far more often. The friend is not harmed.
+
+(GIF 8)
 
 [hr][/hr]
 ```
@@ -63,6 +68,7 @@ Hold the pogo stick, tricycle or unicycle in both hands and walk. Wear the skate
 You can add the mod to a save you already have. Rides turn up in places you have not visited yet. You can also remove it, but every ride in the world goes with it. Get off first, and copy your save before you do.
 
 [h2]Options[/h2]
+In the sandbox settings: the speed of the rides, for everyone on the server. Default, slow, walking speed or fast. Slow is slower than the default. Fast is faster than walking, which players asked for.
 In Options, Mods: how loud the rides are, how often you hear them, and how often you fall, from never to three times as often. In multiplayer everyone sets their own.
 
 [h2]Multiplayer[/h2]
@@ -81,7 +87,7 @@ Thanks to The Indie Stone for creating Project Zomboid (https://projectzomboid.c
 Workshop ID: 3861038810
 Mod ID: ImpracticalTransport
 ```
-In `workshop.txt` every line needs `description=` in front of it.
+In `workshop.txt` every line needs `description=` in front of it. It leaves out the two ID lines at the end, which the game's uploader adds.
 
 ## Pictures
 
@@ -116,18 +122,18 @@ For all: noon, dry, no panels on screen, a clean outfit (the tester's own clothe
 | Gallery | **The horn.** One honk on an empty street. A pause. Every zombie turns round. | A street with 5 to 10 zombies, zoomed out, 4 s | Missing: a scene with zombies. `live.py bot smokehonk` honks. The GIF has no sound, so the caption has to say "horn" |
 | Gallery | **Unicycle with a book.** Rides along reading, falls like a tree, the book is gone. | Parking lot, towards the camera, 4 s | `python scripts/check_visuals.py Unicycle read at=parking_lot` films one second of it. Missing: a take that ends in the fall (`smokestumble`) |
 | Gallery | **Stilts over a fence.** The one moment of triumph in the mod. | Rosewood daycare fence, from the side, 4 s | `python scripts/check_visuals.py Stilts fence` films it from behind. Missing: a fence to cross sideways |
-| Gallery | **A push from a friend.** Heave, heave, it rolls, far too fast, and the rider goes over. | Parking lot, both from the side, 4 s | Missing: a scene for two players (issue 62) |
+| 8 | **A push from a friend,** under "Bring a friend" | Parking lot, to the bottom right, two players | Filmed, see below the table |
 
-**Filmed on 2026-12-27: 1 to 7.** The rider wears a business suit, which suits the tone, and has no name overhead. `page.py` dresses the tester, `ride.py <Item:look:left|right[:fall]>` films, `cut_ride.py` makes the GIFs and `page-preview.html`, the page as Steam will show it. They and the GIFs are in the git-ignored `handoffs/workshop-gifs/` of the main checkout, since they are game footage; all are under 1 MB. The first six, all falls and facing the camera, are in `old/` there.
+**Filmed again on 2027-01-01: 1 to 8,** because the rides no longer move evenly. The game's camera follows the rider and hides that, so `still.py` cuts the films with the ground held still and the rider crossing the picture; the fall goes too far for one picture, so there the view glides evenly. The rider wears a business suit, which suits the tone, and has no name overhead. `page.py` dresses the tester, `ride.py <Item:look:left|right[:fall]>` and `push.py` film, `still.py` cuts, `draft.py` makes `page-preview-2027.html`, the page as Steam will show it. They and the GIFs are in the git-ignored `handoffs/workshop-gifs/` of the main checkout (the uploaded ones in `live2027/`), since they are game footage; all are under 1 MB.
 
-Steam shows `[img]` with GIFs it hosts itself, also inside `[table]`. The addresses come from the item's page "Add/edit images & videos"; a picture deleted there disappears from the text too.
+Steam shows `[img]` with GIFs it hosts itself, also inside `[table]`. The addresses come from the item's page "Add/edit images & videos"; a picture deleted there disappears from the text too, and one uploaded under the same file name replaces the old one. Sort by file name there to put the new ones first.
 
 **Preview image:** GIF 1, close enough that the rider fills the square. In the Workshop list it is small, so no text except perhaps the name. `preview.png` stays a still (256 x 256), because the game's uploader and `package.py` want a PNG. Since 2026-12-28 it and the game's mod list (`42/poster.png`) show our five models, drawn by `tools/blender/poster.py`: a still of the page's scene would be game footage, which stays out of the repo.
 
 ### Still to build
-1. Done for these seven by `handoffs/workshop-gifs/cut_ride.py` (268 px, 60 colours chosen per GIF, all under 1 MB). Move it into `scripts/shoot.py` if more GIFs are cut.
-2. For the gallery only: the horn with zombies, reading into a fall, the push with two players.
-3. Done: the GIF preview is live. To send another one: SteamCMD takes a GIF as `previewfile` ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)), but `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page. Send the GIF last: the game's uploader sends `preview.png` and would probably replace it (not tried).
+1. Done for these eight by `handoffs/workshop-gifs/still.py`. Move it into `scripts/shoot.py` if more GIFs are cut.
+2. For the gallery only: the horn with zombies, reading into a fall.
+3. Done: the GIF preview is live. To send another one: a `workshopitem` file with only `appid`, `publishedfileid` and `previewfile` for SteamCMD's `workshop_build_item`; it changes neither the mod nor the item's date of update ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)). `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page. Send the GIF last: the game's uploader sends `preview.png` and would probably replace it (not tried).
 
 ## What works for similar mods
 Looked at on 2026-12-23: Bicycle! (about 379,000 subscribers), Skateboard! (161,000) and Kick Scooter! (51,000), all by RedChili; the first two show five stars.
@@ -154,6 +160,8 @@ Checked against `ImpracticalTransport*.lua`, `README.md` and `docs/dev/journal.m
 | A zombie keeps the stilts and falls at doorways | `ImpracticalTransportZombies.lua` |
 | Existing saves: add, remove, what is lost | journal, "Release checks" (single player and server) |
 | Four colour schemes | `ImpracticalTransportLooks.lua` |
+| Waving while riding | journal, "Signs and chairs on a held ride" |
+| Speed of the rides, four values, for the whole server | `sandbox-options.txt`, `SPEEDS` in `ImpracticalTransport.lua`; measured, journal, "Uneven speed, a speed setting" |
 | The friend who pushes is not harmed | `updatePushing` has no fall and no endurance cost for them |
 | Places to find them | `ImpracticalTransportLoot.lua`, `ImpracticalTransportPlaced.lua` |
 | Beside the three RedChili mods | journal, "First release work" and "Snow, a looser skater"; `OTHER_RIDES` |
