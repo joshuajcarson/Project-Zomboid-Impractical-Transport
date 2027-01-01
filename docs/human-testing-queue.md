@@ -20,13 +20,14 @@ Play your own save with the mod on. As admin, `/additem "<you>" ImpracticalTrans
 | 14 | Five minutes on each ride: watch the ground go by. Then sandbox setting "Speed of the rides" at each value, with sound | The speed follows the legs without looking like lag: the pogo stick flies, then stands. Fast looks silly, not broken, and the sounds still belong to the landings and pedals | |
 | 15 | Ride until tired, then look at the health panel; stomp on a lying zombie on skates and on stilts | Sore legs after a long run, not after a walk: like exercise or a fight, but milder. The kick shows | |
 | 16 | On the pogo stick, tricycle and unicycle: wave, thumbs up, clap, salute and surrender from the Q menu; then sit on a chair and get up | The ride stays under you, one hand on it. The clap (sound on) and the hanging hand of salute, move out and follow behind are funny rather than broken. No ride on the chair, and you get on again; the same on the edge of a bed | |
+| 17 | On the tricycle, take a hammer off your belt and put it back | The hand goes to the belt and back to the bars without a jump | |
 
 ## When there is a second person
 
 | # | What to do | Good looks like | Result |
 |---|------------|-----------------|--------|
 | 10 | Two PCs, one joining late: watch each other ride, read, fall, sit on a chair with a held ride and fight on stilts | Each sees and hears the other's ride, never sunk into the ground; on the chair none hangs in the hand | |
-| 11 | Push the tricycle, at a walk and at a run, for ten minutes | Hands stay on the rider's shoulders, it starts and stops when you expect it, the falls stay funny | |
+| 11 | Push the tricycle, at a walk and at a run, for ten minutes; change direction while pushing | Hands stay on the rider's shoulders, it starts and stops when you expect it, the friend turns along without trembling, the falls stay funny | |
 | 12 | Die infected on stilts and meet the zombie with a new character: at a doorway, and with a bat, from the front and from behind | It walks tall, falls flat at the doorway, topples from its full height under the bat with a thud when it lands, clambers up, and still is funny the third time | |
 
 ## Loot run: toy stores to walk into (2026-12-24)
