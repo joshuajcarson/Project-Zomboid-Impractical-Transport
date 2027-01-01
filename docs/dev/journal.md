@@ -2,6 +2,18 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. New sections go on top; what stands below "Where the backlog lives now" is history.
 
+## Small faults and a live test with two players (2026-12-31)
+
+- **Two players (#62):** `python scripts/two_players.py [push] [icon] [aim] [zombie]` starts a second client beside the open game test and films both windows at once (`previews/two/`). `with friend():` makes every helper of `game.py` talk to the second player.
+- **Push (#65):** a friend who comes up from the side faces up to 70 degrees off until they are in line, and a push ended at 45. Going on now allows 78. 20 of 20 hold, two thirds of them from the side; before, 2 of 16 from the side broke off.
+- **Icon (#156):** set when the open window lists its items again; checked with `icon`.
+- **Belt (#151):** nodes `actions/belt_*` send the event the game's action waits for, so the ride stays.
+- **Aiming on stilts (#104):** the friend sees the rider stay up with a bat, a knife and a torch. Not tried: a knife right next to a zombie.
+- **Tried and dropped (#101):** hiding the ride 0.1 s later at the start of an action swings it sideways with the arms.
+- **Zombie on stilts (#157):** the game never gives the clothes of a risen player to the other clients (still none after minutes, or after going away and back), so the other player saw it walk as usual, and when their game ran it nobody made it fall. The server does know: a client asks it and puts the stilts or skates on its copy. Both now see it walk, fall and climb up, and the body holds one pair. Its other clothes stay missing there: the game's own gap.
+- **Push, second round:** the UX review found that a friend who holds another key pushed thin air on their own screen. They now turn with the rider there too. The engine faces a player as the keys say on every tick before our code runs, so `canPush` still sees them turn away. 20 of 20 pushes held; filmed with real keys: from the side, two wrong directions, and turning away, which ends it.
+- **Owner, 2027-01-01:** only the push was tested again after that one line, not the whole game. `game-test` is recorded by hand with these words.
+
 ## Small faults on stilts and in signs (2026-12-31, branch `claude/grips-and-stilts`)
 
 - **Dropping something on stilts (#107)** takes a tenth of a second or so, too short to get down: the rider now lets it fall from up there, with the arms of looting a counter. Picking up still gets down. Several things dropped out of a bag take longer and get down as before.

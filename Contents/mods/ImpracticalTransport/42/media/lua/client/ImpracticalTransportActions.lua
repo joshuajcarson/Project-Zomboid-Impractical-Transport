@@ -91,7 +91,7 @@ end
 for _, setter in ipairs({ "setOverrideHandModels", "setOverrideHandModelsString" }) do
     local vanillaSetter = ISBaseTimedAction[setter]
     ISBaseTimedAction[setter] = function(self, first, second, reset)
-        if not first and not second and not self.ipHandsSet and ImpracticalTransport.doesSeated(self.character, self) then return end      -- what the rider sits on stays
+        if (not first and not second or self.Type == "ISDetachItemHotbar") and not self.ipHandsSet and ImpracticalTransport.doesSeated(self.character, self) then return end      -- what the rider sits on stays
         self.ipHandsSet = true
         if self.Type == "ISEquipWeaponAction" and first and first == self.item and ImpracticalTransport.PROFILES[first:getFullType()] then first, second = nil, nil end
         if first or second then
@@ -119,7 +119,7 @@ function ISInventoryTransferAction:startActionAnim()
     vanillaTransferAnim(self)
     -- Dropping something takes a moment, too short to get down from the stilts: the rider lets it fall from up there. The ride itself still comes off for it.
     local profile = ImpracticalTransport.getProfile(self.character)
-    if profile and profile.tall and self.srcContainer == self.character:getInventory() and self.destContainer:getType() == "floor" and not ImpracticalTransport.PROFILES[self.item:getFullType()] then
+    if profile and profile.tall and not self.character:isSitOnGround() and not ImpracticalTransport.isOnSeat(self.character) and self.srcContainer == self.character:getInventory() and self.destContainer:getType() == "floor" and not ImpracticalTransport.PROFILES[self.item:getFullType()] then
         self:setAnimVariable("LootPosition", "")
     end
 end

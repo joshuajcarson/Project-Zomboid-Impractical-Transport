@@ -18,17 +18,25 @@ end
 if isServer() then return end
 
 -- The icon follows the sprite, set whenever an inventory window lists its items: a server has no pictures to pick from, and a loaded item keeps no word of its first look's icon.
-local function showIcons(page, stage)
-    if stage ~= "end" then return end
-    for _, button in ipairs(page.backpacks) do
-        for _, name in ipairs(HELD) do
-            local items = button.inventory:getItemsFromType(name)
-            for i = 0, items:size() - 1 do
-                local item = items:get(i)
-                local icon = getTexture("media/textures/Item_" .. item:getWeaponSprite():gsub("_3d", "") .. ".png")
-                if icon then item:setTexture(icon) end
-            end
+local function showIcons(container)
+    for _, name in ipairs(HELD) do
+        local items = container:getItemsFromType(name)
+        for i = 0, items:size() - 1 do
+            local item = items:get(i)
+            local icon = getTexture("media/textures/Item_" .. item:getWeaponSprite():gsub("_3d", "") .. ".png")
+            if icon then item:setTexture(icon) end
         end
     end
 end
-Events.OnRefreshInventoryWindowContainers.Add(showIcons)
+Events.OnRefreshInventoryWindowContainers.Add(function(page, stage)
+    if stage ~= "end" then return end
+    for _, button in ipairs(page.backpacks) do showIcons(button.inventory) end
+end)
+-- What the server puts into a container that is already open comes without that event.
+Events.OnGameStart.Add(function()
+    local vanillaRefresh = ISInventoryPane.refreshContainer
+    function ISInventoryPane:refreshContainer()
+        showIcons(self.inventory)
+        vanillaRefresh(self)
+    end
+end)

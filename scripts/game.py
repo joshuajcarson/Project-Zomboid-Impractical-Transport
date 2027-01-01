@@ -16,7 +16,7 @@ sys.path.insert(0, str(RL))
 USER = os.environ.get("PZ_TESTER", "Smoke14")      # name a new one when a tester is hurt or loaded with an earlier session's things (the smoke test refuses both), or no longer sprints even without a transport (a much used one stopped)
 PLACES = json.loads((ROOT / "scripts/test_places.json").read_text(encoding="utf-8"))
 WORN = {"RollerSkates", "Stilts"}      # the other transports are held
-BOT_FILE = RL / ".pzclient/Lua/rl_bot_dev.lua"
+CLIENT = RL / ".pzclient"      # the data folder of the game the helpers talk to; scripts/two_players.py has a second one
 W, A, D, CLIMB, RUN, SPRINT, SHOVE = 0x11, 0x1E, 0x20, 0x12, 0x2A, 0x38, 0x39      # scancodes of the default bindings: W, A, D, E, Left Shift, Left Alt, Space; W and A together go west, W and D north
 
 
@@ -50,7 +50,8 @@ def load_bot():
     """(Re)load scripts/smoke_bot.lua in the client; starting a client puts the harness's own file back."""
     marker = "-- smoke_bot.lua:"
     lua = (ROOT / "scripts/smoke_bot.lua").read_text(encoding="utf-8"); assert lua.startswith(marker)
-    BOT_FILE.write_text(BOT_FILE.read_text(encoding="utf-8").split(marker)[0].rstrip() + "\n" + lua, encoding="utf-8")
+    bot_file = CLIENT / "Lua/rl_bot_dev.lua"
+    bot_file.write_text(bot_file.read_text(encoding="utf-8").split(marker)[0].rstrip() + "\n" + lua, encoding="utf-8")
     bot("reload"); time.sleep(3)
 
 
@@ -59,7 +60,7 @@ def pos(): return next(p for p in channel().wait_obs(timeout=10)["p"] if p["u"] 
 
 def log():
     """The client's log; its newest file, since each start opens another."""
-    return max((RL / ".pzclient/Logs").glob("*DebugLog.txt"), key=lambda f: f.stat().st_mtime).read_text(encoding="utf-8", errors="replace")
+    return max((CLIENT / "Logs").glob("*DebugLog.txt"), key=lambda f: f.stat().st_mtime).read_text(encoding="utf-8", errors="replace")
 
 
 def teleport(place):
