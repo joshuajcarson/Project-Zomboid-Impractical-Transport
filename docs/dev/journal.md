@@ -11,7 +11,8 @@ Working notes moved out of the README (milestone history, resume notes, human te
 - **Aiming on stilts (#104):** the friend sees the rider stay up with a bat, a knife and a torch. Not tried: a knife right next to a zombie.
 - **Tried and dropped (#101):** hiding the ride 0.1 s later at the start of an action swings it sideways with the arms.
 - **Zombie on stilts (#157):** the game never gives the clothes of a risen player to the other clients (still none after minutes, or after going away and back), so the other player saw it walk as usual, and when their game ran it nobody made it fall. The server does know: a client asks it and puts the stilts or skates on its copy. Both now see it walk, fall and climb up, and the body holds one pair. Its other clothes stay missing there: the game's own gap.
-- **Left:** once in 20 pushes the rider's copy on the friend's screen turned round for a moment and the push ended after 1.9 s.
+- **Push, second round:** the UX review found that a friend who holds another key pushed thin air on their own screen. They now turn with the rider there too. The engine faces a player as the keys say on every tick before our code runs, so `canPush` still sees them turn away. 20 of 20 pushes held; filmed with real keys: from the side, two wrong directions, and turning away, which ends it.
+- **Owner, 2027-01-01:** only the push was tested again after that one line, not the whole game. `game-test` is recorded by hand with these words.
 
 ## Small faults on stilts and in signs (2026-12-31, branch `claude/grips-and-stilts`)
 

@@ -835,7 +835,7 @@ local PUSH_REACH = { from = 0.1, to = 1.1, aside = 0.5 }      -- where the frien
 local PUSH_LOST = { from = -0.4, to = 2.0, aside = 0.8 }      -- and how far off they may get before it is over
 local ARMS_LENGTH = 0.7
 local SAME_WAY = 0.7            -- how alike the two must face to begin (the cosine, 45 degrees)
-local STILL_SAME_WAY = 0.2      -- and to go on: whoever began from the side faces up to 70 degrees off until they are in line; turning away ends it
+local STILL_SAME_WAY = 0.2      -- and to go on: two keys at a time only give eight directions; turning away ends it
 local GRAB_SPEED = 8            -- how fast the friend gets to arm's length: the share of the way per second
 local ROLL_OUT_LIMIT = 2        -- seconds: a friend who lets go stays with the tricycle until it has stopped on their screen too, but no longer than this
 local LET_GO_SECONDS = 0.6      -- the rider's game keeps the friend standing this long after they have stopped, until their true place has arrived
@@ -907,6 +907,7 @@ local function updatePushing(player, rider, isRiding)
     local left = math.max(0, 1 - GRAB_SPEED * GameTime.getInstance():getTimeDelta())
     rider.grab.x, rider.grab.y = rider.grab.x * left, rider.grab.y * left
     placeBehind(player, pushed, rider.grab)
+    guarded("face", function() player:setTargetAndCurrentDirection(pushed:getForwardDirectionX(), pushed:getForwardDirectionY()) end)      -- hands on the back, whatever the keys say: the game has faced them as the keys do again before canPush looks
 end
 
 local function updatePushed(player, rider, canBe)
