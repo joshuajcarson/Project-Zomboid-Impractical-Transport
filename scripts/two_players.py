@@ -135,7 +135,7 @@ def check_aim():
 def check_zombie():
     """A zombie on stilts falls at a doorway on both screens."""
     with friend(): game.teleport("carpet"); game.bot("tp", 7921.5, 11457.5)
-    smoke_test.make_zombie(); time.sleep(75)      # the other clients get the clothes of a risen player a minute late
+    smoke_test.make_zombie(); time.sleep(25)
     (x, y) = smoke_test.DOOR
     with friend(): "ours=1" in game.bot("smokezombie") or fail("the friend does not see the zombie's stilts")
     game.bot("smokezombie", x, y - 4); seen, end = {game.USER: [], FRIEND: []}, time.time() + 25
@@ -144,6 +144,9 @@ def check_zombie():
         with friend(): seen[FRIEND].append(game.bot("smokezombie"))
     for who, states in seen.items(): print(who, "sees:", " > ".join(dict.fromkeys(re.search(r"nodes=(\S*)", s)[1] for s in states if "nodes=" in s)))
     for who, states in seen.items(): any("stilts_fall_front" in s for s in states) or fail(f"{who} does not see the zombie on stilts fall at the doorway")
+    time.sleep(8)
+    with friend(): game.bot("tp", x + 2.5, y - 3.5)
+    time.sleep(3); game.bot("smokezombie", x, y + 3); film_both("zombie", 60, 4)      # and back through it
 
 
 CHECKS = {"push": check_push, "icon": check_icon, "aim": check_aim, "zombie": check_zombie}

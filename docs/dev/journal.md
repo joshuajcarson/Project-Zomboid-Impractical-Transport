@@ -2,7 +2,7 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. New sections go on top; what stands below "Where the backlog lives now" is history.
 
-## Small faults and a live test with two players (2026-12-31, branch `claude/small-faults-two-players`, in progress)
+## Small faults and a live test with two players (2026-12-31)
 
 - **Two players (#62):** `python scripts/two_players.py [push] [icon] [aim] [zombie]` starts a second client beside the open game test and films both windows at once (`previews/two/`). `with friend():` makes every helper of `game.py` talk to the second player.
 - **Push (#65):** a friend who comes up from the side faces up to 70 degrees off until they are in line, and a push ended at 45. Going on now allows 78. 20 of 20 hold, two thirds of them from the side; before, 2 of 16 from the side broke off.
@@ -10,8 +10,8 @@ Working notes moved out of the README (milestone history, resume notes, human te
 - **Belt (#151):** nodes `actions/belt_*` send the event the game's action waits for, so the ride stays.
 - **Aiming on stilts (#104):** the friend sees the rider stay up with a bat, a knife and a torch. Not tried: a knife right next to a zombie.
 - **Tried and dropped (#101):** hiding the ride 0.1 s later at the start of an action swings it sideways with the arms.
-- **Open, zombie on stilts (#157):** the fall is now passed on by the server (`zombieFalls`), not seen working yet: in the last run the friend's game had taken over the zombie and knew nothing of its stilts (ours=0) after 75 s, so nobody made it fall. Next: how long that lasts, and whether the one who knows can tell the others.
-- **Then:** the full regression (`gate.py game`), the reviews and the merge, as the owner asked: once, over all of this.
+- **Zombie on stilts (#157):** the game never gives the clothes of a risen player to the other clients (still none after minutes, or after going away and back), so the other player saw it walk as usual, and when their game ran it nobody made it fall. The server does know: a client asks it and puts the stilts or skates on its copy. Both now see it walk, fall and climb up, and the body holds one pair. Its other clothes stay missing there: the game's own gap.
+- **Left:** once in 20 pushes the rider's copy on the friend's screen turned round for a moment and the push ended after 1.9 s.
 
 ## Small faults on stilts and in signs (2026-12-31, branch `claude/grips-and-stilts`)
 
