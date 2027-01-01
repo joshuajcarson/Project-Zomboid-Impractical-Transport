@@ -133,7 +133,7 @@ Steam shows `[img]` with GIFs it hosts itself, also inside `[table]`. The addres
 ### Still to build
 1. Done for these eight by `handoffs/workshop-gifs/still.py`. Move it into `scripts/shoot.py` if more GIFs are cut.
 2. For the gallery only: the horn with zombies, reading into a fall.
-3. Done: the GIF preview is live. To send another one: a `workshopitem` file with only `appid`, `publishedfileid` and `previewfile` for SteamCMD's `workshop_build_item`; it changes neither the mod nor the item's date of update ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)), but `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page. Send the GIF last: the game's uploader sends `preview.png` and would probably replace it (not tried).
+3. Done: the GIF preview is live. To send another one: a `workshopitem` file with only `appid`, `publishedfileid` and `previewfile` for SteamCMD's `workshop_build_item`; it changes neither the mod nor the item's date of update ([Valve's guide](https://partner.steamgames.com/doc/features/workshop/implementation)). `upload.py` sends only the mod files. Gallery pictures are added by hand on the item's page. Send the GIF last: the game's uploader sends `preview.png` and would probably replace it (not tried).
 
 ## What works for similar mods
 Looked at on 2026-12-23: Bicycle! (about 379,000 subscribers), Skateboard! (161,000) and Kick Scooter! (51,000), all by RedChili; the first two show five stars.
