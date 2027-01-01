@@ -13,6 +13,11 @@ local function wearsStilts(zombie)
     return false
 end
 
+local function fall(zombie)
+    zombie:knockDown(true)
+    zombie:setHitFromBehind(true)      -- on its face, like a player
+end
+
 local function updateZombie(zombie)
     if not zombie:isReanimatedPlayer() then return end      -- only they wear anything of ours
     local tall = wearsStilts(zombie) and not zombie:getEatBodyTarget()      -- a meal is on the ground
@@ -23,9 +28,18 @@ local function updateZombie(zombie)
     local state = zombie:getActionStateName():lower()
     if state:find("falldown", 1, true) or state:find("knockeddown", 1, true) then return end      -- toppling through the door already: isOnFloor() only comes when it lies
     if ImpracticalTransport.throughDoor(last, square) then
-        zombie:knockDown(true)
-        zombie:setHitFromBehind(true)      -- on its face, like a player
+        fall(zombie)
+        -- the game sends how a zombie walks, not a fall from Lua: the other players would see it stand there
+        if isClient() then sendClientCommand("ImpracticalTransport", "zombieFalls", { id = zombie:getOnlineID() }) end
     end
 end
 Events.OnZombieUpdate.Add(updateZombie)
+Events.OnServerCommand.Add(function(module, command, args)
+    if module ~= "ImpracticalTransport" or command ~= "zombieFalls" then return end
+    local zombies = getCell() and getCell():getZombieList()
+    for i = 0, zombies and zombies:size() - 1 or -1 do
+        local zombie = zombies:get(i)
+        if zombie:getOnlineID() == args.id and zombie:isRemoteZombie() and wearsStilts(zombie) then fall(zombie); return end
+    end
+end)
 Events.OnZombieDead.Add(function(zombie) squares[zombie] = nil end)

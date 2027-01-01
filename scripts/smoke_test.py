@@ -90,6 +90,11 @@ def expect_log(start, text, message):
     """Fails unless the client log has `text` after position `start` (a len(game.log()) from before the action)."""
     text in game.log()[start:] or fail(f"{message} (not in the client log: {text})")
 
+def undress():
+    """Off every ride and rid of it, whatever an earlier run left: the account persists. Never empty the hands directly on the client: the server keeps its own hand slot, and once the two disagree no equip action works."""
+    game.bot("smokeunequipaction"); time.sleep(4)
+    for item in ITEMS: game.bot("smokeunwear", item); game.take(item); game.bot("smokeclear", item)
+
 def join():
     """Starts a client and leaves the tester dressed, healthy and alone at the arena, with nothing of ours in the pack."""
     from pzrl.launcher import _ps, LOGS
@@ -106,9 +111,7 @@ def join():
     game.load_bot()
     game.bot("god", 1); game.server("admin", game.USER)      # admin: for the chat commands
     game.teleport("dirt_field")
-    game.bot("smokeunequipaction"); time.sleep(4)
-    # The account persists between runs. Never empty the hands directly on the client: the server keeps its own hand slot, and once the two disagree no equip action works.
-    for item in ITEMS: game.bot("smokeunwear", item); game.take(item); game.bot("smokeclear", item)
+    undress()
     for thing in ("Book", "BaseballBat"): game.chat(f"/removeitem Base.{thing} 0"); time.sleep(1)      # from an earlier run that stopped halfway
     game.nothing_left(); game.dress()
     game.server("settime", 12); game.server("corpses", game.PLACES["dirt_field"]["x"], game.PLACES["dirt_field"]["y"], 25, 1); game.chat("/stopweather"); time.sleep(3)
@@ -150,10 +153,11 @@ def check_held(item, name, walking):
     expect_log(start, f"getup_{low}/Bob_{name}GetUp", f"the {item} get-up clip never played, so the ride sinks into the floor")
     expect_log(start, mount, f"the rider did not mount the {item} again after a fall")
     start = len(game.log()); game.bot("smokesit", 1); time.sleep(4); sat = game.bot("smokewhere"); game.bot("smokefiddle", 2); time.sleep(3); quiet = game.log()[start:]
-    game.chat(f'/additem "{game.USER}" Base.Hammer'); time.sleep(3); game.bot("smokedetach", "Hammer"); time.sleep(4); game.chat("/removeitem Base.Hammer 0"); game.bot("smokesit", 0); time.sleep(5)
+    game.chat(f'/additem "{game.USER}" Base.Hammer'); time.sleep(3); start_belt = len(game.log()); game.bot("smokedetach", "Hammer"); time.sleep(4); belt = game.log()[start_belt:]; game.chat("/removeitem Base.Hammer 0"); game.bot("smokesit", 0); time.sleep(5)
     "state=sitonground" in sat or fail(f"the test could not make the rider sit down: {sat}")
     rested = game.log()[start:]; f"getup_{low}/" in rested and fail(f"getting up from sitting plays the {item}'s get-up after a fall")
     expect_log(start, "DETACHED", f"taking something off the belt while resting with the {item} never ends")
+    "riding=false" in belt and fail(f"taking something off the belt while resting takes the {item} away for a moment")
     "+Seated" in quiet or fail(f"a rider who rests with the {item} does not use the left arm")
     re.search(r" sit_(action|loop)", quiet) and fail(f"doing something while resting takes the rider off the {item} for a moment")
     all(f"{node}/" in rested for node in (f"rest_{low}_in", f"rest_{low}", f"rest_{low}_out")) or fail(f"sitting down on the ground, the {item} hangs in the hands instead of being rested on or laid down")
@@ -637,13 +641,18 @@ def check_placed():
     game.teleport("dirt_field"); print("placed tricycle: at the daycare, away, back:", seen)
     seen == ["1 marked true", "not loaded", "1 marked true"] or fail("the placed tricycle is not there exactly once with its mark, before and after its chunk was unloaded")
 
-def check_zombie():
-    """A player who dies infected on stilts rises on them, walks tall, falls at a doorway and nowhere else, and clambers up again. The last check: it costs the tester's life."""
-    x, y, door = 7919.5, 11462.5, (7919, 11461)
-    game.teleport("carpet"); game.give("Stilts"); game.ride("Stilts"); game.bot("tp", x, y); time.sleep(3); game.bot("smokedoor", *door); game.bot("god", 0)
-    game.server("lua", "local p = getOnlinePlayers():get(0) p:setGodMod(false) local b = p:getBodyDamage() b:setInfected(true) b:setInfectionMortalityDuration(0.01) b:setInfectionTime(0) b:setOverallBodyHealth(0) p:setHealth(0)")
+DOOR = (7919, 11461)
+def make_zombie():
+    """The tester dies infected on stilts south of that door, and rises."""
+    x, y = DOOR[0] + 0.5, DOOR[1] + 1.5
+    game.teleport("carpet"); game.give("Stilts"); game.ride("Stilts"); game.bot("tp", x, y); time.sleep(3); game.bot("smokedoor", *DOOR); game.bot("god", 0)
+    game.server("lua", f"local p for i = 0, getOnlinePlayers():size() - 1 do if getOnlinePlayers():get(i):getUsername() == '{game.USER}' then p = getOnlinePlayers():get(i) end end p:setGodMod(false) local b = p:getBodyDamage() b:setInfected(true) b:setInfectionMortalityDuration(0.01) b:setInfectionTime(0) b:setOverallBodyHealth(0) p:setHealth(0)")
     time.sleep(12)
     game.server("lua", f"for dx = -2, 2 do for dy = -2, 2 do local s = getSquare({int(x)} + dx, {int(y)} + dy, 0) local bodies = s and s:getDeadBodys() for i = 0, bodies and bodies:size() - 1 or -1 do bodies:get(i):setReanimateTime(getGameTime():getWorldAgeHours()) end end end")
+
+def check_zombie():
+    """A player who dies infected on stilts rises on them, walks tall, falls at a doorway and nowhere else, and clambers up again. The last check: it costs the tester's life."""
+    make_zombie(); x, door = DOOR[0] + 0.5, DOOR
     seen = []
     def watch(seconds, *nodes):      # until it has been through these, in this order
         seen.clear(); end, left = time.time() + seconds, list(nodes)

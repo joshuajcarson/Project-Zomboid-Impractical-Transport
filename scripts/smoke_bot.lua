@@ -42,9 +42,23 @@ commands.smokeclear = function(p, a)
     return true, "cleared"
 end
 
--- smokelooks|Type: the look of every such item in the pack: id=model or texture number/ground model/icon
+-- smokepeer|name: that player as this client sees them: what is in the hand, the nodes of their clips, the state, LeftHandMask and the place
+commands.smokepeer = function(p, a)
+    local all = getOnlinePlayers()
+    for i = 0, all:size() - 1 do
+        local other = all:get(i)
+        if other:getUsername() == a.a then
+            local held, nodes = other:getPrimaryHandItem(), {}
+            for node in tostring(other:getAnimationDebug()):gmatch("Node: (%S+)") do nodes[#nodes + 1] = node end
+            return true, string.format("held=%s nodes=%s state=%s mask=%s at %.2f %.2f", held and held:getType() or "-", table.concat(nodes, "+"), tostring(other:getActionStateName()), other:getVariableString("LeftHandMask"), other:getX(), other:getY())
+        end
+    end
+    return true, "not seen"
+end
+
+-- smokelooks|Type|as listed: the look of every such item in the pack, without `as listed` after a refresh of the window: id=model or texture number/ground model/icon
 commands.smokelooks = function(p, a)
-    getPlayerInventory(0):refreshBackpacks()
+    if not a.b then getPlayerInventory(0):refreshBackpacks() end
     local out, items = {}, p:getInventory():getItemsFromType(a.a)
     for i = 0, items:size() - 1 do
         local item = items:get(i)
@@ -478,6 +492,9 @@ commands.smokeface = function(p, a)
     p:faceLocation(p:getX() + tonumber(a.a), p:getY() + tonumber(a.b))
     return true, "facing"
 end
+
+-- smokeaside|d: put the player d tiles south, which no walk does by parts of a square
+commands.smokeaside = function(p, a) p:setForceY(p:getY() + tonumber(a.a)); return true, "aside" end
 
 -- smokestow|Type|Type|Type: from the pack into the bag on the back, up to three in one go; what is in that bag comes out
 commands.smokestow = function(p, a)

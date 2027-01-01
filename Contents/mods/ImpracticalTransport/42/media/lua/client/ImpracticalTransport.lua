@@ -226,11 +226,10 @@ local function isUpright(player, profile)
         and not BENDS[player:getVariableString("WearClothingLocation")]
         and not (player:getVariableString("PerformingAction") == "Loot" and BENDS[player:getVariableString("LootPosition")])      -- many of the game's actions leave that one behind
 end
--- Sitting on the ground, on the tricycle or with the ride beside them, the rider does this with the left hand and keeps the ride. Not taking something
--- off the belt: that action ends with an event of the game's own clip, which ours would push aside.
+-- Sitting on the ground, on the tricycle or with the ride beside them, the rider does this with the left hand and keeps the ride.
 function ImpracticalTransport.doesSeated(player, action)
     local profile = ImpracticalTransport.getRide(player)
-    return profile ~= nil and not profile.worn and player:isSitOnGround() and action.Type ~= "ISDetachItemHotbar"
+    return profile ~= nil and not profile.worn and player:isSitOnGround()
 end
 local function isBusy(player)
     local action, profile = currentAction(player), ImpracticalTransport.getProfile(player)
@@ -835,6 +834,8 @@ end
 local PUSH_REACH = { from = 0.1, to = 1.1, aside = 0.5 }      -- where the friend is, in tiles behind the rider
 local PUSH_LOST = { from = -0.4, to = 2.0, aside = 0.8 }      -- and how far off they may get before it is over
 local ARMS_LENGTH = 0.7
+local SAME_WAY = 0.7            -- how alike the two must face to begin (the cosine, 45 degrees)
+local STILL_SAME_WAY = 0.2      -- and to go on: whoever began from the side faces up to 70 degrees off until they are in line; turning away ends it
 local GRAB_SPEED = 8            -- how fast the friend gets to arm's length: the share of the way per second
 local ROLL_OUT_LIMIT = 2        -- seconds: a friend who lets go stays with the tricycle until it has stopped on their screen too, but no longer than this
 local LET_GO_SECONDS = 0.6      -- the rider's game keeps the friend standing this long after they have stopped, until their true place has arrived
@@ -872,8 +873,13 @@ local function updatePushing(player, rider, isRiding)
         if not other:getVariableBoolean("TrikeActive") or other:getZ() ~= player:getZ() then return false end
         if not moving then return true end
         local dx, dy, x, y = other:getForwardDirectionX(), other:getForwardDirectionY(), other:getX() - player:getX(), other:getY() - player:getY()
-        return isBehind(x * dx + y * dy, math.abs(x * dy - y * dx), pushes and PUSH_LOST or PUSH_REACH) and dx * player:getForwardDirectionX() + dy * player:getForwardDirectionY() > 0.7
+        return isBehind(x * dx + y * dy, math.abs(x * dy - y * dx), pushes and PUSH_LOST or PUSH_REACH)
+            and dx * player:getForwardDirectionX() + dy * player:getForwardDirectionY() > (pushes and STILL_SAME_WAY or SAME_WAY)
             and (pushes or not wallBetween(player:getCurrentSquare(), other:getCurrentSquare()))
+    end
+    if pushes and not canPush(pushes) then
+        local dx, dy, x, y = pushes:getForwardDirectionX(), pushes:getForwardDirectionY(), pushes:getX() - player:getX(), pushes:getY() - player:getY()
+        log("push lost: %.2f ahead, %.2f aside, facing %.2f, rides=%s", x * dx + y * dy, math.abs(x * dy - y * dx), dx * player:getForwardDirectionX() + dy * player:getForwardDirectionY(), tostring(pushes:getVariableBoolean("TrikeActive")))
     end
     local pushed = (moving or pushes) and not isRiding and not isDown(player) and not onOtherRide(player) and not player:getVehicle() and findOther(player, canPush)
     local rolls = pushed and isGait(pushed:getVariableString("TrikePushed"))
