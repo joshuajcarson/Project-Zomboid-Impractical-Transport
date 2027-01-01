@@ -2,6 +2,14 @@
 
 Working notes moved out of the README (milestone history, resume notes, human test findings, design decisions). New tasks and ideas go to GitHub issues; this file keeps the narrative and the reasons. New sections go on top; what stands below "Where the backlog lives now" is history.
 
+## Small faults on stilts and in signs (2026-12-31, branch `claude/grips-and-stilts`)
+
+- **Dropping something on stilts (#107)** takes a tenth of a second or so, too short to get down: the rider now lets it fall from up there, with the arms of looting a counter. Picking up still gets down. Several things dropped out of a bag take longer and get down as before.
+- **The last step to a near chair on stilts (#124)** keeps the legs up, like aiming does (the engine's state is `strafe`), so the rider gets down once and not twice.
+- **Getting off while surrendering or clapping (#181):** the nodes `emote/ride_*` also play while the rider gets off or lays the ride down; the game's two-armed sign takes over when the ride is gone.
+- **Left alone (#180):** the wrist at the end of getting up with the pogo stick. Measured, it is only straight before and then becomes the riding grip; turning the hand earlier spreads the bend over the whole lift.
+- **Left alone (#69):** getting up onto stilts from the back needs a clip of its own, and nobody has found what puts a player there.
+
 ## Signs and chairs on a held ride (2026-12-31, branch `claude/emotes-and-seats`)
 
 - **Signs from the Q menu (#163):** most of the game's emotes use the left arm, so on the pogo stick, tricycle and unicycle they now play on that arm and the head only (nodes `emote/ride_*`), and the ride stays under the rider. The few that need the right arm (salutes, clapping, surrendering) are half a sign there: the other hand is busy. New emotes of the game keep swinging the ride until they are added to `EMOTES`.

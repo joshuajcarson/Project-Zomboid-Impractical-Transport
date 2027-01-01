@@ -117,6 +117,11 @@ local vanillaTransferAnim = ISInventoryTransferAction.startActionAnim
 function ISInventoryTransferAction:startActionAnim()
     self.ipHandsSet = nil
     vanillaTransferAnim(self)
+    -- Dropping something takes a moment, too short to get down from the stilts: the rider lets it fall from up there. The ride itself still comes off for it.
+    local profile = ImpracticalTransport.getProfile(self.character)
+    if profile and profile.tall and self.srcContainer == self.character:getInventory() and self.destContainer:getType() == "floor" and not ImpracticalTransport.PROFILES[self.item:getFullType()] then
+        self:setAnimVariable("LootPosition", "")
+    end
 end
 
 -- Taking something else in hand while on a held transport: the rider steps off it like when putting it away. From the belt it stays a quick draw, and

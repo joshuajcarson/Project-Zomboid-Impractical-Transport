@@ -139,6 +139,8 @@ def check_held(item, name, walking):
     ride_speed(item, walking, 0.97); sneaks(low)
     game.bot("smokeemote", "wavehi"); time.sleep(0.7); waves = game.bot("smokewhere"); time.sleep(3)
     "Node: ride_wavehi" in waves or fail(f"waving on the {item} swings it away with the right hand: {waves}")
+    game.bot("smokeemote", "surrender"); time.sleep(1); game.bot("smokeunequipaction"); time.sleep(0.5); off = game.bot("smokewhere"); time.sleep(4); game.ride(item)
+    "Node: ride_surrender" in off and "Node: surrender" not in off or fail(f"getting off the {item} while surrendering swings it over the head: {off}")
     if name != "Pogo":
         start = len(game.log()); game.walk(-12); time.sleep(2); game.bot("smokeslip"); time.sleep(3)
         expect_log(start, f"slip_{low}/Bob_{name}Slip", f"the {item} slip clip never played")
@@ -370,6 +372,12 @@ def check_extras():
         game.bot("smokenode", 600); start = len(game.log()); game.bot("smokemove", "seat"); time.sleep(6); down = game.log()[start:]      # from beside it the last step is a side-step
         "strafe" in down or fail("the test did not make the rider side-step to the chair")
         re.search(r"SIGHT \d+ true strafe", down) or fail("on the side-step to a chair the pogo stick hangs in the hand")
+        game.walk(1); time.sleep(6); game.stop()
+    with game.riding("Stilts"):
+        game.bot("smokenode", 600); start = len(game.log()); game.bot("smokemove", "seat"); time.sleep(6); down = game.log()[start:]
+        "strafeDefault" in down or fail("the test did not make the rider on stilts side-step to the chair")
+        "+StrafeStilts" in down or fail("on the side-step to a chair the rider on stilts stands on the ground")
+        game.walk(1); time.sleep(7); game.stop()
     game.teleport("parking_lot"); game.bot("smokecars", 40, "remove"); time.sleep(3)
     with game.riding("Stilts"):
         (tried := game.bot("smokesquats")) == "queued 0" and "Node: idle_stilts" in game.bot("smokewhere") or fail(f"a rider does squats on stilts: {tried}")
@@ -463,7 +471,7 @@ def check_stilts(walking):
         "Rack" in racked and "Node: aim_stilts" in racked or fail(f"racking a shotgun puts the rider on the ground: {racked}")
         game.bot("smokeunequipaction"); time.sleep(4); game.chat("/removeitem Base.Shotgun 0"); time.sleep(1)
         game.chat(f'/additem "{game.USER}" Base.Hammer'); time.sleep(2); start = len(game.log()); game.bot("smokefloor", "Hammer"); time.sleep(3); dropped = game.log()[start:]
-        dropped.count("+LowHeldUp") < 2 or fail("the rider is lifted onto the stilts in the middle of laying something down")
+        "LootLow" not in dropped or fail("dropping something makes the rider bob down from the stilts")
         game.bot("smokefloor"); time.sleep(0.4); low = game.bot("smokewhere"); time.sleep(4)
         "Node: LootLow" in low and "aim_stilts" not in low or fail(f"picking something up from the ground does not step off the stilts: {low}")
         game.bot("smokeset", "LootPosition", "Low"); game.bot("smokestow", "Hammer"); time.sleep(0.8); stowed = game.bot("smokewhere"); time.sleep(4); game.bot("smokeset", "LootPosition"); game.bot("smokestow", "Hammer"); time.sleep(5)

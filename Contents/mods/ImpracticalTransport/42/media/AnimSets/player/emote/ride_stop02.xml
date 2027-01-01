@@ -26,6 +26,32 @@
 		<m_StringValue>stop02</m_StringValue>
 	</m_Conditions>
 	<m_Conditions>
+		<m_Name>PogoTransition</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>dismount</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Type>OR</m_Type>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>emote</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>stop02</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>PogoTransition</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>laydown</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Type>OR</m_Type>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>emote</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>stop02</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
 		<m_Name>TrikeActive</m_Name>
 		<m_Type>BOOL</m_Type>
 		<m_Value>true</m_Value>
@@ -39,9 +65,61 @@
 		<m_StringValue>stop02</m_StringValue>
 	</m_Conditions>
 	<m_Conditions>
+		<m_Name>TrikeTransition</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>dismount</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Type>OR</m_Type>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>emote</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>stop02</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>TrikeTransition</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>laydown</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Type>OR</m_Type>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>emote</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>stop02</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
 		<m_Name>UniActive</m_Name>
 		<m_Type>BOOL</m_Type>
 		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Type>OR</m_Type>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>emote</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>stop02</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>UniTransition</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>dismount</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Type>OR</m_Type>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>emote</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>stop02</m_StringValue>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>UniTransition</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_StringValue>laydown</m_StringValue>
 	</m_Conditions>
 	<m_Events>
 		<m_EventName>EmoteFinishing</m_EventName>
